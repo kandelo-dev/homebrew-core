@@ -14,5 +14,15 @@ Kandelo Homebrew support is built only on and by upstream Homebrew.
 
 ## Agreed deviations
 
-- Homebrew is patched to add the `wasm32` arch so the `wasm32_kandelo` bottle
-  tag is recognised.
+Homebrew patches live in the fork kandelo-dev/brew, kept actively up to date
+with upstream. Its `main` is upstream `main` plus our patch commits. For each
+upstream release `X.Y.Z`, the fork's `X.Y.Z` tag is that release plus the same
+patch commits, so `brew update` works as it does upstream.
+
+- Add the `wasm32` arch so the `wasm32_kandelo` bottle tag is recognised.
+- Label Kandelo bottles in GitHub Packages with the OCI platform
+  `kandelo/wasm32`.
+- Keep the `homebrew-` prefix in the GitHub Packages namespace
+  (`ghcr.io/<owner>/homebrew-<repo>/<formula>`), which makes new packages
+  public. See "Public Package Creation" in Automattic/kandelo
+  `docs/homebrew-publishing.md`.
