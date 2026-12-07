@@ -14,6 +14,17 @@ Kandelo Homebrew support is built only on and by upstream Homebrew.
 
 ## Agreed deviations
 
+Homebrew's JSON API doesn't serve Kandelo, so Kandelo uses git taps only. This
+repo is Kandelo's `homebrew/core`, as `Homebrew/linuxbrew-core` once was for
+Linux, so formulae name dependencies without a tap prefix, as homebrew-core
+does. It is configured with upstream settings in `/etc/homebrew/brew.env`:
+
+```sh
+HOMEBREW_NO_INSTALL_FROM_API=1
+HOMEBREW_BREW_GIT_REMOTE=https://github.com/kandelo-dev/brew
+HOMEBREW_CORE_GIT_REMOTE=https://github.com/kandelo-dev/homebrew-tap-core
+```
+
 Homebrew patches live in the fork kandelo-dev/brew, kept actively up to date
 with upstream. Its `main` is upstream `main` plus our patch commits. For each
 upstream release `X.Y.Z`, the fork's `X.Y.Z` tag is that release plus the same
