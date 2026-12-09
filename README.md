@@ -1,3 +1,3 @@
-# homebrew-tap-core
+# homebrew-core
 
 This is an experiment with publishing and managing Kandelo software with Homebrew.

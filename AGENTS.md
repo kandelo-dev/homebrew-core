@@ -22,7 +22,7 @@ does. It is configured with upstream settings in `/etc/homebrew/brew.env`:
 ```sh
 HOMEBREW_NO_INSTALL_FROM_API=1
 HOMEBREW_BREW_GIT_REMOTE=https://github.com/kandelo-dev/brew
-HOMEBREW_CORE_GIT_REMOTE=https://github.com/kandelo-dev/homebrew-tap-core
+HOMEBREW_CORE_GIT_REMOTE=https://github.com/kandelo-dev/homebrew-core
 ```
 
 Homebrew patches live in the fork kandelo-dev/brew, kept actively up to date
