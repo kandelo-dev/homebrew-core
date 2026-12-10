@@ -37,3 +37,8 @@ patch commits, so `brew update` works as it does upstream.
   (`ghcr.io/<owner>/homebrew-<repo>/<formula>`), which makes new packages
   public. See "Public Package Creation" in Automattic/kandelo
   `docs/homebrew-publishing.md`.
+- Read a plain `clang version X.Y.Z` as clang build `XYZ` on Kandelo, as
+  LLVM's old `RELEASE_XYZ` tags spelled it, so Homebrew selects Kandelo's
+  clang. Kandelo's clang can't print that tag itself: its full version line
+  is in every object it builds, and builds delegated to the native host
+  clang must match builds in the guest byte for byte.
