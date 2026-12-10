@@ -1,3 +1,22 @@
-# homebrew-core
+# Kandelo-dev Core
 
 This is an experiment with publishing and managing Kandelo software with Homebrew.
+
+## How do I install packages?
+
+`brew install kandelo-dev/core/<package>`
+
+You can also run `brew tap kandelo-dev/core` and then install by name.
+If a formula and a cask share a name, use `brew install --cask` to select the cask.
+
+Or, in a `brew bundle` `Brewfile`:
+
+```ruby
+tap "kandelo-dev/core"
+brew "<formula>"
+cask "<cask>"
+```
+
+## Documentation
+
+`brew help`, `man brew` or check [Homebrew's documentation](https://docs.brew.sh).
