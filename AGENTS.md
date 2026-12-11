@@ -76,6 +76,16 @@ patch commits, so `brew update` works as it does upstream.
   package from source, which takes longer than a GitHub runner allows, so
   the base image's guest half is built on a maintainer's machine and
   uploaded as the fork's prerelease `kandelo-ci-guest-<revision>`.
+- **Temporary, to be revisited:** set `HOMEBREW_NO_VERIFY_ATTESTATIONS=1`
+  in the CI image's `/etc/homebrew/brew.env`. `brew test-bot
+  --only-formulae` turns on attestation checks for homebrew/core, which
+  install `gh` from homebrew/core and check each bottle against
+  Homebrew's build attestations. This repository has no `gh` formula and
+  its bottles are not attested, so test-bot could not install any
+  formula's dependencies. Revisit once our bottles are attested, `gh` is
+  a formula here, and Homebrew accepts kandelo-dev's attestations (a fork
+  change, discussed first). Tracked as "Verify Kandelo bottles' build
+  attestations" in Kandelo's `docs/future-improvements.md`.
 
 ## How a GitHub Package is created public
 
