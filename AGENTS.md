@@ -62,6 +62,13 @@ patch commits, so `brew update` works as it does upstream.
   separate `kandelo-dev/core` tap: it cloned a second copy at `main` and
   tested that copy, while setup-homebrew checks the pull request out into
   homebrew/core.
+- Give `brew test-bot` a Kandelo extension
+  (`extend/os/kandelo/test_bot.rb`), as it has for macOS and Linux.
+  Homebrew runs Kandelo (Ruby's `host_os` is `kandelo`) as neither, and
+  test-bot names the runner and finds an earlier run's bottles only in
+  those extensions, so `--only-formulae` stopped before building. The
+  runner is the kernel name; artifacts match `kandelo` or `ubuntu`, the
+  runner a Kandelo container job runs on.
 - Build `ghcr.io/kandelo-dev/brew` on the Kandelo CI base image instead of
   Ubuntu, with the fork's `Dockerfile` and `kandelo-docker.yml` in place of
   upstream's `docker.yml`, so `container: ghcr.io/kandelo-dev/brew:main`
