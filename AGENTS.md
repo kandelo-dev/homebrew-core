@@ -42,3 +42,12 @@ patch commits, so `brew update` works as it does upstream.
   clang. Kandelo's clang can't print that tag itself: its full version line
   is in every object it builds, and builds delegated to the native host
   clang must match builds in the guest byte for byte.
+- List `wasm32-unknown` in `Library/Homebrew/Gemfile.lock`'s `PLATFORMS`.
+  Homebrew lists one platform for each platform it supports and installs
+  its gems in Bundler's frozen mode. A lockfile records RubyGems' platform
+  names, and RubyGems names any operating system it doesn't know
+  `unknown`, so Kandelo (`RUBY_PLATFORM` `wasm32-kandelo`) is
+  `wasm32-unknown` to every RubyGems. A `wasm32-kandelo` line would be
+  rewritten and fail frozen installs on every host. We may later propose
+  `kandelo` to RubyGems, as WASI was added (rubygems#7629), and switch the
+  line once the Ruby Homebrew uses knows it.
