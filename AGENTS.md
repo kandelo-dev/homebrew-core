@@ -56,6 +56,12 @@ patch commits, so `brew update` works as it does upstream.
   executable with no wasm32 build, so Bundler can't install them on
   Kandelo. Style checks Ruby source, so its results don't depend on the
   platform; check it with upstream Homebrew on macOS or Linux.
+- Have `brew test-bot` treat the repository `HOMEBREW_CORE_GIT_REMOTE`
+  names as homebrew/core. Upstream recognises only
+  `Homebrew/homebrew-core`, so test-bot treated this repository as a
+  separate `kandelo-dev/core` tap: it cloned a second copy at `main` and
+  tested that copy, while setup-homebrew checks the pull request out into
+  homebrew/core.
 - Build `ghcr.io/kandelo-dev/brew` on the Kandelo CI base image instead of
   Ubuntu, with the fork's `Dockerfile` and `kandelo-docker.yml` in place of
   upstream's `docker.yml`, so `container: ghcr.io/kandelo-dev/brew:main`
