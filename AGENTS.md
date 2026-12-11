@@ -34,9 +34,8 @@ patch commits, so `brew update` works as it does upstream.
 - Label Kandelo bottles in GitHub Packages with the OCI platform
   `kandelo/wasm32`.
 - Keep the `homebrew-` prefix in the GitHub Packages namespace
-  (`ghcr.io/<owner>/homebrew-<repo>/<formula>`), which makes new packages
-  public. See "Public Package Creation" in Automattic/kandelo
-  `docs/homebrew-publishing.md`.
+  (`ghcr.io/<owner>/homebrew-<repo>/<formula>`), so new packages are
+  public (see below). Upstream strips it (`ghcr.io/homebrew/core/<formula>`).
 - Read a plain `clang version X.Y.Z` as clang build `XYZ` on Kandelo, as
   LLVM's old `RELEASE_XYZ` tags spelled it, so Homebrew selects Kandelo's
   clang. Kandelo's clang can't print that tag itself: its full version line
@@ -51,3 +50,48 @@ patch commits, so `brew update` works as it does upstream.
   rewritten and fail frozen installs on every host. We may later propose
   `kandelo` to RubyGems, as WASI was added (rubygems#7629), and switch the
   line once the Ruby Homebrew uses knows it.
+- Skip style checks in `brew test-bot` on Kandelo: leave out the `style`
+  gem group, skip `brew style`, and audit new formulae with
+  `--skip-style`. The style gems need `sorbet-static`, a native Sorbet
+  executable with no wasm32 build, so Bundler can't install them on
+  Kandelo. Style checks Ruby source, so its results don't depend on the
+  platform; check it with upstream Homebrew on macOS or Linux.
+- Build `ghcr.io/kandelo-dev/brew` on the Kandelo CI base image instead of
+  Ubuntu, with the fork's `Dockerfile` and `kandelo-docker.yml` in place of
+  upstream's `docker.yml`, so `container: ghcr.io/kandelo-dev/brew:main`
+  gives upstream's workflows a Kandelo machine. Kandelo builds every guest
+  package from source, which takes longer than a GitHub runner allows, so
+  the base image's guest half is built on a maintainer's machine and
+  uploaded as the fork's prerelease `kandelo-ci-guest-<revision>`.
+
+## How a GitHub Package is created public
+
+There is no setting or API call that makes a package public. GitHub
+Packages creates a package public, linked to its repository, only when all
+of these hold at its first push:
+
+1. Its name starts with the public repository's name:
+   `homebrew-core/ncurses` from kandelo-dev/homebrew-core,
+   `brew/kandelo-ci-base` from kandelo-dev/brew.
+2. That repository's workflow `GITHUB_TOKEN` pushes it. A personal token
+   creates it private, whatever its name.
+3. It carries `org.opencontainers.image.source` naming that repository.
+4. The organization allows public packages and keeps "Inherit access from
+   source repository" on. kandelo-dev does.
+
+A package that misses any of these stays private, and only its settings
+page can change that. Upstream's stripped name misses rule 1, which is why
+we keep the prefix. The old tap's packages show the rules: `tap-core/bzip2`
+stayed private although linked to its repository, while
+`homebrew-tap-core/<formula>` and `homebrew-tap-core-abi-43-candidates/...`
+were created public. On 2026-12-11, pushes with a personal token to
+`kandelo-ci-guest` and `brew/kandelo-ci-guest` were created private, and
+kandelo-docker.yml's first push of `brew/kandelo-ci-base` was created
+public.
+
+The Docker images follow the same rules: kandelo-dev/brew's
+`kandelo-docker.yml` pushes `ghcr.io/kandelo-dev/brew` and
+`ghcr.io/kandelo-dev/brew/kandelo-ci-base` with its own token and the
+source label. After a new package's first push, check
+`gh api orgs/kandelo-dev/packages/container/<url-encoded name>` says
+`"visibility": "public"`.
