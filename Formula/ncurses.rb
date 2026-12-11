@@ -79,3 +79,4 @@ class Ncurses < Formula
     system testpath/"bin/ncurses-examples"
   end
 end
+# Test: build this formula in the Kandelo CI container.
