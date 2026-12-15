@@ -9,6 +9,12 @@ Kandelo Homebrew support is built only on and by upstream Homebrew.
   as it is in homebrew-core.
 - If upstream Homebrew or homebrew-core doesn't do it, we don't either. Any
   deviation is discussed with the maintainer before it is built.
+- Doing what upstream does needs no discussion. Where upstream Homebrew has
+  a way of doing something, Kandelo uses it, and patches Homebrew in the
+  fork where that way doesn't yet work on Kandelo. For example, formulae
+  build under superenv, as they do on macOS and Linux, not under the
+  stdenv fallback. Don't offer a workaround that avoids upstream's way
+  as an alternative; only a deviation from upstream is a question.
 - Do not add helper scripts, schemas, metadata files, extra workflows,
   validation gates or policies.
 
