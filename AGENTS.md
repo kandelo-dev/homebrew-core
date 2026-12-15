@@ -86,6 +86,24 @@ patch commits, so `brew update` works as it does upstream.
   a formula here, and Homebrew accepts kandelo-dev's attestations (a fork
   change, discussed first). Tracked as "Verify Kandelo bottles' build
   attestations" in Kandelo's `docs/future-improvements.md`.
+- **Temporary, to be revisited:** skip `brew audit`'s duplicate formula
+  check on Kandelo. For each new homebrew/core formula it looks for
+  another formula with the same stable URL in formulae.brew.sh's packages
+  API, which doesn't serve Kandelo, so it failed every new formula.
+  Revisit by checking this tap's own formulae instead.
+
+## Marking deviations to revisit
+
+Code that carries a temporary deviation says so where it is made, in a
+comment starting `KANDELO-REVISIT:` followed by what should replace it or
+when to drop it:
+
+```ruby
+# KANDELO-REVISIT: check against this tap's own formulae instead.
+```
+
+`git grep KANDELO-REVISIT` in this repository, kandelo-dev/brew and
+Automattic/kandelo lists them. Each is also listed above as temporary.
 
 ## How a GitHub Package is created public
 
