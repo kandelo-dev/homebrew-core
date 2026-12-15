@@ -86,11 +86,13 @@ patch commits, so `brew update` works as it does upstream.
   a formula here, and Homebrew accepts kandelo-dev's attestations (a fork
   change, discussed first). Tracked as "Verify Kandelo bottles' build
   attestations" in Kandelo's `docs/future-improvements.md`.
-- **Temporary, to be revisited:** skip `brew audit`'s duplicate formula
-  check on Kandelo. For each new homebrew/core formula it looks for
-  another formula with the same stable URL in formulae.brew.sh's packages
-  API, which doesn't serve Kandelo, so it failed every new formula.
-  Revisit by checking this tap's own formulae instead.
+- **Temporary, to be revisited:** skip the two `brew audit` checks that
+  read formulae.brew.sh's packages API on Kandelo. For each new
+  homebrew/core formula, the duplicate formula check looks for another
+  formula with the same stable URL, and the name check looks for a cask
+  with the formula's name. The API doesn't serve Kandelo, so both failed
+  every new formula. Revisit by checking this tap's own formulae and
+  homebrew/cask's git tap instead.
 
 ## Marking deviations to revisit
 
