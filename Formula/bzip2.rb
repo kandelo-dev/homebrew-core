@@ -1,0 +1,54 @@
+class Bzip2 < Formula
+  desc "Freely available high-quality data compressor"
+  homepage "https://sourceware.org/bzip2/"
+  url "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz"
+  sha256 "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
+  license "bzip2-1.0.6"
+  compatibility_version 1
+
+  livecheck do
+    url "https://sourceware.org/pub/bzip2/"
+    regex(/href=.*?bzip2[._-]v?(\d+(?:\.\d+)+)\.t/i)
+  end
+
+  keg_only :provided_by_macos
+
+  deny_network_access!
+
+  def install
+    inreplace "Makefile", "$(PREFIX)/man", "$(PREFIX)/share/man"
+
+    system "make", "install", "PREFIX=#{prefix}"
+    return if OS.mac?
+
+    # Kandelo links programs statically: it has no shared libraries.
+
+    # Create pkgconfig file based on 1.1.x repository.
+    # https://gitlab.com/bzip2/bzip2/-/blob/master/bzip2.pc.in
+    (lib/"pkgconfig/bzip2.pc").write <<~EOS
+      prefix=#{opt_prefix}
+      exec_prefix=${prefix}
+      bindir=${exec_prefix}/bin
+      libdir=${exec_prefix}/lib
+      includedir=${prefix}/include
+
+      Name: bzip2
+      Description: Lossless, block-sorting data compression
+      Version: #{version}
+      Libs: -L${libdir} -lbz2
+      Cflags: -I${includedir}
+    EOS
+  end
+
+  test do
+    testfilepath = testpath + "sample_in.txt"
+    zipfilepath = testpath + "sample_in.txt.bz2"
+
+    testfilepath.write "TEST CONTENT"
+
+    system bin/"bzip2", testfilepath
+    system bin/"bunzip2", zipfilepath
+
+    assert_equal "TEST CONTENT", testfilepath.read
+  end
+end
