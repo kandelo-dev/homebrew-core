@@ -1,0 +1,49 @@
+# Purpose: let gnulib's getlocalename_l-unsafe.c read a locale's name
+# through musl's nl_langinfo_l (NL_LOCALE_NAME (category), locale) on a
+# kernel other than Linux.
+# - The <langinfo.h> include: include it wherever configure found it,
+#   not only on Linux.
+# - getlocalename_l_unsafe: add a branch for musl without __linux__, the
+#   same code as gnulib's musl branch.
+#
+# Reason: gnulib recognises musl only together with `defined __linux__`.
+# Kandelo's libc is musl, and its sysroot defines NL_LOCALE_NAME, but
+# Kandelo is not Linux and doesn't define __linux__, so the file reached
+# `#error "Please port gnulib getlocalename_l-unsafe.c to your platform!"`
+# and m4 didn't build.
+#
+# Justification: nothing in Kandelo or m4's build options selects the
+# branch. It needs __linux__, which the compiler defines, not a configure
+# result or cache variable, and Kandelo must not define __linux__ (it is
+# not Linux; see Kandelo's CLAUDE.md). The change is gnulib
+# portability, gated on the capability it uses (HAVE_LANGINFO_H and
+# NL_LOCALE_NAME), so other platforms build as before. With it, m4 builds
+# in Kandelo's CI image, passes `brew test`, and gnulib's test-localename
+# passes in the default locale and in C.UTF-8.
+#
+# @suggest-upstream
+#
+# Exit: drop it once gnulib handles musl on kernels other than Linux and
+# an m4 release includes that gnulib.
+--- a/lib/getlocalename_l-unsafe.c
++++ b/lib/getlocalename_l-unsafe.c
+@@ -34,7 +34,7 @@
+ #endif
+ #include "setlocale_null.h"
+ 
+-#if (__GLIBC__ >= 2 && !defined __UCLIBC__) || (defined __linux__ && HAVE_LANGINFO_H) || defined __CYGWIN__
++#if (__GLIBC__ >= 2 && !defined __UCLIBC__) || HAVE_LANGINFO_H || defined __CYGWIN__
+ # include <langinfo.h>
+ #endif
+ #if defined __sun
+@@ -658,6 +658,10 @@
+       };
+       const char *name = ((struct __locale_t *) locale)->mb_cur_max == 4 ? "C.UTF-8" : "C";
+       return (struct string_with_storage) { name, STORAGE_INDEFINITE };
++#elif HAVE_LANGINFO_H && defined NL_LOCALE_NAME
++      /* musl libc on a kernel other than Linux */
++      const char *name = nl_langinfo_l (NL_LOCALE_NAME (category), locale);
++      return (struct string_with_storage) { name, STORAGE_OBJECT };
+ #else
+  #error "Please port gnulib getlocalename_l-unsafe.c to your platform! Report this to bug-gnulib."
+ #endif

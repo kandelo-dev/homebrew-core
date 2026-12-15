@@ -1,0 +1,37 @@
+class M4 < Formula
+  desc "Macro processing language"
+  homepage "https://www.gnu.org/software/m4/"
+  url "https://ftpmirror.gnu.org/m4/m4-1.4.21.tar.xz"
+  mirror "https://ftp.gnu.org/gnu/m4/m4-1.4.21.tar.xz"
+  mirror "http://ftp.gnu.org/gnu/m4/m4-1.4.21.tar.xz"
+  sha256 "f25c6ab51548a73a75558742fb031e0625d6485fe5f9155949d6486a2408ab66"
+  license "GPL-3.0-or-later"
+  compatibility_version 1
+
+  keg_only :provided_by_macos
+
+  # Let gnulib find musl's locale names on Kandelo; see the patch.
+  patch do
+    file "Patches/m4/getlocalename_l-unsafe.patch"
+    type :unofficial
+  end
+
+  deny_network_access!
+
+  def install
+    # KANDELO-REVISIT: GNU config doesn't recognise Kandelo yet, so neither
+    # do m4's config.guess and config.sub. Use the copies Kandelo's
+    # Automake installs, which do; drop this once m4's release ships
+    # GNU config files that recognise Kandelo.
+    cp Dir["/usr/share/automake-*/config.{guess,sub}"], "build-aux"
+
+    system "./configure", "--disable-dependency-tracking", "--prefix=#{prefix}"
+    system "make"
+    system "make", "install"
+  end
+
+  test do
+    assert_match "Homebrew",
+      pipe_output(bin/"m4", "define(TEST, Homebrew)\nTEST\n")
+  end
+end
