@@ -99,6 +99,11 @@ patch commits, so `brew update` works as it does upstream.
   with the formula's name. The API doesn't serve Kandelo, so both failed
   every new formula. Revisit by checking this tap's own formulae and
   homebrew/cask's git tap instead.
+- **Temporary, to be revisited:** a formula may patch its source where
+  the project doesn't yet build on Kandelo, before the change is sent
+  upstream. homebrew-core asks for a patch to be sent upstream first and
+  links the report; ours are marked `KANDELO-UPSTREAMABLE:` instead (see
+  below) and sent upstream later. m4's gnulib was the first.
 
 ## Marking deviations to revisit
 
@@ -112,6 +117,20 @@ when to drop it:
 
 `git grep KANDELO-REVISIT` in this repository, kandelo-dev/brew and
 Automattic/kandelo lists them. Each is also listed above as temporary.
+
+A patch that could be dropped once its upstream project accepts it is
+marked `KANDELO-UPSTREAMABLE:` instead, followed by the project it
+belongs in and what the change does there:
+
+```ruby
+# KANDELO-UPSTREAMABLE: gnulib: handle musl on kernels other than Linux
+# in getlocalename_l-unsafe.c.
+patch :DATA
+```
+
+When the project releases the change, the formula drops the patch on its
+next version bump. `git grep KANDELO-UPSTREAMABLE` lists what to send
+upstream.
 
 ## How a GitHub Package is created public
 
