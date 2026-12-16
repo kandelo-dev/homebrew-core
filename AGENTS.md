@@ -122,6 +122,10 @@ Automattic/kandelo lists them. Each is also listed above as temporary.
 
 ## Patches are a last resort
 
+This follows Kandelo's patch documentation
+(`docs/agent-guidance/packages-and-builds.md#patch-documentation` in
+Automattic/kandelo), in homebrew-core's form.
+
 A formula builds its project's source as released. When it doesn't build
 on Kandelo, try these in order, and patch only when none works:
 
@@ -131,30 +135,65 @@ on Kandelo, try these in order, and patch only when none works:
    variables, cache variables.
 3. `inreplace`, for a build-system change upstream would never take, as
    the Formula Cookbook says.
-4. A patch.
+4. A patch, as small as the problem. Where possible, gate it on the
+   missing capability, so the code behaves as upstream's does wherever
+   that capability exists.
 
 A patch is written as homebrew-core writes one: a file in
-`Patches/<formula>/`, declared `type :unofficial` (an embedded `patch
-:DATA` can't declare a type, so the audit rejects it), with a comment
-saying why it's needed. A patch we think upstream may take is also marked
-`KANDELO-UPSTREAMABLE:`, followed by the project it belongs in and what
-the change does there:
+`Patches/<formula>/`, declared `type :unofficial`. An embedded `patch
+:DATA` can't declare a type, so the audit rejects it.
+
+### Every patch explains itself
+
+A reader must be able to tell from the patch file alone why it exists.
+Open each patch with a comment header before the first diff header.
+Homebrew applies patches with GNU `patch`, which skips text before the
+first diff; in a `git format-patch` file, the commit message is the
+header. The header states:
+
+- **Purpose:** what the patch changes, grouped by file or hunk when it
+  touches several areas.
+- **Reason:** the failure that makes Kandelo need it. Give the observed
+  error or missing interface, not just "needed for Kandelo".
+- **Justification:** why a patch is the right fix rather than a change to
+  Kandelo or a build option, and the test or evidence that covers it.
+- **Exit:** the condition for dropping the patch, such as an upstream
+  release or a Kandelo change landing.
+
+When the reason for a hunk isn't obvious from the header, comment at that
+site in the patched source too, giving the Kandelo reason, not just the
+mechanics.
+
+Write header lines as `#` comments. Never start one with `--- `, `+++ `,
+`*** `, `@@`, `diff ` or `Index:`, because `patch` reads those as diff
+syntax. Keep the header current when hunks change. The formula's `patch`
+block needs only a short comment pointing at the patch; the patch is the
+authority:
 
 ```ruby
-# KANDELO-UPSTREAMABLE: gnulib: handle musl on kernels other than Linux
-# in getlocalename_l-unsafe.c.
+# Let gnulib find musl's locale names on Kandelo; see the patch.
 patch do
   file "Patches/m4/getlocalename_l-unsafe.patch"
   type :unofficial
 end
 ```
 
-`git grep KANDELO-UPSTREAMABLE` lists the patches to send upstream. Once
-one is reported, the patch adds `resolves "<report URL>"`, as
-homebrew-core's do, and the comment links the report. When the project
-releases the change, the formula drops the patch on its next version
-bump. A patch upstream would never take has no tag; its comment says
-why.
+After editing a patch, check that it applies to the formula's source with
+`patch -p1 --fuzz=0`.
+
+### Patches to send upstream
+
+A patch upstream may take carries the standalone line `# @suggest-upstream`
+in its header, as Kandelo's do. The Justification says which project it
+belongs in and why. The marker means "review this candidate", not
+approval to submit it. `git grep -l '^# @suggest-upstream$' Patches` lists
+them.
+
+Once a patch is reported, remove the marker, record the report's URL in
+the header, and add `resolves "<report URL>"` to the formula's `patch`
+block, as homebrew-core's patches do. When the project releases the
+change, the formula drops the patch on its next version bump. A patch
+upstream would never take has no marker; its Justification says why.
 
 ## How a GitHub Package is created public
 
