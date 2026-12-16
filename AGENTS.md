@@ -99,11 +99,13 @@ patch commits, so `brew update` works as it does upstream.
   with the formula's name. The API doesn't serve Kandelo, so both failed
   every new formula. Revisit by checking this tap's own formulae and
   homebrew/cask's git tap instead.
-- **Temporary, to be revisited:** a formula may patch its source where
-  the project doesn't yet build on Kandelo, before the change is sent
-  upstream. homebrew-core asks for a patch to be sent upstream first and
-  links the report; ours are marked `KANDELO-UPSTREAMABLE:` instead (see
-  below) and sent upstream later. m4's gnulib was the first.
+- Let a new formula carry patches, each declared `type :unofficial`.
+  Upstream's `brew audit --new` rejects any patch in a new homebrew/core
+  formula, because homebrew-core adds a formula only once it builds
+  unpatched. Upstream projects don't build on Kandelo yet, so the fork's
+  audit accepts a new formula's patches on Kandelo when every one is
+  declared `type :unofficial`, homebrew-core's annotation for a patch
+  upstream didn't write. Patches are still a last resort (see below).
 
 ## Marking deviations to revisit
 
@@ -118,19 +120,41 @@ when to drop it:
 `git grep KANDELO-REVISIT` in this repository, kandelo-dev/brew and
 Automattic/kandelo lists them. Each is also listed above as temporary.
 
-A patch that could be dropped once its upstream project accepts it is
-marked `KANDELO-UPSTREAMABLE:` instead, followed by the project it
-belongs in and what the change does there:
+## Patches are a last resort
+
+A formula builds its project's source as released. When it doesn't build
+on Kandelo, try these in order, and patch only when none works:
+
+1. Fix Kandelo, where Kandelo is what's wrong: its libc, its toolchain or
+   the CI image, so every formula gains and none carries the fix.
+2. Use the project's own build options: configure flags, environment
+   variables, cache variables.
+3. `inreplace`, for a build-system change upstream would never take, as
+   the Formula Cookbook says.
+4. A patch.
+
+A patch is written as homebrew-core writes one: a file in
+`Patches/<formula>/`, declared `type :unofficial` (an embedded `patch
+:DATA` can't declare a type, so the audit rejects it), with a comment
+saying why it's needed. A patch we think upstream may take is also marked
+`KANDELO-UPSTREAMABLE:`, followed by the project it belongs in and what
+the change does there:
 
 ```ruby
 # KANDELO-UPSTREAMABLE: gnulib: handle musl on kernels other than Linux
 # in getlocalename_l-unsafe.c.
-patch :DATA
+patch do
+  file "Patches/m4/getlocalename_l-unsafe.patch"
+  type :unofficial
+end
 ```
 
-When the project releases the change, the formula drops the patch on its
-next version bump. `git grep KANDELO-UPSTREAMABLE` lists what to send
-upstream.
+`git grep KANDELO-UPSTREAMABLE` lists the patches to send upstream. Once
+one is reported, the patch adds `resolves "<report URL>"`, as
+homebrew-core's do, and the comment links the report. When the project
+releases the change, the formula drops the patch on its next version
+bump. A patch upstream would never take has no tag; its comment says
+why.
 
 ## How a GitHub Package is created public
 
