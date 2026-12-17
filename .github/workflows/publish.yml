@@ -19,6 +19,9 @@ defaults:
 jobs:
   pr-pull:
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/kandelo-dev/brew:main # zizmor: ignore[unpinned-images]
+      options: --privileged
     permissions:
       actions: read
       attestations: write
@@ -28,25 +31,17 @@ jobs:
       issues: read
       packages: write
       pull-requests: write
-    env:
-      HOMEBREW_BREW_GIT_REMOTE: https://github.com/kandelo-dev/brew
-      HOMEBREW_CORE_GIT_REMOTE: https://github.com/kandelo-dev/homebrew-core
     steps:
       - name: Set up Homebrew
         uses: Homebrew/actions/setup-homebrew@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      # The runner's Homebrew is upstream's. Use kandelo-dev/brew, whose
-      # patches know Kandelo bottles and keep the `homebrew-` package prefix.
-      - name: Use kandelo-dev/brew
-        id: kandelo_brew
-        run: |
-          cd "$(brew --repository)"
-          git remote set-url origin "$HOMEBREW_BREW_GIT_REMOTE"
-          git fetch --tags origin main
-          git checkout --force -B main FETCH_HEAD
-          echo "core_path=$(brew --repository homebrew/core)" >> "$GITHUB_OUTPUT"
+      # setup-homebrew checks this repository out as homebrew/core, but its
+      # repository-path output names kandelo-dev/homebrew-core.
+      - name: Find homebrew/core
+        id: core
+        run: echo "path=$(brew --repository homebrew/core)" >> "$GITHUB_OUTPUT"
 
       - name: Set up git
         id: git_setup
@@ -81,4 +76,4 @@ jobs:
         uses: Homebrew/actions/git-try-push@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
         with:
           branch: main
-          directory: ${{ steps.kandelo_brew.outputs.core_path }}
+          directory: ${{ steps.core.outputs.path }}
