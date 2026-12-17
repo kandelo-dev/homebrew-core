@@ -11,6 +11,12 @@ class Libxcrypt < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "9a4f067ae0970aa528639eb982075202761bb8067ff379a87e0874c9aab5a0dc"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "514f27704d60c82376935177d96600b3df9b4c5b847e0cf29078454550dfbd32"
+  end
+
   keg_only :provided_by_macos
 
   link_overwrite "include/crypt.h"
