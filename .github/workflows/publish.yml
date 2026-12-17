@@ -62,10 +62,7 @@ jobs:
           HOMEBREW_GITHUB_PACKAGES_USER: ${{ github.repository_owner }}
           HEAD_SHA: ${{ inputs.head_sha }}
           PULL_REQUEST: ${{ inputs.pull_request }}
-        # Name the pull request by URL: pr-pull resolves a bare number in
-        # homebrew/core's default remote, Homebrew/homebrew-core.
         run: |
-          PULL_REQUEST="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$PULL_REQUEST"
           if [[ -n "$HEAD_SHA" ]]
           then
             brew pr-pull --debug --retain-bottle-dir --root-url=https://ghcr.io/v2/kandelo-dev/homebrew-core \

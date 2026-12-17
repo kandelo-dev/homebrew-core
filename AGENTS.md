@@ -68,6 +68,10 @@ patch commits, so `brew update` works as it does upstream.
   separate `kandelo-dev/core` tap: it cloned a second copy at `main` and
   tested that copy, while setup-homebrew checks the pull request out into
   homebrew/core.
+- Have `brew pr-pull` find homebrew/core's pull requests in the
+  repository `HOMEBREW_CORE_GIT_REMOTE` names. Upstream looks them up in
+  `Homebrew/homebrew-core`, so pr-pull fetched upstream's pull request of
+  the same number and read its reviews for the sign-off.
 - Give `brew test-bot` a Kandelo extension
   (`extend/os/kandelo/test_bot.rb`), as it has for macOS and Linux.
   Homebrew runs Kandelo (Ruby's `host_os` is `kandelo`) as neither, and
