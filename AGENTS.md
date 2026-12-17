@@ -109,13 +109,17 @@ patch commits, so `brew update` works as it does upstream.
   with the formula's name. The API doesn't serve Kandelo, so both failed
   every new formula. Revisit by checking this tap's own formulae and
   homebrew/cask's git tap instead.
-- Let a new formula carry patches, each declared `type :unofficial`.
+- Let a new formula carry patches, each declared with a patch type.
   Upstream's `brew audit --new` rejects any patch in a new homebrew/core
   formula, because homebrew-core adds a formula only once it builds
-  unpatched. Upstream projects don't build on Kandelo yet, so the fork's
-  audit accepts a new formula's patches on Kandelo when every one is
-  declared `type :unofficial`, homebrew-core's annotation for a patch
-  upstream didn't write. Patches are still a last resort (see below).
+  unpatched. Every formula here is new, including those whose
+  homebrew-core counterpart, added long ago, now carries the project's
+  own patches (readline's official patch-level patches, `type
+  :cherry_pick`). Upstream projects don't build on Kandelo yet either, so
+  the fork's audit accepts a new formula's patches on Kandelo when every
+  one declares a type Homebrew defines: `:unofficial` for a patch
+  upstream didn't write, `:cherry_pick` or `:backport` for the project's
+  own. Our own patches are still a last resort (see below).
 - **Temporary, to be revisited:** an autotools formula copies the
   `config.guess` and `config.sub` that Kandelo's Automake installs
   (`cp Dir["/usr/share/automake-*/config.{guess,sub}"], <dir>`) before
