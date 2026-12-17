@@ -28,11 +28,25 @@ jobs:
       issues: read
       packages: write
       pull-requests: write
+    env:
+      HOMEBREW_BREW_GIT_REMOTE: https://github.com/kandelo-dev/brew
+      HOMEBREW_CORE_GIT_REMOTE: https://github.com/kandelo-dev/homebrew-core
     steps:
       - name: Set up Homebrew
         uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      # The runner's Homebrew is upstream's. Use kandelo-dev/brew, whose
+      # patches know Kandelo bottles and keep the `homebrew-` package prefix.
+      - name: Use kandelo-dev/brew
+        id: kandelo_brew
+        run: |
+          cd "$(brew --repository)"
+          git remote set-url origin "$HOMEBREW_BREW_GIT_REMOTE"
+          git fetch --tags origin main
+          git checkout --force -B main FETCH_HEAD
+          echo "core_path=$(brew --repository homebrew/core)" >> "$GITHUB_OUTPUT"
 
       - name: Set up git
         id: git_setup
@@ -51,10 +65,11 @@ jobs:
         run: |
           if [[ -n "$HEAD_SHA" ]]
           then
-            brew pr-pull --debug --retain-bottle-dir --tap="$GITHUB_REPOSITORY" --head-sha="$HEAD_SHA" \
-              "$PULL_REQUEST"
+            brew pr-pull --debug --retain-bottle-dir --root-url=https://ghcr.io/v2/kandelo-dev/homebrew-core \
+              --head-sha="$HEAD_SHA" "$PULL_REQUEST"
           else
-            brew pr-pull --debug --retain-bottle-dir --tap="$GITHUB_REPOSITORY" "$PULL_REQUEST"
+            brew pr-pull --debug --retain-bottle-dir --root-url=https://ghcr.io/v2/kandelo-dev/homebrew-core \
+              "$PULL_REQUEST"
           fi
 
       - name: Generate build provenance
@@ -66,3 +81,4 @@ jobs:
         uses: Homebrew/actions/git-try-push@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
         with:
           branch: main
+          directory: ${{ steps.kandelo_brew.outputs.core_path }}
