@@ -8,6 +8,12 @@ class M4 < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "4e4b497f025c2f6cfe3dc552e82fd59d51eb4c84cc8a90feb1eda7f0d49d808c"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "555003becdc61b604f107cd7265ebc865fc79fcf448020c3439259df15230ec6"
+  end
+
   keg_only :provided_by_macos
 
   # Let gnulib find musl's locale names on Kandelo; see the patch.
