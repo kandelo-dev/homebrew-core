@@ -17,7 +17,10 @@ class Ncurses < Formula
   def install
     ENV.delete("TERMINFO")
 
-    # ncurses' config.guess predates Kandelo; use automake's, which knows it.
+    # KANDELO-REVISIT: GNU config doesn't recognise Kandelo yet, so neither
+    # do ncurses' config.guess and config.sub. Use the copies Kandelo's
+    # Automake installs, which do; drop this once ncurses' release ships
+    # GNU config files that recognise Kandelo.
     cp Dir["/usr/share/automake-*/config.{guess,sub}"], "."
 
     # Kandelo links programs statically: it has no shared libraries.
