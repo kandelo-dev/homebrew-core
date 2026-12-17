@@ -33,7 +33,7 @@ jobs:
       HOMEBREW_CORE_GIT_REMOTE: https://github.com/kandelo-dev/homebrew-core
     steps:
       - name: Set up Homebrew
-        uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
+        uses: Homebrew/actions/setup-homebrew@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -50,7 +50,7 @@ jobs:
 
       - name: Set up git
         id: git_setup
-        uses: Homebrew/actions/git-user-config@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
+        uses: Homebrew/actions/git-user-config@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
 
       - name: Pull bottles
         id: pull_bottles
@@ -78,7 +78,7 @@ jobs:
           subject-path: "${{ steps.pull_bottles.outputs.bottle_path }}/*.tar.gz"
 
       - name: Push commits
-        uses: Homebrew/actions/git-try-push@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
+        uses: Homebrew/actions/git-try-push@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
         with:
           branch: main
           directory: ${{ steps.kandelo_brew.outputs.core_path }}
