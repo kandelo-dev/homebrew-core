@@ -6,6 +6,7 @@ class Ncurses < Formula
   mirror "http://invisible-mirror.net/archives/ncurses/ncurses-6.6.tar.gz"
   sha256 "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
   license "X11-distribute-modifications-variant"
+  compatibility_version 1
 
   livecheck do
     url "https://invisible-mirror.net/archives/ncurses/"
