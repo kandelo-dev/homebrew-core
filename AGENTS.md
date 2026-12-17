@@ -106,6 +106,19 @@ patch commits, so `brew update` works as it does upstream.
   audit accepts a new formula's patches on Kandelo when every one is
   declared `type :unofficial`, homebrew-core's annotation for a patch
   upstream didn't write. Patches are still a last resort (see below).
+- **Temporary, to be revisited:** an autotools formula copies the
+  `config.guess` and `config.sub` that Kandelo's Automake installs
+  (`cp Dir["/usr/share/automake-*/config.{guess,sub}"], <dir>`) before
+  `./configure`, marked `KANDELO-REVISIT:`. GNU config doesn't recognise
+  Kandelo yet, so every release's copies stop configure: `config.guess`
+  can't name the machine and `config.sub` rejects `kandelo`. Kandelo's
+  Automake and Libtool install copies Kandelo patches to recognise it
+  (`sdk/src/refresh-gnu-config.py`). Upstream formulae that refresh these
+  files copy them from the `libtool` formula instead (beecrypt, gforth),
+  but upstream libtool's copies don't recognise Kandelo either, and
+  libtool needs m4, which needs the copy itself. Revisit once GNU config
+  recognises Kandelo: drop the copy from each formula whose release ships
+  those files.
 
 ## Marking deviations to revisit
 
