@@ -12,6 +12,13 @@ class Ncurses < Formula
     regex(/href=.*?ncurses[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    rebuild 1
+    manifest_sha256 "d087c57992f9d9bedb861e1c60004e6fafcb9fbf65359dab77db2bffeaee033a"
+    sha256 wasm32_kandelo: "7f0260e6344410da4699dba558a3643129e8ca33169b7d5c2af6448ba8456e2a"
+  end
+
   deny_network_access!
 
   def install
