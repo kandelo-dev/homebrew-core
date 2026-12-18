@@ -13,6 +13,12 @@ class Perl < Formula
     regex(/href=.*?perl[._-]v?(\d+\.\d*[02468](?:\.\d+)*)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "d37f011a68814143a086e0fe7b9b856c26b29ec9f4f8180e501cafc54faa11df"
+    sha256 wasm32_kandelo: "439347bf87a45c348002fb778bd3ca9dc8e7921edae81c038987d5d72ecbd7f6"
+  end
+
   depends_on "gdbm"
 
   uses_from_macos "libxcrypt"
