@@ -7,6 +7,12 @@ class Libtool < Formula
   license "GPL-2.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "6e335b52d75b52ca20f4cc4ca922dfe8a5ea232cf3991ec02a0f6b6edc2d3db0"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "11c416feb05060f201e40ecfd410cd67dd3ebc96833f87bd6f5230f10891ebec"
+  end
+
   depends_on "m4"
 
   # Recognise Kandelo in the GNU config files libtool uses and installs;
