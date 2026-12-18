@@ -11,6 +11,12 @@ class Bzip2 < Formula
     regex(/href=.*?bzip2[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "7b94ff6a6f65b1ad23aad1f01431c35347975f7ddd0c44bc0a160cb40ccf95ac"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "16c897f72892f06a65582f0a400f5a93eaa9101f3c73552cc89d3ed16f5a4f0b"
+  end
+
   keg_only :provided_by_macos
 
   deny_network_access!
