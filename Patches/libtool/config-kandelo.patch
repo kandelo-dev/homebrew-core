@@ -1,0 +1,49 @@
+# Purpose: teach libtool's copies of GNU config to recognise Kandelo.
+# - build-aux/config.guess: name a machine whose uname(2) sysname is
+#   "Kandelo" <machine>-unknown-kandelo.
+# - build-aux/config.sub: accept the OS kandelo.
+#
+# Reason: GNU config doesn't recognise Kandelo yet. Unpatched, libtool's
+# own configure stops: config.guess says "unable to guess system type",
+# and config.sub says "Invalid configuration 'wasm32-kandelo': OS
+# 'kandelo' not recognized". libtool also installs these files, and
+# `libtoolize --install` copies them into every project it prepares, so
+# a Homebrew libtool in /usr/local would hand projects copies that stop
+# their configure in the same way, ahead of Kandelo's own Automake and
+# Libtool, which recognise Kandelo.
+#
+# Justification: these files are GNU config's, so the fix belongs in GNU
+# config (config-patches@gnu.org), and every release of libtool then
+# ships it. No configure option or variable changes what config.guess
+# and config.sub recognise. The hunks are the change proposed to GNU
+# config's master, where the config.guess and config.sub test suites
+# pass with it; libtool 2.6.2's copies are identical to that master.
+# With it, libtool configures and builds in Kandelo's CI image and
+# passes `brew test`, which runs `glibtoolize --ltdl`.
+#
+# @suggest-upstream
+#
+# Exit: drop it once GNU config recognises Kandelo and a libtool release
+# ships those copies.
+--- a/build-aux/config.guess
++++ b/build-aux/config.guess
+@@ -1608,6 +1608,9 @@
+     *:[Ii]ronclad:*:*)
+ 	GUESS=$UNAME_MACHINE-unknown-ironclad-$LIBC
+ 	;;
++    *:Kandelo:*:*)
++	GUESS=$UNAME_MACHINE-unknown-kandelo
++	;;
+ esac
+ 
+ # Do we have a guess based on uname results?
+--- a/build-aux/config.sub
++++ b/build-aux/config.sub
+@@ -2031,6 +2031,7 @@
+ 	| irix* \
+ 	| isc* \
+ 	| its* \
++	| kandelo* \
+ 	| l4re* \
+ 	| libertybsd* \
+ 	| lites* \
