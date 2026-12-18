@@ -1,0 +1,50 @@
+# Purpose: teach autoconf's copies of GNU config to recognise Kandelo.
+# - build-aux/config.guess: name a machine whose uname(2) sysname is
+#   "Kandelo" <machine>-unknown-kandelo.
+# - build-aux/config.sub: accept the OS kandelo.
+#
+# Reason: GNU config doesn't recognise Kandelo yet. autoconf installs
+# these files in share/autoconf/build-aux, and `autoreconf --install`
+# copies them into a project that needs them and doesn't use Automake.
+# Unpatched, that project's configure stops on Kandelo: config.guess
+# says "unable to guess system type", and config.sub says "Invalid
+# configuration 'wasm32-kandelo': OS 'kandelo' not recognized". A
+# Homebrew autoconf in /usr/local would hand projects these copies
+# ahead of Kandelo's own, which recognise Kandelo. autoconf's own
+# configure doesn't run them.
+#
+# Justification: these files are GNU config's, so the fix belongs in GNU
+# config (config-patches@gnu.org), and every release of autoconf then
+# ships it. No configure option or variable changes what config.guess
+# and config.sub recognise. The hunks are the change proposed to GNU
+# config's master, where the config.guess and config.sub test suites
+# pass with it; they apply unchanged to autoconf 2.73's older copies.
+# With it, the installed copies print and accept wasm32-unknown-kandelo
+# in Kandelo's CI image, and autoconf passes `brew test`.
+#
+# @suggest-upstream
+#
+# Exit: drop it once GNU config recognises Kandelo and an autoconf
+# release ships those copies.
+--- a/build-aux/config.guess
++++ b/build-aux/config.guess
+@@ -1603,6 +1603,9 @@
+     *:[Ii]ronclad:*:*)
+ 	GUESS=$UNAME_MACHINE-unknown-ironclad-mlibc
+ 	;;
++    *:Kandelo:*:*)
++	GUESS=$UNAME_MACHINE-unknown-kandelo
++	;;
+ esac
+ 
+ # Do we have a guess based on uname results?
+--- a/build-aux/config.sub
++++ b/build-aux/config.sub
+@@ -2030,6 +2030,7 @@
+ 	| irix* \
+ 	| isc* \
+ 	| its* \
++	| kandelo* \
+ 	| l4re* \
+ 	| libertybsd* \
+ 	| lites* \
