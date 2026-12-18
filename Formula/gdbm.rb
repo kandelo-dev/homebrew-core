@@ -8,6 +8,12 @@ class Gdbm < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "528a5573d8d5911324a79c2abb0c771c59a6fa0dfafd1f94fe832fccf9b7d3e9"
+    sha256 wasm32_kandelo: "84523d7e6e645629c34730a025d6986cf9f89909b7e04d387469775dd36a3dff"
+  end
+
   deny_network_access!
 
   def install
