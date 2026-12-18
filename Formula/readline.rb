@@ -7,6 +7,12 @@ class Readline < Formula
   sha256 "fe5383204467828cd495ee8d1d3c037a7eba1389c22bc6a041f627976f9061cc"
   license "GPL-3.0-or-later"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "e2edcbc6907b8cb201d5cc3ee58a69d8809eaae300cded673531ca5936272b40"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "23026607127b0588008fa0fbaa29718592542580eb6d4a498d7cd2b8176b62ea"
+  end
+
   # Add new patches using this format:
   #
   # patch_checksum_pairs = %w[
