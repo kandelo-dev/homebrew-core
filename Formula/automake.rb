@@ -7,6 +7,12 @@ class Automake < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "f07dd2a14b2a3d15b20d2d213bea18ec19e4c1de9618efa41f7b578cce0dc9cb"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "cba04a760a90baac6168cd694b6f1516a2b671ad03bde57af192e9d9910f7a48"
+  end
+
   depends_on "autoconf"
 
   # Recognise Kandelo in the GNU config files automake uses and installs;
