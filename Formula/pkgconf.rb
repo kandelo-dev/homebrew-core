@@ -13,6 +13,12 @@ class Pkgconf < Formula
     regex(/href=.*?pkgconf[._-]v?(\d+\.\d+(?:\.[1-8]?\d(?:\.\d+)*)?)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "e32a38e415ab01a2a115f95c3a3ab64ca328753fddbf6a663a4dfe6ce40bad92"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "9abacabe36a23402fc0c79135812ac0da7fcefeff116d72d652c7d4064c96736"
+  end
+
   head do
     url "https://github.com/pkgconf/pkgconf.git", branch: "main"
 
