@@ -7,6 +7,12 @@ class Gperf < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "fdae3b302fc5b884639ed5421a4c63ade99be97df580442e57711c5d7be2ad30"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "34c0b7dcbe1cc5db6ba90a2c2946db9f1fc657f9eb86f41cfc2477cf4c3d680d"
+  end
+
   deny_network_access!
 
   def install
