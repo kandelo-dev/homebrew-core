@@ -141,8 +141,11 @@ patch commits, so `brew update` works as it does upstream.
   upstream didn't write, `:cherry_pick` or `:backport` for the project's
   own. Our own patches are still a last resort (see below).
 - **Temporary, to be revisited:** set the autoconf cache variable
-  `ac_cv_build` to the machine's GNU type (`wasm32-unknown-kandelo`) in
-  the build environment on Kandelo (`extend/ENV/shared.rb`). GNU config
+  `ac_cv_build` to the machine's GNU type (`wasm32-unknown-kandelo-musl`)
+  in the build environment on Kandelo (`extend/ENV/shared.rb`). The type
+  names Kandelo's kernel and C library, as `linux-musl` does on Linux;
+  gnulib, bundled by most GNU projects, detects musl only from a type
+  matching `*-musl*`, and its tests fail without it. GNU config
   doesn't recognise Kandelo yet, so the `config.guess` and `config.sub`
   every release ships stop configure: `config.guess` can't name the
   machine and `config.sub` rejects `kandelo`. With `ac_cv_build` set,
