@@ -72,6 +72,32 @@ patch commits, so `brew update` works as it does upstream.
   repository `HOMEBREW_CORE_GIT_REMOTE` names. Upstream looks them up in
   `Homebrew/homebrew-core`, so pr-pull fetched upstream's pull request of
   the same number and read its reviews for the sign-off.
+- Take formulae's Linux branches on Kandelo: `on_linux` blocks,
+  `on_system :linux, macos: ...` and `on_system_conditional(linux: ...)`
+  apply on Kandelo when no other OS is simulated (`OnSystem`).
+  **The name `on_linux` is not truthful there: Kandelo is not Linux.** We
+  read a Linux branch for what it means in homebrew-core, which has two
+  platforms: what a formula needs where the system is not macOS. That is
+  mostly libraries macOS ships and Linux distributions may not
+  (zlib-ng-compat, libidn2, util-linux, acl), which Homebrew on Linux
+  installs itself. Kandelo's system ships only its C library, so it needs
+  them too. Without this, Kandelo took `uses_from_macos` dependencies, as
+  Linux does, but skipped `on_linux` ones, so mandoc, zstd, libssh2,
+  libxml2 and curl lost zlib.
+  - `OS.linux?` stays false, so Homebrew's own Linux code (ELF
+    relocation, glibc, patchelf) never runs on Kandelo. A formula's own
+    `OS.linux?` checks and `MacOS` calls still see neither platform.
+  - A Linux branch that needs the Linux kernel itself (keyutils' kernel
+    keyring, for instance) doesn't fit Kandelo. Its formula says so with
+    a commented change of its own; don't drop or work around a Linux
+    branch silently.
+  - This understanding is checked two ways. kandelo-dev/brew's specs
+    check, through the formula DSL, that these branches apply on Kandelo;
+    its follow-upstream workflow runs them on every upstream rebase, so
+    they fail if upstream decides these blocks another way. And test-bot
+    builds and tests each formula on Kandelo whenever it is added or
+    bumped here, so a Linux branch that doesn't hold for Kandelo fails
+    there.
 - Give `brew test-bot` a Kandelo extension
   (`extend/os/kandelo/test_bot.rb`), as it has for macOS and Linux.
   Homebrew runs Kandelo (Ruby's `host_os` is `kandelo`) as neither, and
