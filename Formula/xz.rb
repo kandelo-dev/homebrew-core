@@ -15,6 +15,12 @@ class Xz < Formula
   version_scheme 1
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "495485ae903db72bfda33c058231ff94020cd652506609c58ebf06a1618dd2e3"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "b8c975ca5c3e618409459f4bf918787cba41e6963aae03818afbe217b1cc1b62"
+  end
+
   deny_network_access!
 
   def install
