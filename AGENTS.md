@@ -114,19 +114,20 @@ patch commits, so `brew update` works as it does upstream.
   one declares a type Homebrew defines: `:unofficial` for a patch
   upstream didn't write, `:cherry_pick` or `:backport` for the project's
   own. Our own patches are still a last resort (see below).
-- **Temporary, to be revisited:** an autotools formula copies the
-  `config.guess` and `config.sub` that Kandelo's Automake installs
-  (`cp Dir["/usr/share/automake-*/config.{guess,sub}"], <dir>`) before
-  `./configure`, marked `KANDELO-REVISIT:`. GNU config doesn't recognise
-  Kandelo yet, so every release's copies stop configure: `config.guess`
-  can't name the machine and `config.sub` rejects `kandelo`. Kandelo's
-  Automake and Libtool install copies Kandelo patches to recognise it
-  (`sdk/src/refresh-gnu-config.py`). Upstream formulae that refresh these
-  files copy them from the `libtool` formula instead (beecrypt, gforth),
-  but upstream libtool's copies don't recognise Kandelo either, and
-  libtool needs m4, which needs the copy itself. Revisit once GNU config
-  recognises Kandelo: drop the copy from each formula whose release ships
-  those files.
+- **Temporary, to be revisited:** set the autoconf cache variable
+  `ac_cv_build` to the machine's GNU type (`wasm32-unknown-kandelo`) in
+  the build environment on Kandelo (`extend/ENV/shared.rb`). GNU config
+  doesn't recognise Kandelo yet, so the `config.guess` and `config.sub`
+  every release ships stop configure: `config.guess` can't name the
+  machine and `config.sub` rejects `kandelo`. With `ac_cv_build` set,
+  configure runs neither, and the host type follows the build type, so
+  formulae build their projects' files unchanged. A formula that passes
+  `--host` or `--build` still runs `config.sub`. Formulae written before
+  this copied Kandelo-aware copies over their project's
+  (`cp Dir["/usr/share/automake-*/config.{guess,sub}"], <dir>`, marked
+  `KANDELO-REVISIT:`); each drops the copy at its next version bump.
+  Revisit once GNU config recognises Kandelo and projects ship those
+  copies.
 
 ## Marking deviations to revisit
 
