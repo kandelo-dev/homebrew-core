@@ -11,6 +11,12 @@ class CaCertificates < Formula
     regex(/href=.*?cacert[._-](\d{4}-\d{2}-\d{2})\.pem/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "e759ae54078c3850e775d9743c9cfe9d8eddef6487280c222cf91eb3498fdc8f"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "8ef193a77ed7d792494a2eb978c2bc85343e4f3d93229bb9187f589a904340b7"
+  end
+
   deny_network_access!
 
   EXCLUDED_SPKI_HASHES = %w[
