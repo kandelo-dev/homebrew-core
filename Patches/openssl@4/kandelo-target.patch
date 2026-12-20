@@ -1,0 +1,99 @@
+# Add a Configure target for Kandelo.
+#
+# Purpose:
+#   Configurations/50-kandelo.conf adds the target kandelo-wasm32: a
+#   32-bit Unix target with pthreads and dlfcn and no shared library
+#   scheme, so OpenSSL builds static libraries only. The target turns
+#   off the secure heap (secure-memory).
+#   util/perl/OpenSSL/config.pm guesses wasm32-whatever-kandelo from
+#   uname's "Kandelo" and maps it to that target, as it does for Haiku.
+#
+# Reason:
+#   Configure run with no target guesses one from uname. OpenSSL has no
+#   entry for Kandelo, so it takes the last field of its guess,
+#   "Kandelo", as the target name and stops, because no target has that
+#   name. Homebrew's formula names a target only on macOS and on Linux
+#   x86 and arm, so on Kandelo it runs Configure with none.
+#   The secure heap (crypto/mem_sec.c) brackets its arena with PROT_NONE
+#   guard pages. WebAssembly memory has no page protection, so Kandelo's
+#   C library has no mprotect(), and with the secure heap built the test
+#   programs fail to link: "wasm-ld: error:
+#   ./libcrypto.a(libcrypto-lib-mem_sec.o): undefined symbol: mprotect".
+#
+# Justification:
+#   OpenSSL supports an operating system through a target of its own;
+#   no Configure option names an unknown system. The generic "cc"
+#   target configures but turns off threads, which Kandelo has, and
+#   "linux-generic32" names Linux and builds shared libraries, which
+#   Kandelo programs don't link. A new target changes nothing on any
+#   other system. Kandelo programs link statically, as its executables
+#   are single WebAssembly modules, so the target defines no shared
+#   library scheme, and Configure turns off shared, pic and module.
+#   A target turns off what its platform lacks with "disable", as the
+#   HP NonStop targets turn off secure-memory; without the secure heap,
+#   OPENSSL_secure_malloc() uses the ordinary heap, as on other
+#   platforms without one. Kandelo's own OpenSSL package is configured
+#   no-secure-memory for the same reason.
+#   The formula's `make test`, run for bottle builds, and its `brew test`
+#   check the result on Kandelo.
+#   This belongs in OpenSSL, next to its other ports' targets
+#   (50-haiku.conf, 50-nonstop.conf).
+#
+# Exit:
+#   Drop when an OpenSSL release recognises Kandelo.
+#
+# @suggest-upstream
+#
+diff --git a/Configurations/50-kandelo.conf b/Configurations/50-kandelo.conf
+new file mode 100644
+index 0000000..8968b53
+--- /dev/null
++++ b/Configurations/50-kandelo.conf
+@@ -0,0 +1,27 @@
++## -*- mode: perl; -*-
++## Kandelo runs POSIX programs compiled to 32-bit WebAssembly.  Its
++## programs link statically, so this target builds static libraries only.
++
++my %targets = (
++    "kandelo-wasm32" => {
++        inherit_from     => [ "BASE_unix" ],
++        CC               => "cc",
++        CXX              => "c++",
++        CFLAGS           => picker(default => "-Wall",
++                                   debug   => "-O0 -g",
++                                   release => "-O3"),
++        CXXFLAGS         => picker(default => "-Wall",
++                                   debug   => "-O0 -g",
++                                   release => "-O3"),
++        cflags           => threads("-pthread"),
++        cxxflags         => combine("-std=c++11", threads("-pthread")),
++        ex_libs          => add(threads("-pthread")),
++        bn_ops           => "BN_LLONG RC4_CHAR",
++        thread_scheme    => "pthreads",
++        dso_scheme       => "dlfcn",
++        # WebAssembly memory has no page protection, so the secure heap's
++        # PROT_NONE guard pages can't exist and Kandelo's C library has no
++        # mprotect().
++        disable          => [ "secure-memory" ],
++    },
++);
+diff --git a/util/perl/OpenSSL/config.pm b/util/perl/OpenSSL/config.pm
+index e9dc9d3..f92781d 100755
+--- a/util/perl/OpenSSL/config.pm
++++ b/util/perl/OpenSSL/config.pm
+@@ -125,6 +125,7 @@ my $guess_patterns = [
+     [ 'DragonFly:.*',               '${MACHINE}-whatever-dragonfly' ],
+     [ 'FreeBSD:.*',                 '${MACHINE}-whatever-freebsd' ],
+     [ 'Haiku:.*',                   '${MACHINE}-whatever-haiku' ],
++    [ 'Kandelo:.*',                 '${MACHINE}-whatever-kandelo' ],
+     # Order is important, this has to appear before 'NetBSD:.*'
+     [ 'NetBSD:.*?:.*?:.*386.*',
+       sub {
+@@ -791,6 +792,7 @@ EOF
+       [ '.*-.*-.*bsd.*',          { target => "BSD-generic32" } ],
+       [ 'x86_64-.*-haiku',        { target => "haiku-x86_64" } ],
+       [ '.*-.*-haiku',            { target => "haiku-x86" } ],
++      [ 'wasm32-.*-kandelo',      { target => "kandelo-wasm32" } ],
+       [ '.*-.*-osf',              { target => "osf1-alpha" } ],
+       [ '.*-.*-tru64',            { target => "tru64-alpha" } ],
+       [ '.*-.*-[Uu]nix[Ww]are7',
