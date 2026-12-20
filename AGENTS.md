@@ -37,7 +37,9 @@ carries it, either way. The tap carries:
   naturally takes, even when that pulls in formulae no image needs (expat's
   documentation tools, for example). As `brew audit` requires of
   homebrew/core, a formula here names its dependencies without a tap prefix
-  and depends on no other tap.
+  and depends on no other tap. Nor can it have optional or recommended
+  dependencies. Optional add-ons and variants go in other taps, and they
+  depend on the core formula.
 
 Everything else starts in kandelo-dev/homebrew-extra (`brew tap
 kandelo-dev/extra`): software we aren't yet sure we want, Kandelo extras
