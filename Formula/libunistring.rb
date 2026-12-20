@@ -8,6 +8,12 @@ class Libunistring < Formula
   license any_of: ["GPL-2.0-or-later", "LGPL-3.0-or-later"]
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "71da31d78536d77c45a07d0e6f2f616fe1a182506f2a56550f8572d74a8456e4"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "2b9cdf43dc02f2c8d18f7991ef689843ee6a61f5a3422f057bf4d69faf0fd9b0"
+  end
+
   # Let gnulib find musl's locale names on Kandelo; see the patch.
   patch do
     file "Patches/libunistring/getlocalename_l-unsafe.patch"
