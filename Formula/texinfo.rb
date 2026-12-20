@@ -7,6 +7,12 @@ class Texinfo < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "115a466fe0273a209619c3b29c5b3d07f0f4dd582543d0b39ceb670554f82bf9"
+    sha256 wasm32_kandelo: "e445cda3a90b0b43230ada972452cdcd25c53a5c8f01adb6d4904a14b7a29131"
+  end
+
   uses_from_macos "ncurses"
   uses_from_macos "perl"
 
