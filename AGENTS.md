@@ -38,8 +38,10 @@ carries it, either way. The tap carries:
   documentation tools, for example). As `brew audit` requires of
   homebrew/core, a formula here names its dependencies without a tap prefix
   and depends on no other tap. Nor can it have optional or recommended
-  dependencies. Optional add-ons and variants go in other taps, and they
-  depend on the core formula.
+  dependencies. An optional add-on or variant is a formula of its own that
+  depends on the core formula, not the other way round. It lives in this
+  tap if it meets these rules, and otherwise in homebrew-extra or any
+  other tap.
 
 Everything else starts in kandelo-dev/homebrew-extra (`brew tap
 kandelo-dev/extra`): software we aren't yet sure we want, Kandelo extras
