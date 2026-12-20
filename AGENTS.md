@@ -18,6 +18,44 @@ Kandelo Homebrew support is built only on and by upstream Homebrew.
 - Do not add helper scripts, schemas, metadata files, extra workflows,
   validation gates or policies.
 
+## What belongs in this tap
+
+This tap is Kandelo's core: the software a Kandelo system is built from,
+and the software its maintainer has chosen to stand behind. Whether
+homebrew-core has a formula for something doesn't decide whether this tap
+carries it, either way. The tap carries:
+
+- Kandelo's platform and SDK: the programs, libraries and data released
+  from Kandelo's own source that a Kandelo system or build relies on, such
+  as modeset, wasm-fork-instrument and the C/C++ SDK.
+- Language toolchains, whether or not an image installs them by default:
+  compilers and interpreters such as llvm, rust, go, zig, flang, ldc,
+  swift, erlang, lua, python, ruby, node, perl and php.
+- Other software the maintainer has chosen for core. Ask before adding
+  anything outside these groups.
+- The dependencies of everything above, in the form their software
+  naturally takes, even when that pulls in formulae no image needs (expat's
+  documentation tools, for example). As `brew audit` requires of
+  homebrew/core, a formula here names its dependencies without a tap prefix
+  and depends on no other tap.
+
+Everything else starts in kandelo-dev/homebrew-extra (`brew tap
+kandelo-dev/extra`): software we aren't yet sure we want, Kandelo extras
+that aren't part of the platform, and anything `brew audit` rejects for
+homebrew/core, such as a license that isn't free. When the maintainer
+decides a formula belongs in core, it moves here, dependencies first, and
+homebrew-extra's `tap_migrations.json` points its name here, as Homebrew
+moves formulae between taps.
+
+This guides only the taps Kandelo's maintainers manage. Anyone may publish
+and use third-party taps for Kandelo, any number of them, as with Homebrew
+anywhere; their formulae may depend on this tap's.
+
+How a formula is written doesn't change with where it lives. Where
+homebrew-core has a formula for the software, start from it, without its
+`bottle do` block. Otherwise start one with `brew create` and write it as
+homebrew-core would, held to the same audits.
+
 ## Agreed deviations
 
 Homebrew's JSON API doesn't serve Kandelo, so Kandelo uses git taps only. This
