@@ -7,6 +7,12 @@ class Gengetopt < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "df13754501586d2a4eac49a6b50c49dbd0767f07c8d4d7b6ab823403048e3c57"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "b098892222a82d5e772dfadc9c457dcbc6726495e5203448227b0671658d6da6"
+  end
+
   on_system :linux, macos: :ventura_or_newer do
     depends_on "texinfo" => :build
   end
