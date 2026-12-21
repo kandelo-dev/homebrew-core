@@ -12,6 +12,12 @@ class OpensslAT4 < Formula
     regex(/href=.*?openssl[._-]v?(4(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "fe1e7d6c759227a85e3e47f822515de9bd7a6c2661742774b9cb54082631bec5"
+    sha256 wasm32_kandelo: "689ec7dc56a680f7e27ec2309219aa2e1c2cb192210811e893923f593667decf"
+  end
+
   depends_on "ca-certificates" => :no_linkage
 
   uses_from_macos "perl" => :build
