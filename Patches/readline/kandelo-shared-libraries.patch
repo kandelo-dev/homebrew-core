@@ -1,0 +1,44 @@
+# Purpose: build shared libraries on Kandelo as on Linux and the Hurd:
+# - support/shobj-conf: the commands that build one.
+# - support/shlib-install: the libreadline.so and libreadline.so.8 links to
+#   the installed library.
+#
+# Reason: both files choose what to do from the system's name and don't
+# know Kandelo. For an unknown system shobj-conf answers
+# SHOBJ_STATUS=unsupported and SHLIB_STATUS=unsupported, so `make install`
+# installs static libraries only, and shlib-install makes no links, so
+# -lreadline finds libreadline.a even beside libreadline.so.8.3.
+#
+# Justification: Kandelo's `cc` takes the same options as those systems'
+# (-shared, -Wl,-soname and -Wl,-rpath). No configure option names them.
+# This formula's `brew test` links a program with -lreadline alone, which
+# works only when libreadline is a shared library that names ncurses.
+# This belongs in readline, next to its other systems.
+#
+# @suggest-upstream
+#
+# Exit: drop it once a readline release knows Kandelo.
+--- a/support/shobj-conf
++++ b/support/shobj-conf
+@@ -122,8 +122,8 @@
+ 	SHLIB_LIBVERSION='$(SHLIB_LIBSUFF).$(SHLIB_MAJOR)'
+ 	;;
+ 
+-# All versions of Linux (including Gentoo/FreeBSD) or the semi-mythical GNU Hurd.
+-linux*-*|gnu*-*|k*bsd*-gnu-*|midnightbsd*|freebsd*|dragonfly*)
++# All versions of Linux (including Gentoo/FreeBSD), Kandelo, or the semi-mythical GNU Hurd.
++linux*-*|gnu*-*|kandelo*-*|k*bsd*-gnu-*|midnightbsd*|freebsd*|dragonfly*)
+ 	SHOBJ_CFLAGS=-fPIC
+ 	SHOBJ_LD='${CC}'
+ 	SHOBJ_LDFLAGS='-shared -Wl,-soname,$@'
+--- a/support/shlib-install
++++ b/support/shlib-install
+@@ -118,7 +118,7 @@
+ # Create symlinks to the installed library.  This section is incomplete.
+ #
+ case "$host_os-$host_vendor" in
+-*linux*|freebsd*|dragonfly*)
++*linux*|freebsd*|dragonfly*|kandelo*)
+ 	# libname.so.M -> libname.so.M.N
+ 	${echo} ${RM} ${INSTALLDIR}/$LINK2
+ 	if [ -z "$uninstall" ]; then
