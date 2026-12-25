@@ -6,12 +6,7 @@ class Readline < Formula
   version "8.3.6"
   sha256 "fe5383204467828cd495ee8d1d3c037a7eba1389c22bc6a041f627976f9061cc"
   license "GPL-3.0-or-later"
-
-  bottle do
-    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "e2edcbc6907b8cb201d5cc3ee58a69d8809eaae300cded673531ca5936272b40"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "23026607127b0588008fa0fbaa29718592542580eb6d4a498d7cd2b8176b62ea"
-  end
+  revision 1
 
   # Add new patches using this format:
   #
@@ -80,19 +75,25 @@ class Readline < Formula
 
   no_autobump! because: :incompatible_version_format
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "e2edcbc6907b8cb201d5cc3ee58a69d8809eaae300cded673531ca5936272b40"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "23026607127b0588008fa0fbaa29718592542580eb6d4a498d7cd2b8176b62ea"
+  end
+
   keg_only :shadowed_by_macos, "macOS provides BSD libedit"
 
   uses_from_macos "ncurses"
 
+  # Give readline's shobj-conf Kandelo's shared library rules; see the patch.
+  patch do
+    file "Patches/readline/kandelo-shared-libraries.patch"
+    type :unofficial
+  end
+
   deny_network_access!
 
   def install
-    # KANDELO-REVISIT: GNU config doesn't recognise Kandelo yet, so neither
-    # do readline's config.guess and config.sub. Use the copies Kandelo's
-    # Automake installs, which do; drop this once readline's release ships
-    # GNU config files that recognise Kandelo.
-    cp Dir["/usr/share/automake-*/config.{guess,sub}"], "support"
-
     system "./configure", "--with-curses", *std_configure_args
     # FIXME: Setting `SHLIB_LIBS` should not be needed, but, on Linux,
     #        many dependents expect readline to link with ncurses and
@@ -114,8 +115,7 @@ class Readline < Formula
       }
     C
 
-    # Kandelo links programs statically, so the test names ncurses too.
-    system ENV.cc, "-L", lib, "test.c", "-L#{lib}", "-lreadline", "-lncurses", "-o", "test"
+    system ENV.cc, "-L", lib, "test.c", "-L#{lib}", "-lreadline", "-o", "test"
     assert_equal "test> Hello, World!\nHello, World!", pipe_output("./test", "Hello, World!\n").strip
   end
 end
