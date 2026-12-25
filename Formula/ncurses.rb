@@ -6,6 +6,7 @@ class Ncurses < Formula
   mirror "http://invisible-mirror.net/archives/ncurses/ncurses-6.6.tar.gz"
   sha256 "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
   license "X11-distribute-modifications-variant"
+  revision 1
   compatibility_version 1
 
   livecheck do
@@ -20,29 +21,41 @@ class Ncurses < Formula
     sha256 wasm32_kandelo: "cde7282a5d556214dafa1c6a9895320f97a824fef0642ee67e14cf4ba2327b06"
   end
 
+  keg_only :provided_by_macos
+
+  # Give ncurses' configure Kandelo's shared library rules; see the patch.
+  patch do
+    file "Patches/ncurses/kandelo-shared-libraries.patch"
+    type :unofficial
+  end
+
   deny_network_access!
 
+  # KANDELO-REVISIT: ncurses' configure scripts come from an Autoconf old
+  # enough that the build type Homebrew gives them (`ac_cv_build`) doesn't
+  # also set the host and target types. Without these it asks config.sub,
+  # which doesn't recognise Kandelo. Drop this with `ac_cv_build`.
+  def set_kandelo_system_type
+    ENV["ac_cv_host"] = ENV["ac_cv_target"] = ENV["ac_cv_build"]
+  end
+
   def install
+    set_kandelo_system_type
     ENV.delete("TERMINFO")
 
-    # KANDELO-REVISIT: GNU config doesn't recognise Kandelo yet, so neither
-    # do ncurses' config.guess and config.sub. Use the copies Kandelo's
-    # Automake installs, which do; drop this once ncurses' release ships
-    # GNU config files that recognise Kandelo.
-    cp Dir["/usr/share/automake-*/config.{guess,sub}"], "."
-
-    # Kandelo links programs statically: it has no shared libraries.
-    args = %W[
-      --enable-pc-files
-      --with-pkg-config-libdir=#{lib}/pkgconfig
-      --enable-sigwinch
-      --enable-symlinks
-      --enable-widec
-      --without-shared
-      --with-gpm=no
-      --without-ada
-      --with-terminfo-dirs=#{share}/terminfo:/etc/terminfo:/lib/terminfo:/usr/share/terminfo
+    args = [
+      "--enable-pc-files",
+      "--with-pkg-config-libdir=#{lib}/pkgconfig",
+      "--enable-sigwinch",
+      "--enable-symlinks",
+      "--enable-widec",
+      "--with-shared",
+      "--with-cxx-shared",
+      "--with-gpm=no",
+      "--without-ada",
     ]
+    # Kandelo keeps its terminfo files where Linux does.
+    args << "--with-terminfo-dirs=#{share}/terminfo:/etc/terminfo:/lib/terminfo:/usr/share/terminfo" unless OS.mac?
 
     system "./configure", *args, *std_configure_args
     system "make", "install"
@@ -58,11 +71,22 @@ class Ncurses < Formula
     major = version.major.to_s
 
     %w[form menu ncurses panel ncurses++].each do |name|
+      lib.install_symlink shared_library("lib#{name}w", major) => shared_library("lib#{name}")
+      lib.install_symlink shared_library("lib#{name}w", major) => shared_library("lib#{name}", major)
       lib.install_symlink "lib#{name}w.a" => "lib#{name}.a"
       lib.install_symlink "lib#{name}w_g.a" => "lib#{name}_g.a"
     end
 
     lib.install_symlink "libncurses.a" => "libcurses.a"
+    lib.install_symlink shared_library("libncurses") => shared_library("libcurses")
+    on_linux do
+      # libtermcap and libtinfo are provided by ncurses and have the
+      # same api. Help some older packages to find these dependencies.
+      # https://bugs.centos.org/view.php?id=11423
+      # https://bugs.launchpad.net/ubuntu/+source/ncurses/+bug/259139
+      lib.install_symlink "libncurses.so" => "libtermcap.so"
+      lib.install_symlink "libncurses.so" => "libtinfo.so"
+    end
 
     (lib/"pkgconfig").install_symlink "ncursesw.pc" => "ncurses.pc"
     (lib/"pkgconfig").install_symlink "formw.pc" => "form.pc"
@@ -79,6 +103,8 @@ class Ncurses < Formula
   end
 
   test do
+    set_kandelo_system_type
+
     refute_match prefix.to_s, shell_output("#{bin}/ncursesw6-config --prefix")
     refute_match share.to_s, shell_output("#{bin}/ncursesw6-config --terminfo-dirs")
 

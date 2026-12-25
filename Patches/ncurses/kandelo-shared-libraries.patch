@@ -1,0 +1,58 @@
+# Purpose: build shared libraries and set run paths on Kandelo as on Linux
+# and the Hurd, in aclocal.m4 and the configure script generated from it.
+#
+# Reason: configure picks both from the system's name and doesn't know
+# Kandelo. Its fallback for an unknown system sets the shared library
+# command to "echo unknown", so --with-shared builds no libraries, and
+# leaves the run path option empty.
+#
+# Justification: Kandelo's `cc` takes the same options as those systems'
+# (-shared, -Wl,-soname and -Wl,-rpath). ncurses' only option for this,
+# --with-system-type, is for testing the configure script and would claim
+# Kandelo is another system everywhere configure asks. This formula's
+# `brew test` links ncurses' own test programs. This belongs in ncurses,
+# next to its other systems.
+#
+# @suggest-upstream
+#
+# Exit: drop it once an ncurses release knows Kandelo.
+--- a/aclocal.m4
++++ b/aclocal.m4
+@@ -4583,7 +4583,7 @@
+ 			LD_RPATH_OPT="-rpath "
+ 		fi
+ 		;;
+-	(linux*|gnu*|k*bsd*-gnu|freebsd*)
++	(linux*|gnu*|kandelo*|k*bsd*-gnu|freebsd*)
+ 		LD_RPATH_OPT="-Wl,-rpath,"
+ 		;;
+ 	(openbsd[[2-9]].*|mirbsd*)
+@@ -7843,7 +7843,7 @@
+ 		fi
+ 		cf_cv_rm_so_locs=yes
+ 		;;
+-	(linux*|gnu*|k*bsd*-gnu)
++	(linux*|gnu*|kandelo*|k*bsd*-gnu)
+ 		if test "$DFT_LWR_MODEL" = "shared" && test -n "$LD_RPATH_OPT" ; then
+ 			LOCAL_LDFLAGS="${LD_RPATH_OPT}\$(LOCAL_LIBDIR)"
+ 			LOCAL_LDFLAGS2="$LOCAL_LDFLAGS"
+--- a/configure
++++ b/configure
+@@ -6764,7 +6764,7 @@
+ 			LD_RPATH_OPT="-rpath "
+ 		fi
+ 		;;
+-	(linux*|gnu*|k*bsd*-gnu|freebsd*)
++	(linux*|gnu*|kandelo*|k*bsd*-gnu|freebsd*)
+ 		LD_RPATH_OPT="-Wl,-rpath,"
+ 		;;
+ 	(openbsd[2-9].*|mirbsd*)
+@@ -7123,7 +7123,7 @@
+ 		fi
+ 		cf_cv_rm_so_locs=yes
+ 		;;
+-	(linux*|gnu*|k*bsd*-gnu)
++	(linux*|gnu*|kandelo*|k*bsd*-gnu)
+ 		if test "$DFT_LWR_MODEL" = "shared" && test -n "$LD_RPATH_OPT" ; then
+ 			LOCAL_LDFLAGS="${LD_RPATH_OPT}\$(LOCAL_LIBDIR)"
+ 			LOCAL_LDFLAGS2="$LOCAL_LDFLAGS"
