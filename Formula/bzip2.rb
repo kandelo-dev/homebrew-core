@@ -4,6 +4,7 @@ class Bzip2 < Formula
   url "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz"
   sha256 "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
   license "bzip2-1.0.6"
+  revision 1
   compatibility_version 1
 
   livecheck do
@@ -27,7 +28,12 @@ class Bzip2 < Formula
     system "make", "install", "PREFIX=#{prefix}"
     return if OS.mac?
 
-    # Kandelo links programs statically: it has no shared libraries.
+    # Install shared libraries
+    system "make", "-f", "Makefile-libbz2_so", "clean"
+    system "make", "-f", "Makefile-libbz2_so"
+    lib.install "libbz2.so.#{version}", "libbz2.so.#{version.major_minor}"
+    lib.install_symlink "libbz2.so.#{version}" => "libbz2.so.#{version.major}"
+    lib.install_symlink "libbz2.so.#{version}" => "libbz2.so"
 
     # Create pkgconfig file based on 1.1.x repository.
     # https://gitlab.com/bzip2/bzip2/-/blob/master/bzip2.pc.in
