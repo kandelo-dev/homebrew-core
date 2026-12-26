@@ -1,0 +1,128 @@
+# Purpose: declare ten functions of the Lua, Perl, Python and Ruby libraries
+# with the types they have. vim loads these libraries when they are first used
+# and calls them through function pointers that it declares by hand:
+# - if_lua.c: lua_pushstring() and lua_pushlstring() return the string since
+#   Lua 5.2, and lua_getglobal() and lua_getfield() the value's type since
+#   Lua 5.3. luaL_unref() has always taken an int.
+# - if_perl.xs: perl_destruct() returns int. Perl_set_context() and
+#   Perl_sv_upgrade() return nothing.
+# - if_python3.c: PySys_SetArgv() returns nothing.
+# - if_ruby.c: rb_hash_foreach() returns nothing.
+#
+# Reason: `:python3 print(1)`, `:lua print(1)` and leaving vim after a `:perl`
+# command ended with "Illegal instruction". A WebAssembly call through a
+# pointer checks the function's exact type, and dmesg reports "null table
+# entry or signature mismatch". Other processors have no such check.
+#
+# Justification: C leaves a call through a pointer of the wrong type
+# undefined, so the declarations are vim's to fix, and vim's development
+# version has the same ones. They were found by compiling every such
+# declaration against the libraries' headers. This formula's `brew test` runs
+# a command in each language.
+#
+# @suggest-upstream
+#
+# Exit: drop it once a vim release declares these functions as their
+# libraries do.
+--- a/src/if_lua.c
++++ b/src/if_lua.c
+@@ -251,11 +251,7 @@
+ void (*dll_luaL_pushresult) (luaL_Buffer *B);
+ int (*dll_luaL_loadstring) (lua_State *L, const char *s);
+ int (*dll_luaL_ref) (lua_State *L, int idx);
+-#  if LUA_VERSION_NUM <= 502
+ void (*dll_luaL_unref) (lua_State *L, int idx, int n);
+-#  else
+-void (*dll_luaL_unref) (lua_State *L, int idx, lua_Integer n);
+-#  endif
+ // lua
+ #  if LUA_VERSION_NUM <= 501
+ lua_Number (*dll_lua_tonumber) (lua_State *L, int idx);
+@@ -269,7 +265,11 @@
+ 	lua_CFunction k);
+ int (*dll_lua_pcallk) (lua_State *L, int nargs, int nresults, int errfunc,
+ 	int ctx, lua_CFunction k);
++#  if LUA_VERSION_NUM <= 502
+ void (*dll_lua_getglobal) (lua_State *L, const char *var);
++#  else
++int (*dll_lua_getglobal) (lua_State *L, const char *var);
++#  endif
+ void (*dll_lua_setglobal) (lua_State *L, const char *var);
+ #  endif
+ #  if LUA_VERSION_NUM <= 502
+@@ -295,17 +295,23 @@
+ void (*dll_lua_pushnil) (lua_State *L);
+ void (*dll_lua_pushnumber) (lua_State *L, lua_Number n);
+ void (*dll_lua_pushinteger) (lua_State *L, lua_Integer n);
++#  if LUA_VERSION_NUM <= 501
+ void (*dll_lua_pushlstring) (lua_State *L, const char *s, size_t l);
+ void (*dll_lua_pushstring) (lua_State *L, const char *s);
++#  else
++const char *(*dll_lua_pushlstring) (lua_State *L, const char *s, size_t l);
++const char *(*dll_lua_pushstring) (lua_State *L, const char *s);
++#  endif
+ const char *(*dll_lua_pushfstring) (lua_State *L, const char *fmt, ...);
+ void (*dll_lua_pushcclosure) (lua_State *L, lua_CFunction fn, int n);
+ void (*dll_lua_pushboolean) (lua_State *L, int b);
+ void (*dll_lua_pushlightuserdata) (lua_State *L, void *p);
+-void (*dll_lua_getfield) (lua_State *L, int idx, const char *k);
+ #  if LUA_VERSION_NUM <= 502
++void (*dll_lua_getfield) (lua_State *L, int idx, const char *k);
+ void (*dll_lua_rawget) (lua_State *L, int idx);
+ void (*dll_lua_rawgeti) (lua_State *L, int idx, int n);
+ #  else
++int (*dll_lua_getfield) (lua_State *L, int idx, const char *k);
+ int (*dll_lua_rawget) (lua_State *L, int idx);
+ int (*dll_lua_rawgeti) (lua_State *L, int idx, lua_Integer n);
+ #  endif
+--- a/src/if_perl.xs
++++ b/src/if_perl.xs
+@@ -341,7 +341,7 @@
+ 
+ static PerlInterpreter* (*perl_alloc)(void);
+ static void (*perl_construct)(PerlInterpreter*);
+-static void (*perl_destruct)(PerlInterpreter*);
++static int (*perl_destruct)(PerlInterpreter*);
+ static void (*perl_free)(PerlInterpreter*);
+ static int (*perl_run)(PerlInterpreter*);
+ static int (*perl_parse)(PerlInterpreter*, XSINIT_t, int, char**, char**);
+@@ -394,7 +394,7 @@
+ static void (*Perl_save_strlen)(pTHX_ STRLEN* ptr);
+ # endif
+ static SV** (*Perl_stack_grow)(pTHX_ SV**, SV**p, int);
+-static SV** (*Perl_set_context)(void*);
++static void (*Perl_set_context)(void*);
+ # if (PERL_REVISION == 5) && (PERL_VERSION >= 14)
+ static bool (*Perl_sv_2bool_flags)(pTHX_ SV*, I32);
+ #  if (PERL_REVISION == 5) && (PERL_VERSION < 22)
+@@ -436,7 +436,7 @@
+ # else
+ static void (*Perl_sv_setsv)(pTHX_ SV*, SV*);
+ # endif
+-static bool (*Perl_sv_upgrade)(pTHX_ SV*, U32);
++static void (*Perl_sv_upgrade)(pTHX_ SV*, U32);
+ # if (PERL_REVISION == 5) && (PERL_VERSION < 10)
+ static SV*** (*Perl_Tstack_sp_ptr)(register PerlInterpreter*);
+ static OP** (*Perl_Top_ptr)(register PerlInterpreter*);
+--- a/src/if_python3.c
++++ b/src/if_python3.c
+@@ -359,7 +359,7 @@
+ /*
+  * Pointers for dynamic link
+  */
+-static int (*py3_PySys_SetArgv)(int, wchar_t **);
++static void (*py3_PySys_SetArgv)(int, wchar_t **);
+ static void (*py3_Py_SetPythonHome)(wchar_t *home);
+ static void (*py3_Py_Initialize)(void);
+ static PyObject* (*py3_PyList_New)(Py_ssize_t size);
+--- a/src/if_ruby.c
++++ b/src/if_ruby.c
+@@ -420,7 +420,7 @@
+ # endif
+ static void (*dll_rb_global_variable) (VALUE*);
+ static VALUE (*dll_rb_hash_aset) (VALUE, VALUE, VALUE);
+-static VALUE (*dll_rb_hash_foreach) (VALUE, int (*)(VALUE, VALUE, VALUE), VALUE);
++static void (*dll_rb_hash_foreach) (VALUE, int (*)(VALUE, VALUE, VALUE), VALUE);
+ static VALUE (*dll_rb_hash_new) (void);
+ static VALUE (*dll_rb_inspect) (VALUE);
+ static VALUE (*dll_rb_int2inum) (long);
