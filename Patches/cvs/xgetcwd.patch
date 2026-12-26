@@ -1,0 +1,27 @@
+# Use the C library's getcwd() declaration in xgetcwd.c.
+#
+# Purpose: lib/xgetcwd.c includes unistd.h instead of cvs's bundled getcwd.h.
+#
+# Reason: homebrew-core carries this patch inside its formula, for "cvs [init
+# aborted]: cannot get working directory: No such file or directory" on macOS,
+# and applies it on every system.
+#
+# Justification: this is homebrew-core's patch, unchanged. It is a file here
+# because the audit of a new formula accepts only patches that declare a type,
+# which an embedded patch can't do. cvs has had no release since 2008, so there
+# is nowhere to send it.
+#
+# Exit: drop when homebrew-core's formula does.
+--- cvs-1.12.13/lib/xgetcwd.c.orig      2019-10-10 22:52:37.000000000 -0500
++++ cvs-1.12.13/lib/xgetcwd.c   2019-10-10 22:53:32.000000000 -0500
+@@ -25,8 +25,9 @@
+ #include "xgetcwd.h"
+
+ #include <errno.h>
++#include <unistd.h>
+
+-#include "getcwd.h"
++/* #include "getcwd.h" */
+ #include "xalloc.h"
+
+ /* Return the current directory, newly allocated.
