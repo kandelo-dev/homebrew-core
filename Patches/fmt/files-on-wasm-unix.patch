@@ -1,0 +1,27 @@
+# Purpose: offer fmt's file and pipe functions (fmt::output_file, fmt::file,
+# fmt::buffered_file) on WebAssembly systems that have Unix files.
+#
+# Reason: fmt/os.h leaves them out on every WebAssembly target, though it
+# finds <fcntl.h>. ada-url's adaparse then failed to build on Kandelo: "no
+# member named 'output_file' in namespace 'fmt'".
+#
+# Justification: defining FMT_USE_FCNTL=1 for fmt's own build isn't enough,
+# because the header decides again in every program that includes it.
+# Kandelo's compiler defines __unix__, as the BSDs' and Linux's do. Emscripten's also defines it, so the patch names Emscripten to
+# keep it, and WASI, as they are. A test program on Kandelo wrote a file with
+# fmt::output_file and used an fmt::pipe. The change belongs in fmt.
+#
+# Exit: drop this at the first fmt release that offers these functions there.
+# @suggest-upstream
+--- a/include/fmt/os.h
++++ b/include/fmt/os.h
+@@ -30,7 +30,8 @@
+        defined(__linux__)) &&                              \
+       (!defined(WINAPI_FAMILY) ||                          \
+        (WINAPI_FAMILY == WINAPI_FAMILY_DESKTOP_APP)) &&    \
+-      !defined(__wasm__)
++      (!defined(__wasm__) ||                               \
++       (defined(__unix__) && !defined(__EMSCRIPTEN__)))
+ #    include <fcntl.h>  // for O_RDONLY
+ #    define FMT_USE_FCNTL 1
+ #  else
