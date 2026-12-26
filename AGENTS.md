@@ -206,6 +206,11 @@ patch commits, so `brew update` works as it does upstream.
   `KANDELO-REVISIT:`); each drops the copy at its next version bump.
   Revisit once GNU config recognises Kandelo and projects ship those
   copies.
+- **Temporary, to be revisited:** leave acl out of the formulae that
+  depend on it on Linux (gettext, vim), so they build without support for
+  access control lists. acl and attr keep the lists in extended
+  attributes, which Kandelo's filesystems don't store yet. Revisit once
+  they do.
 
 ## Marking deviations to revisit
 
