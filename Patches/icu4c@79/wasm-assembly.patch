@@ -1,0 +1,67 @@
+# Purpose: build ICU's data library from one assembly file on Kandelo, as
+# ICU does on macOS and Linux.
+# - source/tools/toolutil/pkg_genc.cpp: a header for WebAssembly's assembler.
+# - source/configure, source/configure.ac: use it on Kandelo.
+#
+# Reason: on a system configure doesn't know, pkgdata compiles each of the
+# data's 1,500 parts as a C file, which takes several minutes, then runs one
+# ar command of 112 KB through the shell. Kandelo takes up to 64 KB in one
+# argument, so that fails with "Error generating library file. Failed
+# command: ar r ../lib/libicudata.a". The known headers don't assemble:
+# WebAssembly's sections need a different syntax and have no
+# .note.GNU-stack.
+#
+# Justification: ICU has no option for a header it doesn't have. This is how
+# ICU adds a platform; pkg_genc.cpp describes it. It belongs in ICU.
+#
+# Exit: drop this at the first ICU release that has a WebAssembly header and
+# knows Kandelo.
+# @suggest-upstream
+--- a/source/configure
++++ b/source/configure
+@@ -7014,6 +7014,10 @@
+         # We're using gcc, and the simple -a gcc command line works for genccode
+         GENCCODE_ASSEMBLY="-a gcc"
+     fi ;;
++wasm32-*-kandelo*|wasm64-*-kandelo*)
++    if test "$GCC" = yes; then
++        GENCCODE_ASSEMBLY="-a gcc-wasm"
++    fi ;;
+ *86*-solaris*)
+     if test "$GCC" = yes; then
+         # When using gcc, look if we're also using GNU as.
+--- a/source/configure.ac
++++ b/source/configure.ac
+@@ -618,6 +618,10 @@
+         # We're using gcc, and the simple -a gcc command line works for genccode
+         GENCCODE_ASSEMBLY="-a gcc"
+     fi ;;
++wasm32-*-kandelo*|wasm64-*-kandelo*)
++    if test "$GCC" = yes; then
++        GENCCODE_ASSEMBLY="-a gcc-wasm"
++    fi ;;
+ *86*-solaris*)
+     if test "$GCC" = yes; then
+         # When using gcc, look if we're also using GNU as.
+--- a/source/tools/toolutil/pkg_genc.cpp
++++ b/source/tools/toolutil/pkg_genc.cpp
+@@ -147,6 +147,19 @@
+ 
+         ".long ",".size %s, .-%s\n",HEX_0X
+     },
++    /* WebAssembly's assembler has its own section syntax, and data only. */
++    {"gcc-wasm",
++        ".globl %s\n"
++        "\t.section .rodata.%s,\"\",@\n"
++        "\t.balign 16\n"
++        "#ifdef U_HIDE_DATA_SYMBOL\n"
++        "\t.hidden %s\n"
++        "#endif\n"
++        "\t.type %s,@object\n"
++        "%s:\n\n",
++
++        ".long ",".size %s, .-%s\n",HEX_0X
++    },
+     {"gcc-darwin",
+         /*"\t.section __TEXT,__text,regular,pure_instructions\n"
+         "\t.section __TEXT,__picsymbolstub1,symbol_stubs,pure_instructions,32\n"*/
