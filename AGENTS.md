@@ -104,6 +104,13 @@ patch commits, so `brew update` works as it does upstream.
   executable with no wasm32 build, so Bundler can't install them on
   Kandelo. Style checks Ruby source, so its results don't depend on the
   platform; check it with upstream Homebrew on macOS or Linux.
+- Record run paths under superenv on Kandelo, as it does on Linux
+  (`HOMEBREW_RPATH_PATHS`), and read them. Kandelo's programs and shared
+  libraries are WebAssembly modules, and Homebrew reads what a file links
+  against only from Mach-O and ELF files, so `brew linkage` checked
+  nothing. The fork reads the libraries a module needs and its run paths
+  (`os/kandelo/wasm.rb`), so test-bot's linkage step finds missing and
+  undeclared dependencies here too.
 - Have `brew test-bot` treat the repository `HOMEBREW_CORE_GIT_REMOTE`
   names as homebrew/core. Upstream recognises only
   `Homebrew/homebrew-core`, so test-bot treated this repository as a
@@ -231,6 +238,12 @@ on Kandelo, try these in order, and patch only when none works:
 4. A patch, as small as the problem. Where possible, gate it on the
    missing capability, so the code behaves as upstream's does wherever
    that capability exists.
+
+Many projects ship a `configure` written by a libtool that doesn't know
+Kandelo's shared libraries, so it builds static ones only. Their formulae
+share `Patches/libtool/configure-kandelo.patch`, as homebrew-core's share
+`libtool/configure-big_sur.diff`. A script that also checks for C++ needs
+`configure-kandelo-cxx.patch` after it.
 
 A patch is written as homebrew-core writes one: a file in
 `Patches/<formula>/`, declared `type :unofficial`. An embedded `patch
