@@ -189,6 +189,13 @@ patch commits, so `brew update` works as it does upstream.
   one declares a type Homebrew defines: `:unofficial` for a patch
   upstream didn't write, `:cherry_pick` or `:backport` for the project's
   own. Our own patches are still a last resort (see below).
+- Accept versioned shared library names (`libz.so.1`) in a keg's `lib` on
+  Kandelo. `brew audit --new` rejects files there that aren't libraries,
+  and Homebrew knows `.so.1` as a library name only in its Linux
+  extension.
+- **Temporary, to be revisited:** leave out gmp's `head`. It is a Mercurial
+  repository, and homebrew/core's formulae need the `mercurial` formula to
+  fetch one, which this tap doesn't have. Restore it once it does.
 - **Temporary, to be revisited:** set the autoconf cache variable
   `ac_cv_build` to the machine's GNU type (`wasm32-unknown-kandelo-musl`)
   in the build environment on Kandelo (`extend/ENV/shared.rb`). The type
