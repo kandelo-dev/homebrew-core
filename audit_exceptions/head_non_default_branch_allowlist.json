@@ -1,4 +1,5 @@
 {
+  "gnu-tar": "master",
   "libpng": "libpng16",
   "msgpack": "c_master"
 }
