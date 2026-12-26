@@ -1,0 +1,41 @@
+# Purpose: build loadable builtins (`enable -f`) on Kandelo as on the BSDs:
+# - support/shobj-conf: the commands that build a loadable builtin.
+# - configure: link bash with -rdynamic, so that a loadable builtin can use
+#   bash's own functions.
+#
+# Reason: both files choose what to do from the system's name and don't know
+# Kandelo. For an unknown system shobj-conf answers SHOBJ_STATUS=unsupported,
+# so `make install` leaves out lib/bash, and this formula then fails on the
+# missing lib/bash/loadables.h.
+#
+# Justification: Kandelo has dlopen() and its `cc` takes the same options as
+# those systems'. No configure option names them. The formula installs
+# lib/bash only when the builtins were built. This belongs in bash, next to
+# its other systems.
+#
+# @suggest-upstream
+#
+# Exit: drop it once a bash release knows Kandelo.
+--- a/configure
++++ b/configure
+@@ -23178,6 +23178,7 @@
+ netbsd*)	LOCAL_LDFLAGS=-rdynamic ;;	# allow dynamic loading
+ dragonfly*)	LOCAL_LDFLAGS=-rdynamic ;;	# allow dynamic loading
+ midnightbsd*)	LOCAL_LDFLAGS=-rdynamic ;;	# allow dynamic loading
++kandelo*)	LOCAL_LDFLAGS=-rdynamic ;;	# allow dynamic loading
+ esac
+ 
+ case "$host_cpu" in
+--- a/support/shobj-conf
++++ b/support/shobj-conf
+@@ -122,8 +122,8 @@
+ 	SHLIB_LIBVERSION='$(SHLIB_LIBSUFF).$(SHLIB_MAJOR)'
+ 	;;
+ 
+-# All versions of Linux (including Gentoo/FreeBSD) or the semi-mythical GNU Hurd.
+-linux*-*|gnu*-*|k*bsd*-gnu-*|midnightbsd*|freebsd*|dragonfly*)
++# All versions of Linux (including Gentoo/FreeBSD), Kandelo, or the semi-mythical GNU Hurd.
++linux*-*|gnu*-*|kandelo*-*|k*bsd*-gnu-*|midnightbsd*|freebsd*|dragonfly*)
+ 	SHOBJ_CFLAGS=-fPIC
+ 	SHOBJ_LD='${CC}'
+ 	SHOBJ_LDFLAGS='-shared -Wl,-soname,$@'
