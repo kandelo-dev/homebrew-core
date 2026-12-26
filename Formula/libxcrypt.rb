@@ -4,6 +4,7 @@ class Libxcrypt < Formula
   url "https://github.com/besser82/libxcrypt/releases/download/v4.5.2/libxcrypt-4.5.2.tar.xz"
   sha256 "71513a31c01a428bccd5367a32fd95f115d6dac50fb5b60c779d5c7942aec071"
   license "LGPL-2.1-or-later"
+  revision 1
   compatibility_version 1
 
   livecheck do
@@ -22,15 +23,22 @@ class Libxcrypt < Formula
   link_overwrite "include/crypt.h"
   link_overwrite "lib/libcrypt.so"
 
+  # Give libxcrypt's configure Kandelo's shared library rules; see the patch.
+  patch do
+    file "Patches/libtool/configure-kandelo.patch"
+    type :unofficial
+  end
+
+  # Name the shared library's functions without ELF symbol versions, which
+  # WebAssembly doesn't have; see the patch.
+  patch do
+    file "Patches/libxcrypt/wasm-symbol-names.patch"
+    type :unofficial
+  end
+
   deny_network_access!
 
   def install
-    # KANDELO-REVISIT: GNU config doesn't recognise Kandelo yet, so neither
-    # do libxcrypt's config.guess and config.sub. Use the copies Kandelo's
-    # Automake installs, which do; drop this once libxcrypt's release ships
-    # GNU config files that recognise Kandelo.
-    cp Dir["/usr/share/automake-*/config.{guess,sub}"], "build-aux/m4-autogen"
-
     system "./configure", "--disable-static",
                           "--disable-obsolete-api",
                           "--disable-xcrypt-compat-files",
