@@ -1,0 +1,56 @@
+# Purpose: teach perl's Configure about Kandelo:
+# - hints/kandelo.sh: the flags that build and use loadable modules, and
+#   the C library's GNU declarations.
+# - Configure: store the directory of the shared libperl in the perl
+#   program as a run path, as on Linux and the Hurd.
+#
+# Reason: Configure doesn't know Kandelo. It looks for ELF files, doesn't
+# find one, and offers `ld` with no flags to build modules, so its test
+# module doesn't build and no compiled module can load. For an unknown
+# system it hands the shared libperl's directory to the linker in
+# LD_RUN_PATH, which Kandelo's linker doesn't read, so the installed perl
+# would not find libperl.so. Without _GNU_SOURCE, functions it finds in the
+# C library, such as eaccess(), are used without a declaration, which is an
+# error.
+#
+# Justification: a hints file is how perl learns about each system it
+# supports. -D options could set the flags, but not the run path without
+# naming the directory Configure computes. Compiled CPAN modules, such as
+# docbook2x's XML::Parser, are built with the flags recorded here, and
+# docbook2x's `brew test` loads that one. This belongs in perl.
+#
+# @suggest-upstream
+#
+# Exit: drop it once a perl release has hints for Kandelo.
+--- a/Configure
++++ b/Configure
+@@ -8840,7 +8840,7 @@
+ 	freebsd|minix|mirbsd|netbsd|openbsd|interix|dragonfly|bitrig)
+ 		xxx="-Wl,-R$shrpdir"
+ 		;;
+-	bsdos|linux|irix*|dec_osf|gnu*|haiku)
++	bsdos|linux|irix*|dec_osf|gnu*|haiku|kandelo)
+ 		xxx="-Wl,-rpath,$shrpdir"
+ 		;;
+ 	hpux*)
+--- /dev/null
++++ b/hints/kandelo.sh
+@@ -0,0 +1,18 @@
++# hints/kandelo.sh
++#
++# Kandelo (https://github.com/Automattic/kandelo) is a POSIX system whose
++# programs are WebAssembly modules. Its C library is based on musl.
++
++# The C library declares its GNU extensions, such as eaccess(), only for
++# programs that ask for them. Configure looks functions up by linking, so it
++# finds them either way.
++ccflags="$ccflags -D_GNU_SOURCE"
++
++# The compiler driver builds shared libraries. They aren't ELF files, so
++# Configure would choose ld.
++case "$ld" in
++'') ld="${cc:-cc}" ;;
++esac
++cccdlflags='-fPIC'
++lddlflags='-shared'
++ccdlflags='-Wl,-E'
