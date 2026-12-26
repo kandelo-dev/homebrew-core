@@ -6,6 +6,7 @@ class Gdbm < Formula
   mirror "http://ftp.gnu.org/gnu/gdbm/gdbm-1.26.tar.gz"
   sha256 "6a24504a14de4a744103dcb936be976df6fbe88ccff26065e54c1c47946f4a5e"
   license "GPL-3.0-or-later"
+  revision 1
   compatibility_version 1
 
   bottle do
@@ -14,15 +15,15 @@ class Gdbm < Formula
     sha256 wasm32_kandelo: "84523d7e6e645629c34730a025d6986cf9f89909b7e04d387469775dd36a3dff"
   end
 
+  # Give gdbm's configure Kandelo's shared library rules; see the patch.
+  patch do
+    file "Patches/libtool/configure-kandelo.patch"
+    type :unofficial
+  end
+
   deny_network_access!
 
   def install
-    # KANDELO-REVISIT: GNU config doesn't recognise Kandelo yet, so neither
-    # do gdbm's config.guess and config.sub. Use the copies Kandelo's
-    # Automake installs, which do; drop this once gdbm's release ships
-    # GNU config files that recognise Kandelo.
-    cp Dir["/usr/share/automake-*/config.{guess,sub}"], "build-aux"
-
     # --enable-libgdbm-compat for dbm.h / gdbm-ndbm.h compatibility:
     #   https://www.gnu.org.ua/software/gdbm/manual/html_chapter/gdbm_19.html
     # Use --without-readline because readline detection is broken in 1.13
