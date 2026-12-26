@@ -1,0 +1,68 @@
+# @suggest-upstream
+# Purpose: call XDR filters with their real type on WebAssembly.
+#   tirpc/rpc/xdr.h, src/xdr.c: declare xdrproc_t, and xdr_void() with it, as
+#   the two arguments every filter called this way takes.
+#   src/svc_auth_none.c: use xdrproc_t where it was written out.
+# Reason: xdrproc_t ends in "...". WebAssembly passes the arguments behind
+#   "..." in memory, so a filter called through it got the address of its
+#   argument instead of the argument: xdr_pointer() with xdr_int() decoded 0
+#   for 42, and calling xdr_void() ended the program with SIGILL. Every
+#   remote procedure call uses such filters.
+# Justification: C leaves these calls undefined, as the types differ, and
+#   macOS on arm64 passes "..." differently too. No build option changes the
+#   type. It belongs in libtirpc. With the patch, the calls above work.
+#   Callbacks of the obsolete clnt_broadcast() keep the same fault, and the
+#   compiler warns about them.
+# Exit: drop when a libtirpc release declares xdrproc_t without "...".
+--- a/src/svc_auth_none.c	2026-12-27 11:14:28
++++ b/src/svc_auth_none.c	2026-12-27 11:14:28
+@@ -38,7 +38,7 @@
+ #include <rpc/rpc.h>
+ 
+ static bool_t	svcauth_none_destroy(SVCAUTH *);
+-static bool_t   svcauth_none_wrap(SVCAUTH *, XDR *, bool_t (*)(XDR *, ...), char *);
++static bool_t   svcauth_none_wrap(SVCAUTH *, XDR *, xdrproc_t, char *);
+ 
+ struct svc_auth_ops svc_auth_none_ops = {
+ 	svcauth_none_wrap,
+--- a/src/xdr.c	2026-12-27 11:14:28
++++ b/src/xdr.c	2026-12-27 11:14:28
+@@ -80,7 +80,11 @@
+  * XDR nothing
+  */
+ bool_t
++#ifdef __wasm__
++xdr_void(XDR *xdrs, void *obj)
++#else
+ xdr_void(void)
++#endif
+ {
+ 
+ 	return (TRUE);
+--- a/tirpc/rpc/xdr.h	2026-12-27 11:14:28
++++ b/tirpc/rpc/xdr.h	2026-12-27 11:14:28
+@@ -136,6 +136,12 @@
+  */
+ #ifdef _KERNEL
+ typedef	bool_t (*xdrproc_t)(XDR *, void *, u_int);
++#elif defined(__wasm__)
++/*
++ * WebAssembly passes "..." in a different way from named arguments, so a
++ * filter called through a pointer needs its real type.
++ */
++typedef	bool_t (*xdrproc_t)(XDR *, void *);
+ #else
+ /*
+  * XXX can't actually prototype it, because some take three args!!!
+@@ -285,7 +291,11 @@
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
++#ifdef __wasm__
++extern bool_t	xdr_void(XDR *, void *);
++#else
+ extern bool_t	xdr_void(void);
++#endif
+ extern bool_t	xdr_int(XDR *, int *);
+ extern bool_t	xdr_u_int(XDR *, u_int *);
+ extern bool_t	xdr_long(XDR *, long *);
