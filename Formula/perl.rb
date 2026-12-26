@@ -5,6 +5,7 @@ class Perl < Formula
   mirror "http://www.cpan.org/src/5.0/perl-5.44.0.tar.xz"
   sha256 "505cf43912e9480495c344c70260452e32aa2a73c546a026b3f100053b23ce91"
   license any_of: ["Artistic-1.0-Perl", "GPL-1.0-or-later"]
+  revision 1
   compatibility_version 2
   head "https://github.com/perl/perl5.git", branch: "blead"
 
@@ -22,6 +23,12 @@ class Perl < Formula
   depends_on "gdbm"
 
   uses_from_macos "libxcrypt"
+
+  # Tell perl how Kandelo builds and loads modules; see the patch.
+  patch do
+    file "Patches/perl/kandelo-hints.patch"
+    type :unofficial
+  end
 
   # Prevent site_perl directories from being removed
   skip_clean "lib/perl5/site_perl"
@@ -44,16 +51,10 @@ class Perl < Formula
       -Dman1dir=#{opt_share}/man/man1
       -Dman3dir=#{opt_share}/man/man3
       -Dman3ext=3pm
+      -Duseshrplib
       -Duselargefiles
       -Dusethreads
     ]
-    # Kandelo links programs statically, so build the extensions into perl
-    # rather than as dynamically loaded modules, with no shared libperl.
-    args << "-Uusedl"
-    # Configure finds functions such as eaccess() by linking, but Kandelo's
-    # musl-based libc declares GNU extensions only under _GNU_SOURCE, which
-    # Perl's Linux hints define.
-    args << "-Accflags=-D_GNU_SOURCE"
     args << "-Dusedevel" if build.head?
 
     # On macOS, we can use Apple's system library to support DB_File module.
