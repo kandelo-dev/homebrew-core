@@ -1,0 +1,52 @@
+# @suggest-upstream
+# Purpose: let libtirpc build on systems it has no code for by name.
+#   tirpc/reentrant.h: define its lock names (mutex_t, mutex_lock and
+#   others) everywhere except the BSDs.
+#   src/bindresvport.c: look for a free reserved port with bind(), as on
+#   Linux, wherever the BSD socket option for it is missing.
+#   src/clnt_dg.c: use Linux's socket error queue only on Linux.
+# Reason: the first was defined only for Linux and macOS, so on Kandelo the
+#   build failed with "unknown type name 'mutex_t'". The second took the BSD
+#   code for every other system: "use of undeclared identifier
+#   'IPV6_PORTRANGE'". The third depends on IP_RECVERR, which musl defines on
+#   every system, but needs Linux's headers: "'asm/types.h' file not found".
+# Justification: the lock names are plain POSIX threads, and the comment
+#   above them says only FreeBSD and NetBSD should use their own. The
+#   bind() code is plain POSIX sockets. The error queue is optional. No build
+#   option selects any of them. It belongs in libtirpc, since any other POSIX
+#   system fails the same way. The build and `brew test` cover it.
+# Exit: drop when a libtirpc release checks for the features instead.
+--- a/tirpc/reentrant.h
++++ b/tirpc/reentrant.h
+@@ -36,7 +36,7 @@
+  * These definitions are only guaranteed to be valid on Linux. 
+  */
+ 
+-#if defined(__linux__) || defined(__APPLE__)
++#if !defined(__FreeBSD__) && !defined(__NetBSD__)
+ 
+ #include <pthread.h>
+ 
+--- a/src/bindresvport.c
++++ b/src/bindresvport.c
+@@ -64,7 +64,7 @@
+         return bindresvport_sa(sd, (struct sockaddr *)sin);
+ }
+ 
+-#ifdef __linux__
++#ifndef IPV6_PORTRANGE
+ 
+ #define STARTPORT 600
+ #define LOWPORT 512
+--- a/src/clnt_dg.c
++++ b/src/clnt_dg.c
+@@ -55,6 +55,9 @@
+ #include "rpc_com.h"
+ #include "clnt_fd_locks.h"
+ 
++#ifndef __linux__
++#undef IP_RECVERR	/* musl defines it on systems without an error queue. */
++#endif
+ #ifdef IP_RECVERR
+ #include <asm/types.h>
+ #include <linux/errqueue.h>
