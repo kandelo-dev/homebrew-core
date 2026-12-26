@@ -1,0 +1,26 @@
+# Purpose: declare thd_rpl_deadlock_check() in InnoDB with the return type its
+# definition in the SQL layer has.
+#
+# Reason: InnoDB declares it as returning nothing, but it returns an int.
+# WebAssembly checks a function's exact type at each call, so the linker turns
+# the mismatched call into one that stops the program: in Kandelo's own
+# MariaDB build, the server died in the test main.long_unique_bugs once
+# binary logging was on.
+#
+# Justification: no build option avoids the call, which InnoDB makes whenever
+# a transaction waits for a lock while replication is on. C++ leaves such a
+# mismatch undefined everywhere, so the change belongs in MariaDB.
+#
+# Exit: drop this at the first MariaDB release where the two agree.
+# @suggest-upstream
+--- a/storage/innobase/lock/lock0lock.cc
++++ b/storage/innobase/lock/lock0lock.cc
+@@ -75,7 +75,7 @@
+ #endif
+ 
+ #ifdef HAVE_REPLICATION
+-extern "C" void thd_rpl_deadlock_check(MYSQL_THD thd, MYSQL_THD other_thd);
++extern "C" int thd_rpl_deadlock_check(MYSQL_THD thd, MYSQL_THD other_thd);
+ extern "C" int thd_need_wait_reports(const MYSQL_THD thd);
+ extern "C" int thd_need_ordering_with(const MYSQL_THD thd, const MYSQL_THD other_thd);
+ extern "C" int thd_deadlock_victim_preference(const MYSQL_THD thd1, const MYSQL_THD thd2);

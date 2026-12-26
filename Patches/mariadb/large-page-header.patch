@@ -1,0 +1,26 @@
+# Purpose: include my_bit.h wherever large pages use its function.
+#
+# Reason: my_large_malloc calls my_bit_log2_size_t when the C library defines
+# MAP_HUGETLB, but the header that declares it is included only on Linux or
+# where MAP_ALIGNED exists. Kandelo's C library, musl, defines MAP_HUGETLB,
+# so its build failed: "error: call to undeclared function
+# 'my_bit_log2_size_t'".
+#
+# Justification: the condition should name the macro the code tests, which
+# affects any system that isn't Linux and has MAP_HUGETLB. No build option
+# leaves this code out. It is used only when an administrator enables large
+# pages.
+#
+# Exit: drop this at the first MariaDB release that includes the header.
+# @suggest-upstream
+--- a/mysys/my_largepage.c
++++ b/mysys/my_largepage.c
+@@ -20,7 +20,7 @@
+ #ifdef __linux__
+ #include <dirent.h>
+ #endif
+-#if defined(__linux__) || defined(MAP_ALIGNED)
++#if defined(__linux__) || defined(MAP_ALIGNED) || defined(MAP_HUGETLB)
+ #include "my_bit.h"
+ #endif
+ #ifdef HAVE_LINUX_MMAN_H

@@ -1,0 +1,23 @@
+# Purpose: include the header that declares ssize_t.
+#
+# Reason: gtid.hpp uses ssize_t with only C++ headers included. On macOS and
+# with glibc, <stdlib.h> happens to declare it. Kandelo's C library, musl,
+# declares it in <sys/types.h> and other headers POSIX names, so the build
+# failed: "error: unknown type name 'ssize_t'".
+#
+# Justification: POSIX asks a program to include <sys/types.h> for ssize_t.
+# The change belongs in wsrep-lib (https://github.com/codership/wsrep-lib),
+# and matters on any system with musl and LLVM's C++ library.
+#
+# Exit: drop this at the first MariaDB release whose wsrep-lib includes it.
+# @suggest-upstream
+--- a/wsrep-lib/include/wsrep/gtid.hpp
++++ b/wsrep-lib/include/wsrep/gtid.hpp
+@@ -25,6 +25,7 @@
+ #include "compiler.hpp"
+ 
+ #include <iosfwd>
++#include <sys/types.h> // ssize_t
+ 
+ /**
+  * Minimum number of bytes guaratneed to store GTID string representation,
