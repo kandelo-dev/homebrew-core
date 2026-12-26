@@ -1,0 +1,30 @@
+# Build krb5's shared libraries on Kandelo
+#
+# @suggest-upstream
+#
+# Purpose:
+# - src/config/shlib.conf: use the rules for Linux, the Hurd and Debian's
+#   kFreeBSD on Kandelo too.
+#
+# Reason: krb5 has its own table of shared library commands, chosen by the
+# system's name. Kandelo isn't in it, so configure succeeds but make has no
+# command to link a library with (MAKE_SHLIB_COMMAND is its placeholder, x).
+#
+# Justification: the table is the only place that knows the commands, and no
+# configure option chooses an entry. Kandelo's cc takes the options in this
+# entry as gcc does on Linux: -shared, -z nodelete, -soname, -rpath and version
+# scripts. It belongs in krb5 (https://github.com/krb5/krb5) once GNU config
+# recognises Kandelo. krb5's build and its formula's test cover it.
+#
+# Exit: drop this when a krb5 release has a Kandelo entry.
+--- a/src/config/shlib.conf
++++ b/src/config/shlib.conf
+@@ -265,7 +265,7 @@
+ 	lib_unload_prevented=yes
+ 	;;
+ 
+-*-*-linux* | *-*-gnu* | *-*-k*bsd*-gnu)
++*-*-linux* | *-*-gnu* | *-*-k*bsd*-gnu | *-*-kandelo*)
+ 	PICFLAGS=-fPIC
+ 	SHLIBVEXT='.so.$(LIBMAJOR).$(LIBMINOR)'
+ 	SHLIBSEXT='.so.$(LIBMAJOR)'
