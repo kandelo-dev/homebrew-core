@@ -1,3 +1,4 @@
 {
-  "libxml2": "all"
+  "libxml2": "all",
+  "libxslt": "all"
 }
