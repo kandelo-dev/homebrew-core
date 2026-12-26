@@ -1,0 +1,56 @@
+# Purpose: give the callbacks of gmp_sscanf and gmp_fscanf the types they
+# are called with.
+#   gmp-impl.h: gmp_doscan_step_t returns nothing, as both step functions
+#   and the caller already treat it.
+#   scanf/sscanffuns.c: unget returns the character, as ungetc does.
+#
+# Reason: __gmp_doscan calls these functions through pointers cast to a
+# type with another return type. C leaves such a call undefined. It works
+# on macOS and Linux, but a WebAssembly call checks the function's type,
+# so gmp_sscanf and gmp_fscanf stopped with "null function or function
+# signature mismatch", and `make check` failed in t-scanf and t-locale.
+#
+# Justification: the mistake is in libgmp itself, so programs that use
+# these functions would stop too, and no build option or change to Kandelo
+# avoids it. The fix belongs in GMP (gmp-bugs@gmplib.org): it makes the
+# calls valid C everywhere. t-scanf and t-locale cover it.
+#
+# @suggest-upstream
+#
+# Exit: drop it once a GMP release contains the fix.
+--- a/gmp-impl.h
++++ b/gmp-impl.h
+@@ -4651,7 +4651,7 @@
+ 
+ 
+ typedef int (*gmp_doscan_scan_t)  (void *, const char *, ...);
+-typedef void *(*gmp_doscan_step_t) (void *, int);
++typedef void (*gmp_doscan_step_t) (void *, int);
+ typedef int (*gmp_doscan_get_t)   (void *);
+ typedef int (*gmp_doscan_unget_t) (int, void *);
+ 
+--- a/scanf/sscanffuns.c
++++ b/scanf/sscanffuns.c
+@@ -100,7 +100,7 @@
+   return c;
+ }
+ 
+-static void
++static int
+ unget (int c, const char **sp)
+ {
+   const char  *s;
+@@ -108,11 +108,12 @@
+   if (c == EOF)
+     {
+       ASSERT (*s == '\0');
+-      return;
++      return EOF;
+     }
+   s--;
+   ASSERT ((unsigned char) *s == c);
+   *sp = s;
++  return c;
+ }
+ 
+ const struct gmp_doscan_funs_t  __gmp_sscanf_funs = {

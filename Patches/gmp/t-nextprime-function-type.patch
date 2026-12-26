@@ -1,0 +1,46 @@
+# Purpose: in tests/mpz/t-nextprime.c, call mpz_prevprime through a
+# function of the type the test's helper expects.
+#
+# Reason: test_ref calls the function under test through a pointer to a
+# function that returns nothing. mpz_prevprime returns int, and the test
+# casts that away. C leaves such a call undefined. It works on macOS and
+# Linux, but a WebAssembly call checks the function's type, so the test
+# stopped with "null function or function signature mismatch" and `make
+# check` failed. libgmp itself is not affected.
+#
+# Justification: only the test is wrong, so no build option or change to
+# Kandelo helps, and skipping `make check` would drop homebrew-core's
+# check of the compiler. The fix belongs in GMP (gmp-bugs@gmplib.org): it
+# makes the test valid C everywhere. t-nextprime passes on Kandelo with it.
+#
+# @suggest-upstream
+#
+# Exit: drop it once a GMP release contains the fix.
+--- a/tests/mpz/t-nextprime.c
++++ b/tests/mpz/t-nextprime.c
+@@ -285,6 +285,13 @@
+       rands, reps,
+       (void (*)(mpz_t, const mpz_t)) mpz_nextprime,
+       refmpz_nextprime);
++}
++
++/* test_ref calls a function that returns nothing. */
++static void
++void_prevprime (mpz_t p, const mpz_t t)
++{
++  mpz_prevprime (p, t);
+ }
+ 
+ void
+@@ -332,10 +339,9 @@
+   run_p ("0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF80", 50, /* 2^128 - 128 */
+          "0x10000000000000000000000000000155B", diff6);
+ 
+-  // Cast away int return from mpz_prevprime for test ref.
+   test_ref(
+       rands, reps,
+-      (void (*)(mpz_t, const mpz_t)) mpz_prevprime,
++      void_prevprime,
+       refmpz_prevprime);
+ }
+ 
