@@ -1,0 +1,22 @@
+# Purpose: include the header that declares std::back_inserter.
+#
+# Reason: wsrep-lib uses it without including <iterator>, and recent versions
+# of LLVM's C++ library no longer include that through other headers, so
+# Kandelo's build failed: "error: no member named 'back_inserter' in
+# namespace 'std'".
+#
+# Justification: C++ asks a program to include the header itself. The change
+# belongs in wsrep-lib, and affects any system with this C++ library.
+#
+# Exit: drop this at the first MariaDB release whose wsrep-lib includes it.
+# @suggest-upstream
+--- a/wsrep-lib/include/wsrep/buffer.hpp
++++ b/wsrep-lib/include/wsrep/buffer.hpp
+@@ -21,6 +21,7 @@
+ #define WSREP_BUFFER_HPP
+ 
+ #include <cstddef>
++#include <iterator>
+ #include <vector>
+ 
+ namespace wsrep
