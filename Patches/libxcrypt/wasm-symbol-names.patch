@@ -1,0 +1,47 @@
+# Purpose: give libxcrypt's shared library its public function names on
+# WebAssembly. lib/crypt-port.h defines how the library names and versions
+# its symbols: symver_set() gives an internal function its public name and
+# version, and strong_alias() gives a function a second name. This adds
+# definitions for WebAssembly beside those for macOS and Windows.
+#
+# Reason: symver_set() uses the assembler's .symver directive on every
+# system but macOS and Windows. Symbol versions are a feature of ELF, and
+# WebAssembly objects have none, so a shared build stops with
+# "<inline asm>:1:1: error: unknown directive
+#  .symver _crypt_crypt_gensalt,crypt_gensalt@@XCRYPT_2.0".
+#
+# Justification: Kandelo's object files are WebAssembly's, so its assembler
+# can't accept the directive. --disable-symvers drops only the linker's
+# version script, not the directive. The change is libxcrypt's own macOS
+# definition, which also names symbols without versions, in WebAssembly's
+# assembly syntax. It applies to every WebAssembly system and to no other.
+# The formula's test calls crypt() from the shared library.
+# This belongs in libxcrypt, beside the macOS definitions.
+#
+# Exit: drop when a libxcrypt release builds a shared library for
+# WebAssembly.
+#
+# @suggest-upstream
+#
+--- a/lib/crypt-port.h
++++ b/lib/crypt-port.h
+@@ -204,7 +204,19 @@
+ # define symver_set(extstr, intname, version, mode)     \
+   __asm__(".globl _" extstr);                           \
+   __asm__(".set _" extstr ", _" #intname)
++
++#elif defined __wasm__
++
++/* .symver is only supported for ELF format; WebAssembly objects have no
++   symbol versions.  Give the symbol its public name, as on Darwin.  */
++# define _strong_alias(name, aliasname) \
++  extern __typeof (name) aliasname __THROW __attribute__ ((alias (#name)))
+ 
++# define symver_set(extstr, intname, version, mode)     \
++  __asm__(".globl " extstr "\n"                         \
++          ".type " extstr ", @function\n"               \
++          ".set " extstr ", " #intname)
++
+ #elif defined _WIN32
+ 
+ /* .symver is only supported for ELF format, Windows uses COFF/PE */
