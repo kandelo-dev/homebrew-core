@@ -1,0 +1,633 @@
+# Purpose: add Kandelo to the systems libuv supports, the way it supports
+# each of the others.
+#   CMakeLists.txt, src/unix/kandelo-*.c: the source files for Kandelo.
+#     libuv's portable poll() loop, clock and /proc/self/exe code, and new
+#     files for file change events, memory sizes, process titles and uptime.
+#   include/uv/unix.h, src/unix/internal.h: the poll() loop's fields, and
+#     that the platform has file change events.
+#   src/unix/linux.c, src/uv-common.c: build only its readers of /proc's
+#     CPU and load figures, which Kandelo has too, and free their result as
+#     they allocate it.
+#   src/unix/bsd-ifaddrs.c: hardware addresses come from an ioctl.
+#   src/unix/thread.c: start a thread through a function of pthread's type.
+#
+# Reason: CMakeLists.txt chooses the event loop and system queries by
+# CMAKE_SYSTEM_NAME. For a system it doesn't know it builds neither, so
+# programs linked with libuv.so fail with undefined symbols such as
+# uv__io_poll and uv__hrtime. uv_thread_create() casts a function that
+# returns nothing to pthread_create()'s type, and WebAssembly stops a program
+# that calls a function through another type.
+#
+# Justification: libuv has no build option for an unknown system; support for
+# one is source code in libuv. Kandelo's own libuv package carries the same
+# changes and tests them (packages/registry/libuv/test in Automattic/kandelo).
+# They belong in libuv, whose other systems are done this way. The thread
+# change is undefined behavior in C, so it could go first, on its own.
+#
+# Exit: drop this at the first libuv release that supports Kandelo.
+# @suggest-upstream
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -325,6 +325,22 @@
+        src/unix/hurd.c)
+ endif()
+ 
++# Kandelo is a POSIX WebAssembly target, not a Linux target. Use the
++# portable poll/clock backend.
++if(CMAKE_SYSTEM_NAME STREQUAL "Kandelo")
++  list(APPEND uv_defines _GNU_SOURCE UV_PLATFORM_KANDELO=1)
++  list(APPEND uv_sources
++       src/unix/posix-hrtime.c
++       src/unix/posix-poll.c
++       src/unix/procfs-exepath.c
++       src/unix/kandelo-fs-events.c
++       src/unix/bsd-ifaddrs.c
++       src/unix/kandelo-uptime.c
++       src/unix/linux.c
++       src/unix/kandelo-memory.c
++       src/unix/kandelo-proctitle.c)
++endif()
++
+ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+   list(APPEND uv_defines _GNU_SOURCE _POSIX_C_SOURCE=200112)
+   list(APPEND uv_libraries dl rt)
+--- a/include/uv/unix.h
++++ b/include/uv/unix.h
+@@ -45,7 +45,9 @@
+ 
+ #include "uv/threadpool.h"
+ 
+-#if defined(__linux__)
++#if defined(__wasm__) && defined(__unix__) /* Kandelo */
++# include "uv/posix.h"
++#elif defined(__linux__)
+ # include "uv/linux.h"
+ #elif defined (__MVS__)
+ # include "uv/os390.h"
+--- a/src/unix/bsd-ifaddrs.c
++++ b/src/unix/bsd-ifaddrs.c
+@@ -27,7 +27,12 @@
+ 
+ #include <ifaddrs.h>
+ #include <net/if.h>
+-#if !defined(__CYGWIN__) && !defined(__MSYS__) && !defined(__GNU__)
++#if defined(UV_PLATFORM_KANDELO)
++#include <sys/ioctl.h>
++#include <unistd.h>
++#endif
++#if !defined(__CYGWIN__) && !defined(__MSYS__) && !defined(__GNU__) && \
++    !defined(UV_PLATFORM_KANDELO)
+ #include <net/if_dl.h>
+ #endif
+ 
+@@ -40,7 +45,8 @@
+     return 1;
+   if (ent->ifa_addr == NULL)
+     return 1;
+-#if !defined(__CYGWIN__) && !defined(__MSYS__) && !defined(__GNU__)
++#if !defined(__CYGWIN__) && !defined(__MSYS__) && !defined(__GNU__) && \
++    !defined(UV_PLATFORM_KANDELO)
+   /*
+    * If `exclude_type` is `UV__EXCLUDE_IFPHYS`, return whether `sa_family`
+    * equals `AF_LINK`. Otherwise, the result depends on the operating
+@@ -57,7 +63,7 @@
+    */
+   if (ent->ifa_addr->sa_family == AF_LINK)
+     return 1;
+-#elif defined(__NetBSD__) || defined(__OpenBSD__)
++#elif defined(__NetBSD__) || defined(__OpenBSD__) || defined(UV_PLATFORM_KANDELO)
+   if (ent->ifa_addr->sa_family != PF_INET &&
+       ent->ifa_addr->sa_family != PF_INET6)
+     return 1;
+@@ -130,7 +136,50 @@
+     address++;
+   }
+ 
+-#if !(defined(__CYGWIN__) || defined(__MSYS__)) && !defined(__GNU__)
++#if defined(UV_PLATFORM_KANDELO)
++  /* Kandelo's getifaddrs supplies real IP entries through the kernel's
++   * interface ioctls. The same interface table owns each hardware address;
++   * it does not provide BSD AF_LINK records. */
++  {
++    struct ifreq request;
++    int fd;
++    int error;
++    int i;
++
++    fd = uv__socket(AF_INET, SOCK_DGRAM, 0);
++    if (fd < 0) {
++      error = fd;
++      goto kandelo_error;
++    }
++    for (i = 0; i < *count; i++) {
++      address = &(*addresses)[i];
++      memset(&request, 0, sizeof(request));
++      if (strlen(address->name) >= sizeof(request.ifr_name)) {
++        error = UV_ENAMETOOLONG;
++        uv__close(fd);
++        goto kandelo_error;
++      }
++      memcpy(request.ifr_name, address->name, strlen(address->name) + 1);
++      if (ioctl(fd, SIOCGIFHWADDR, &request) != 0) {
++        error = UV__ERR(errno);
++        uv__close(fd);
++        goto kandelo_error;
++      }
++      memcpy(address->phys_addr, request.ifr_hwaddr.sa_data,
++             sizeof(address->phys_addr));
++    }
++    uv__close(fd);
++    freeifaddrs(addrs);
++    return 0;
++
++kandelo_error:
++    uv__free(*addresses);
++    *addresses = NULL;
++    *count = 0;
++    freeifaddrs(addrs);
++    return error;
++  }
++#elif !(defined(__CYGWIN__) || defined(__MSYS__)) && !defined(__GNU__)
+   /* Fill in physical addresses for each interface */
+   for (ent = addrs; ent != NULL; ent = ent->ifa_next) {
+     int i;
+--- a/src/unix/internal.h
++++ b/src/unix/internal.h
+@@ -301,7 +301,7 @@
+     !defined(__DragonFly__) &&                                                \
+     !defined(__FreeBSD__) &&                                                  \
+     !defined(__NetBSD__) &&                                                   \
+-    !defined(__OpenBSD__)
++    !defined(__OpenBSD__) && !defined(UV_PLATFORM_KANDELO)
+ #define uv__fs_event(loop, w, events) UNREACHABLE()
+ #endif
+ 
+--- /dev/null
++++ b/src/unix/kandelo-fs-events.c
+@@ -0,0 +1,149 @@
++/* Per-handle guest VFS notifications over a pollable kernel device. */
++#include "uv.h"
++#include "internal.h"
++
++#include <errno.h>
++#include <fcntl.h>
++#include <poll.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++#define EVENT_DEVICE "/dev/kandelo/fs-events"
++
++typedef struct {
++  uv__io_t io;
++  uv_fs_event_t* handle;
++  int target_fd;
++  int is_directory;
++} kandelo_watch_t;
++
++int uv_fs_event_init(uv_loop_t* loop, uv_fs_event_t* handle) {
++  struct stat st;
++
++  if (stat(EVENT_DEVICE, &st) < 0)
++    return errno == ENOENT ? UV_ENOSYS : UV__ERR(errno);
++  if (!S_ISCHR(st.st_mode))
++    return UV_ENODEV;
++  uv__handle_init(loop, handle, UV_FS_EVENT);
++  handle->u.reserved[0] = NULL;
++  handle->path = NULL;
++  return 0;
++}
++
++void uv__fs_event(uv_loop_t* loop, uv__io_t* io, unsigned int events) {
++  unsigned char record[257];
++  kandelo_watch_t* watch = container_of(io, kandelo_watch_t, io);
++  uv_fs_event_t* handle = watch->handle;
++  const char* name;
++  ssize_t length;
++  int status;
++
++  /* One record per turn lets callbacks stop, close or restart this handle. */
++  do
++    length = read(io->fd, record, sizeof(record) - 1);
++  while (length < 0 && errno == EINTR);
++  if (length < 0 && errno == EAGAIN)
++    return;
++  if (length <= 0 || record[0] < 1 || record[0] > 3) {
++    status = length < 0 ? UV__ERR(errno) : UV_EIO;
++    handle->cb(handle, NULL, 0, status);
++    return;
++  }
++  if (record[0] == 3) {
++    handle->cb(handle, NULL, 0, UV_ENOBUFS);
++    return;
++  }
++  record[length] = 0;
++  name = length > 1 ? (const char*) &record[1] : NULL;
++  if (name == NULL && !watch->is_directory) {
++    name = strrchr(handle->path, '/');
++    name = name == NULL ? handle->path : name + 1;
++  }
++  handle->cb(handle, name, record[0] == 1 ? UV_RENAME : UV_CHANGE, 0);
++}
++
++int uv_fs_event_start(uv_fs_event_t* handle, uv_fs_event_cb cb,
++                      const char* path, unsigned int flags) {
++  struct stat st;
++  kandelo_watch_t* watch;
++  ssize_t count;
++  int target;
++  int device;
++  int err;
++
++  if (path == NULL || cb == NULL || uv__is_active(handle))
++    return UV_EINVAL;
++  if (flags & UV_FS_EVENT_RECURSIVE)
++    return UV_ENOTSUP;
++  target = uv__open_cloexec(path, O_RDONLY | O_NONBLOCK);
++  if (target < 0)
++    return target;
++  if (fstat(target, &st) < 0) {
++    err = UV__ERR(errno);
++    goto fail_target;
++  }
++  device = uv__open_cloexec(EVENT_DEVICE, O_RDWR | O_NONBLOCK);
++  if (device < 0) {
++    err = device;
++    goto fail_target;
++  }
++  /* Kandelo's guest targets are little endian with 32-bit descriptors. */
++  do
++    count = write(device, &target, sizeof(int32_t));
++  while (count < 0 && errno == EINTR);
++  if (count != sizeof(int32_t)) {
++    err = count < 0 ? UV__ERR(errno) : UV_EIO;
++    goto fail_device;
++  }
++  watch = uv__malloc(sizeof(*watch));
++  if (watch == NULL) {
++    err = UV_ENOMEM;
++    goto fail_device;
++  }
++  handle->path = uv__strdup(path);
++  if (handle->path == NULL) {
++    err = UV_ENOMEM;
++    goto fail_watch;
++  }
++  err = uv__io_init_start(handle->loop, &watch->io, UV__FS_EVENT, device, POLLIN);
++  if (err < 0) {
++    uv__free(handle->path);
++    handle->path = NULL;
++    goto fail_watch;
++  }
++  watch->handle = handle;
++  watch->target_fd = target;
++  watch->is_directory = S_ISDIR(st.st_mode);
++  handle->u.reserved[0] = watch;
++  handle->cb = cb;
++  uv__handle_start(handle);
++  return 0;
++
++fail_watch:
++  uv__free(watch);
++fail_device:
++  uv__close_nocheckstdio(device);
++fail_target:
++  uv__close_nocheckstdio(target);
++  return err;
++}
++
++int uv_fs_event_stop(uv_fs_event_t* handle) {
++  kandelo_watch_t* watch = handle->u.reserved[0];
++  if (watch == NULL)
++    return 0;
++  uv__handle_stop(handle);
++  uv__io_close(handle->loop, &watch->io);
++  uv__close_nocheckstdio(watch->io.fd);
++  uv__close_nocheckstdio(watch->target_fd);
++  uv__free(watch);
++  handle->u.reserved[0] = NULL;
++  uv__free(handle->path);
++  handle->path = NULL;
++  return 0;
++}
++
++void uv__fs_event_close(uv_fs_event_t* handle) {
++  uv_fs_event_stop(handle);
++}
+--- /dev/null
++++ b/src/unix/kandelo-memory.c
+@@ -0,0 +1,130 @@
++/* SPDX-License-Identifier: MIT
++ * Current RSS is the caller's /proc/self/status VmRSS line, in bytes.
++ * A live ordinary guest has no page table, so the kernel writes "0 kB"
++ * and this function returns success 0. The literal "unavailable" still
++ * returns UV_ENOSYS without writing. The linear reservation is not
++ * residency. Grouped memory reports N kB. Peak RSS stays on uv_getrusage
++ * and is not read here. Total and free physical memory remain unknown;
++ * kernel rusage/sysinfo placeholders are not measurements.
++ */
++#include "uv.h"
++#include "internal.h"
++
++#include <errno.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <string.h>
++
++static int parse_vm_rss(const char* value, size_t* rss) {
++  unsigned long long kib = 0;
++
++  while (*value == ' ' || *value == '\t')
++    value++;
++  if (strncmp(value, "unavailable", 11) == 0) {
++    value += 11;
++    while (*value == ' ' || *value == '\t')
++      value++;
++    if (*value != '\n' && *value != '\0')
++      return UV_EIO;
++    return UV_ENOSYS;
++  }
++  if (*value < '0' || *value > '9')
++    return UV_EIO;
++  while (*value >= '0' && *value <= '9') {
++    kib = kib * 10ull + (unsigned long long) (*value - '0');
++    if (kib > (unsigned long long) (SIZE_MAX / 1024))
++      return UV_EIO;
++    value++;
++  }
++  if (*value != ' ' && *value != '\t')
++    return UV_EIO;
++  while (*value == ' ' || *value == '\t')
++    value++;
++  if (strncmp(value, "kB", 2) != 0)
++    return UV_EIO;
++  value += 2;
++  while (*value == ' ' || *value == '\t')
++    value++;
++  if (*value != '\n' && *value != '\0')
++    return UV_EIO;
++  *rss = (size_t) kib * 1024;
++  return 0;
++}
++
++int uv_resident_set_memory(size_t* rss) {
++  int attempt;
++
++  if (rss == NULL)
++    return UV_EINVAL;
++  for (attempt = 0; attempt < 128; attempt++) {
++    FILE* status;
++    char line[128];
++    int saw_rss = 0;
++    int interrupted = 0;
++
++    errno = 0;
++    status = fopen("/proc/self/status", "r");
++    if (status == NULL) {
++      if (errno == EINTR)
++        continue;
++      if (errno == EAGAIN)
++        return UV_EAGAIN;
++      return UV_EIO;
++    }
++    while (errno = 0, fgets(line, sizeof(line), status) != NULL) {
++      char* newline;
++      size_t measured = 0;
++      int parsed;
++
++      if (strncmp(line, "VmRSS:", 6) != 0)
++        continue;
++      saw_rss = 1;
++      newline = strchr(line, '\n');
++      if (newline == NULL) {
++        fclose(status);
++        return UV_EIO;
++      }
++      parsed = parse_vm_rss(line + 6, &measured);
++      fclose(status);
++      if (parsed == 0)
++        *rss = measured;
++      return parsed;
++    }
++    if (errno == EINTR)
++      interrupted = 1;
++    else if (ferror(status)) {
++      int error = errno;
++      fclose(status);
++      if (error == EINTR)
++        continue;
++      if (error == EAGAIN)
++        return UV_EAGAIN;
++      return UV_EIO;
++    }
++    fclose(status);
++    if (interrupted)
++      continue;
++    if (!saw_rss)
++      return UV_EIO;
++  }
++  return UV_EINTR;
++}
++
++uint64_t uv_get_free_memory(void) {
++  /* libuv defines zero as unknown, not as a measured empty machine. */
++  return 0;
++}
++
++uint64_t uv_get_total_memory(void) {
++  return 0;  /* Physical capacity is unknown. */
++}
++
++uint64_t uv_get_constrained_memory(void) {
++  /* The complete upstream helper queries the guest's actual OS limits. */
++  return uv__get_rlimit_max_memory();
++}
++
++uint64_t uv_get_available_memory(void) {
++  /* Available physical memory cannot be inferred from virtual limits. */
++  return uv_get_free_memory();
++}
+--- /dev/null
++++ b/src/unix/kandelo-proctitle.c
+@@ -0,0 +1,24 @@
++/* SPDX-License-Identifier: MIT
++ * Kandelo has no libuv process-title integration yet. Preserve that boundary
++ * as an error; upstream no-proctitle.c instead reports a successful no-op.
++ */
++#include "uv.h"
++#include "internal.h"
++
++char** uv_setup_args(int argc, char** argv) {
++  return argv;
++}
++
++void uv__process_title_cleanup(void) {
++  /* This backend does not allocate argument/title storage. */
++}
++
++int uv_set_process_title(const char* title) {
++  return UV_ENOSYS;
++}
++
++int uv_get_process_title(char* buffer, size_t size) {
++  if (buffer == NULL || size == 0)
++    return UV_EINVAL;
++  return UV_ENOSYS;
++}
+--- /dev/null
++++ b/src/unix/kandelo-uptime.c
+@@ -0,0 +1,19 @@
++/* SPDX-License-Identifier: MIT
++ * Query the guest OS clock. Neither the embedding process start time nor a
++ * process-local timer is a substitute for the guest's boot-time clock.
++ */
++#include "uv.h"
++#include "internal.h"
++
++#include <errno.h>
++#include <time.h>
++
++int uv_uptime(double* uptime) {
++  struct timespec now;
++
++  if (clock_gettime(CLOCK_BOOTTIME, &now) != 0)
++    return UV__ERR(errno);
++
++  *uptime = (double) now.tv_sec + (double) now.tv_nsec / 1e9;
++  return 0;
++}
+--- a/src/unix/linux.c
++++ b/src/unix/linux.c
+@@ -26,6 +26,14 @@
+ #include "uv.h"
+ #include "internal.h"
+ 
++#if defined(UV_PLATFORM_KANDELO)
++/* Only the procfs readers below, uv_cpu_info() and uv_loadavg(). */
++#include <errno.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/sysinfo.h>
++#else
+ #include <inttypes.h>
+ #include <limits.h>
+ #include <stdatomic.h>
+@@ -1750,6 +1758,8 @@
+ }
+ 
+ 
++#endif  /* !UV_PLATFORM_KANDELO */
++
+ int uv_cpu_info(uv_cpu_info_t** ci, int* count) {
+ #if defined(__PPC__)
+   static const char model_marker[] = "cpu\t\t: ";
+@@ -1984,6 +1994,7 @@
+ }
+ 
+ 
++#if !defined(UV_PLATFORM_KANDELO)
+ static int uv__ifaddr_exclude(struct ifaddrs *ent, int exclude_type) {
+   if (!((ent->ifa_flags & IFF_UP) && (ent->ifa_flags & IFF_RUNNING)))
+     return 1;
+@@ -2511,6 +2522,7 @@
+ }
+ 
+ 
++#endif  /* !UV_PLATFORM_KANDELO */
+ void uv_loadavg(double avg[3]) {
+   struct sysinfo info;
+   char buf[128];  /* Large enough to hold all of /proc/loadavg. */
+@@ -2528,6 +2540,7 @@
+ }
+ 
+ 
++#if !defined(UV_PLATFORM_KANDELO)
+ static int compare_watchers(const struct watcher_list* a,
+                             const struct watcher_list* b) {
+   if (a->wd < b->wd) return -1;
+@@ -2805,3 +2818,5 @@
+ void uv__fs_event_close(uv_fs_event_t* handle) {
+   uv_fs_event_stop(handle);
+ }
++
++#endif  /* !UV_PLATFORM_KANDELO */
+--- a/src/unix/thread.c
++++ b/src/unix/thread.c
+@@ -135,6 +135,25 @@
+ }
+ 
+ 
++#if defined(UV_PLATFORM_KANDELO)
++/* Calling a void callback through pthread's pointer-returning type is C UB.
++ * Wasm enforces the actual function type. Transfer a real callback/argument
++ * pair to an exactly typed pthread entry; the child owns it on success.
++ */
++struct uv__thread_start_context {
++  void (*entry)(void*);
++  void* arg;
++};
++
++static void* uv__thread_start(void* opaque) {
++  struct uv__thread_start_context context;
++  context = *(struct uv__thread_start_context*) opaque;
++  uv__free(opaque);
++  context.entry(context.arg);
++  return NULL;
++}
++#endif
++
+ int uv_thread_create_ex(uv_thread_t* tid,
+                         const uv_thread_options_t* params,
+                         void (*entry)(void *arg),
+@@ -146,11 +165,15 @@
+   size_t stack_size;
+   size_t min_stack_size;
+ 
++#if defined(UV_PLATFORM_KANDELO)
++  struct uv__thread_start_context* context;
++#else
+   /* Used to squelch a -Wcast-function-type warning. */
+   union {
+     void (*in)(void*);
+     void* (*out)(void*);
+   } f;
++#endif
+ 
+   stack_size =
+       params->flags & UV_THREAD_HAS_STACK_SIZE ? params->stack_size : 0;
+@@ -177,8 +200,22 @@
+       abort();
+   }
+ 
++#if defined(UV_PLATFORM_KANDELO)
++  context = uv__malloc(sizeof(*context));
++  if (context == NULL) {
++    if (attr != NULL)
++      pthread_attr_destroy(attr);
++    return UV_ENOMEM;
++  }
++  context->entry = entry;
++  context->arg = arg;
++  err = pthread_create(tid, attr, uv__thread_start, context);
++  if (err)
++    uv__free(context);
++#else
+   f.in = entry;
+   err = pthread_create(tid, attr, f.out, arg);
++#endif
+ 
+   if (attr != NULL)
+     pthread_attr_destroy(attr);
+--- a/src/uv-common.c
++++ b/src/uv-common.c
+@@ -1101,7 +1101,8 @@
+ 
+ 
+ void uv_free_cpu_info(uv_cpu_info_t* cpu_infos, int count) {
+-#ifdef __linux__
++/* The portable CPU reader uses one allocation for the array and models. */
++#if defined(__linux__) || defined(UV_PLATFORM_KANDELO)
+   (void) &count;
+   uv__free(cpu_infos);
+ #else
