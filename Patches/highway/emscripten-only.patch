@@ -1,0 +1,73 @@
+# Purpose: call Emscripten's functions only where Emscripten is the compiler,
+# not on every WebAssembly processor.
+#
+# Reason: the thread pool includes <emscripten/threading.h> whenever the
+# processor is WebAssembly, so Kandelo's build failed: "fatal error:
+# 'emscripten/threading.h' file not found".
+#
+# Justification: Highway has no build option for it. __EMSCRIPTEN__ names the
+# compiler that has these functions, and thread_pool.h already tests it for
+# one of them. Kandelo then takes the paths Highway has for a system it
+# doesn't know: threads wait by sleeping briefly, and it assumes one
+# processor. The change belongs in Highway, as any other WebAssembly compiler
+# needs it.
+#
+# Exit: drop this at the first Highway release that tests for Emscripten.
+# @suggest-upstream
+--- a/hwy/contrib/thread_pool/futex.h
++++ b/hwy/contrib/thread_pool/futex.h
+@@ -51,7 +51,7 @@
+ #include <windows.h>
+ #endif
+ 
+-#if HWY_ARCH_WASM
++#if defined(__EMSCRIPTEN__)
+ #include <emscripten/threading.h>
+ #include <math.h>  // INFINITY
+ 
+@@ -152,7 +152,7 @@
+     const uint32_t prev, const std::atomic<uint32_t>& current) {
+   const auto acq = std::memory_order_acquire;
+ 
+-#if HWY_ARCH_WASM
++#if defined(__EMSCRIPTEN__)
+   // It is always safe to cast to void.
+   volatile void* address =
+       const_cast<volatile void*>(static_cast<const volatile void*>(&current));
+@@ -241,7 +241,7 @@
+ // Wakes all threads, if any, that are waiting because they called
+ // `BlockUntilDifferent` with the same `current`.
+ static inline void WakeAll(std::atomic<uint32_t>& current) {
+-#if HWY_ARCH_WASM
++#if defined(__EMSCRIPTEN__)
+   // It is always safe to cast to void.
+   volatile void* address = static_cast<volatile void*>(&current);
+   const int max_to_wake = INT_MAX;  // actually signed
+--- a/hwy/contrib/thread_pool/topology.cc
++++ b/hwy/contrib/thread_pool/topology.cc
+@@ -67,14 +67,14 @@
+ #include <sys/cpuset.h>
+ #endif  // HWY_OS_FREEBSD
+ 
+-#if HWY_ARCH_WASM
++#if defined(__EMSCRIPTEN__)
+ #include <emscripten/threading.h>
+ #endif
+ 
+ namespace hwy {
+ 
+ HWY_CONTRIB_DLLEXPORT bool HaveThreadingSupport() {
+-#if HWY_ARCH_WASM
++#if defined(__EMSCRIPTEN__)
+   return emscripten_has_threading_support() != 0;
+ #else
+   return true;
+@@ -199,7 +199,7 @@
+ 
+ HWY_CONTRIB_DLLEXPORT size_t TotalLogicalProcessors() {
+   size_t total_lps = 0;
+-#if HWY_ARCH_WASM
++#if defined(__EMSCRIPTEN__)
+   const int num_cores = emscripten_num_logical_cores();
+   if (num_cores > 0) total_lps = static_cast<size_t>(num_cores);
+ #elif HWY_OS_WIN
