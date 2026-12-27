@@ -1,0 +1,28 @@
+# Purpose: let configure accept Kandelo as the system it builds for.
+#
+# Reason: configure lists the systems it knows and stops on any other:
+# "Unknown system unknown-kandelo-musl, edit the configure".
+#
+# Justification: x264 has no option for an unlisted system. Naming another
+# system with --host would be untrue, and Linux's name also turns on code
+# written for its kernel. Kandelo needs what most systems here do: malloc.h
+# and the separate math library. The rest of x264 then takes its default
+# path. The formula's test covers it. The change belongs in x264, whose
+# message asks for it.
+#
+# Exit: drop this at the first x264 version whose configure knows Kandelo.
+# @suggest-upstream
+--- a/configure
++++ b/configure
+@@ -750,6 +750,11 @@
+         ;;
+     *haiku*)
+         SYS="HAIKU"
++        ;;
++    *kandelo*)
++        SYS="KANDELO"
++        define HAVE_MALLOC_H
++        libm="-lm"
+         ;;
+     *)
+         die "Unknown system $host, edit the configure"
