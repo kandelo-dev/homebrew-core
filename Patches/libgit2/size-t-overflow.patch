@@ -1,0 +1,49 @@
+# Purpose: check sizes for overflow with the compiler functions that take any
+# integer type, as this file already does for 64-bit integers.
+#
+# Reason: integer.h picks a function by comparing SIZE_MAX with UINT_MAX and
+# expects size_t to be unsigned int when they are equal. Kandelo's size_t is
+# unsigned long, which is 32 bits there too, so every caller failed: "error:
+# incompatible pointer types passing 'size_t *' (aka 'unsigned long *') to
+# parameter of type 'unsigned int *'".
+#
+# Justification: libgit2 has no build option for it. Turning the error off
+# would write the result through a pointer of another type, which C leaves
+# undefined. size_t is unsigned long on other 32-bit systems as well (32-bit
+# macOS and OpenBSD). The formula builds every caller. The change belongs in
+# libgit2.
+#
+# Exit: drop this at the first libgit2 release that doesn't guess size_t's
+# type from its size.
+# @suggest-upstream
+--- a/src/util/integer.h
++++ b/src/util/integer.h
+@@ -53,24 +53,10 @@
+ #if (__has_builtin(__builtin_add_overflow) || \
+      (defined(__GNUC__) && (__GNUC__ >= 5)))
+ 
+-# if (SIZE_MAX == UINT_MAX)
+-#  define git__add_sizet_overflow(out, one, two) \
+-     __builtin_uadd_overflow(one, two, out)
+-#  define git__multiply_sizet_overflow(out, one, two) \
+-     __builtin_umul_overflow(one, two, out)
+-# elif (SIZE_MAX == ULONG_MAX)
+-#  define git__add_sizet_overflow(out, one, two) \
+-     __builtin_uaddl_overflow(one, two, out)
+-#  define git__multiply_sizet_overflow(out, one, two) \
+-     __builtin_umull_overflow(one, two, out)
+-# elif (SIZE_MAX == ULLONG_MAX)
+-#  define git__add_sizet_overflow(out, one, two) \
+-     __builtin_uaddll_overflow(one, two, out)
+-#  define git__multiply_sizet_overflow(out, one, two) \
+-     __builtin_umulll_overflow(one, two, out)
+-# else
+-#  error compiler has add with overflow intrinsics but SIZE_MAX is unknown
+-# endif
++# define git__add_sizet_overflow(out, one, two) \
++    __builtin_add_overflow(one, two, out)
++# define git__multiply_sizet_overflow(out, one, two) \
++    __builtin_mul_overflow(one, two, out)
+ 
+ # define git__add_int_overflow(out, one, two) \
+     __builtin_sadd_overflow(one, two, out)
