@@ -1,0 +1,35 @@
+# @suggest-upstream
+# Purpose: let base/mkromfs.c, a build tool, call ungetc() through a function
+#   pointer of ungetc()'s own type. Its other callback returns the character
+#   too, to match.
+# Reason: the pointer's type returns nothing, while ungetc() returns an int.
+#   WebAssembly checks a function's type on each call through a pointer, so
+#   mkromfs stopped with "Illegal instruction" while it packed the resource
+#   files, and the build failed.
+# Justification: C leaves such a call undefined, on every system. The tool
+#   has no option to avoid it. It belongs in Ghostscript, whose
+#   compact_postscript code this is. The build runs the tool.
+# Exit: drop when a Ghostscript release declares psc_ungetc like ungetc().
+--- a/base/mkromfs.c
++++ b/base/mkromfs.c
+@@ -689,7 +689,7 @@
+ } psc_state;
+ 
+ typedef int (psc_getc)(void *);
+-typedef void (psc_ungetc)(int, void *);
++typedef int (psc_ungetc)(int, void *);
+ typedef int (psc_feof)(void *);
+ 
+ typedef struct {
+@@ -1968,9 +1968,10 @@
+     return ibf->block->data[ibf->pos++];
+ }
+ 
+-static void ib_ungetc(int c, in_block_file *ibf)
++static int ib_ungetc(int c, in_block_file *ibf)
+ {
+     ibf->pos--;
++    return c;
+ }
+ 
+ static int ib_feof(in_block_file *ibf)
