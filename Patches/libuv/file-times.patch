@@ -1,0 +1,50 @@
+# Purpose: let programs set file times through libuv on Kandelo.
+#   src/unix/fs.c: add Kandelo to the systems whose uv_fs_utime(),
+#   uv_fs_futime() and uv_fs_lutime() call utimensat() and futimens().
+#
+# Reason: libuv lists the systems that have these calls. For any other, the
+# three functions fail with ENOSYS. In Node.js fs.utimes() then fails, and
+# npx stops with "Lock compromised".
+#
+# Justification: Kandelo has both calls, but libuv finds them by the name of
+# the system, not by a check in CMake. The name comes from kandelo.patch.
+# Kandelo's own libuv package carries the same change
+# (packages/registry/libuv/patches/0009-kandelo-posix-timestamps.patch in
+# Automattic/kandelo). Node.js's `npx` covers it. It belongs in libuv.
+#
+# Exit: drop this with kandelo.patch.
+# @suggest-upstream
+--- a/src/unix/fs.c
++++ b/src/unix/fs.c
+@@ -212,6 +212,7 @@
+     || defined(__OpenBSD__)                                                   \
+     || defined(__linux__)                                                     \
+     || defined(__sun)                                                         \
++    || defined(UV_PLATFORM_KANDELO)                                           \
+     || defined(__QNX__)
+ static struct timespec uv__fs_to_timespec(double time) {
+   struct timespec ts;
+@@ -243,6 +244,7 @@
+     || defined(__OpenBSD__)                                                   \
+     || defined(__linux__)                                                     \
+     || defined(__sun)                                                         \
++    || defined(UV_PLATFORM_KANDELO)                                           \
+     || defined(__QNX__)
+   struct timespec ts[2];
+   ts[0] = uv__fs_to_timespec(req->atime);
+@@ -1167,6 +1169,7 @@
+     || defined(__OpenBSD__)                                                   \
+     || defined(__linux__)                                                     \
+     || defined(__sun)                                                         \
++    || defined(UV_PLATFORM_KANDELO)                                           \
+     || defined(__QNX__)
+   struct timespec ts[2];
+   ts[0] = uv__fs_to_timespec(req->atime);
+@@ -1202,6 +1205,7 @@
+     || defined(__OpenBSD__)                                                   \
+     || defined(__linux__)                                                     \
+     || defined(__sun)                                                         \
++    || defined(UV_PLATFORM_KANDELO)                                           \
+     || defined(__QNX__)
+   struct timespec ts[2];
+   ts[0] = uv__fs_to_timespec(req->atime);
