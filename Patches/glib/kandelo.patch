@@ -1,0 +1,67 @@
+# Purpose: list Kandelo in two places where GLib chooses code by operating
+# system, and use Linux's routing messages only where both headers exist:
+#
+# - gio/gcredentialsprivate.h: GCredentials uses SO_PEERCRED and struct ucred.
+# - glib/glib-unix.c: g_unix_fd_query_path() reads /proc/self/fd.
+# - meson.build: the network monitor that reads routing messages also needs
+#   linux/rtnetlink.h, which it includes.
+#
+# Reason: on a system it doesn't list, the first leaves GCredentials
+# unsupported, so GDBus can't tell a D-Bus server which user is connecting and
+# claims user -1. The second stops the build: '#error "g_unix_fd_query_path()
+# not supported on this platform"'. The third stops it too: "fatal error:
+# 'linux/rtnetlink.h' file not found". Kandelo has linux/netlink.h for device
+# events, but no routing messages, so it has no linux/rtnetlink.h.
+#
+# Justification: GLib has no build option for any of them. Kandelo provides the
+# first two interfaces, which come from Linux; Cygwin shares the second.
+# Without routing messages, GLib uses its basic network monitor.
+# Kandelo's own GLib package carries the first change (packages/registry/glib/
+# src/wasm-credentials.patch in Automattic/kandelo). They belong in GLib, whose
+# other systems are listed here.
+#
+# Exit: drop this at the first GLib release that lists Kandelo and checks for
+# linux/rtnetlink.h.
+# @suggest-upstream
+--- a/gio/gcredentialsprivate.h
++++ b/gio/gcredentialsprivate.h
+@@ -104,7 +104,7 @@
+  */
+ #undef G_CREDENTIALS_HAS_PID
+ 
+-#ifdef __linux__
++#if defined(__linux__) || (defined(__wasm__) && defined(__unix__)) /* Kandelo */
+ #define G_CREDENTIALS_SUPPORTED 1
+ #define G_CREDENTIALS_USE_LINUX_UCRED 1
+ #define G_CREDENTIALS_NATIVE_TYPE G_CREDENTIALS_TYPE_LINUX_UCRED
+--- a/glib/glib-unix.c
++++ b/glib/glib-unix.c
+@@ -952,7 +952,8 @@
+ g_unix_fd_query_path (int      fd,
+                       GError **error)
+ {
+-#if defined(__linux__) || defined(__sun) || defined(_AIX) || defined (__CYGWIN__)
++#if defined(__linux__) || defined(__sun) || defined(_AIX) || defined (__CYGWIN__) || \
++    (defined(__wasm__) && defined(__unix__)) /* Kandelo */
+   char *path;
+   char *proc_path;
+ 
+--- a/meson.build
++++ b/meson.build
+@@ -415,6 +415,7 @@
+   'libproc.h',
+   'limits.h',
+   'linux/netlink.h',
++  'linux/rtnetlink.h',
+   'locale.h',
+   'mach/mach_time.h',
+   'memory.h',
+@@ -481,7 +482,7 @@
+   glib_conf_prefix = glib_conf_prefix + '#define HAVE_MALLOC_H 1\n'
+ endif
+ 
+-if (glib_conf.has('HAVE_LINUX_NETLINK_H') or
++if ((glib_conf.has('HAVE_LINUX_NETLINK_H') and glib_conf.has('HAVE_LINUX_RTNETLINK_H')) or
+     (glib_conf.has('HAVE_NETLINK_NETLINK_H') and glib_conf.has('HAVE_NETLINK_NETLINK_ROUTE_H')))
+   glib_conf.set('HAVE_NETLINK', 1)
+ endif
