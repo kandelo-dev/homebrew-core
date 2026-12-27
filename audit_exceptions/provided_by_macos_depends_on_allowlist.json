@@ -1,4 +1,5 @@
 [
   "apr",
+  "libarchive",
   "ruby"
 ]
