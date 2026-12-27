@@ -1,0 +1,25 @@
+# Purpose: let doxygen's copy of ghc::filesystem compile on Kandelo.
+# - deps/filesystem/filesystem.hpp: accept any other Unix system.
+#
+# Reason: the library names each system it knows and stops the build on others,
+# Kandelo included: "Operating system currently not supported!".
+#
+# Justification: the list has no build option. What the library does for a
+# system without a special case is plain POSIX, which Kandelo has, so naming
+# the system is all it needs. The formula's test makes doxygen list and create
+# directories through it. The change belongs in
+# https://github.com/gulrak/filesystem, which doxygen copies.
+#
+# Exit: drop this once doxygen's copy accepts Kandelo or other Unix systems.
+# @suggest-upstream
+--- a/deps/filesystem/filesystem.hpp
++++ b/deps/filesystem/filesystem.hpp
+@@ -63,6 +63,8 @@
+ #define GHC_OS_QNX
+ #elif defined(__HAIKU__)
+ #define GHC_OS_HAIKU
++#elif defined(__unix__)
++#define GHC_OS_UNIX
+ #else
+ #error "Operating system currently not supported!"
+ #endif
