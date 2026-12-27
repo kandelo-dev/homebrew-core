@@ -1,5 +1,6 @@
 {
   "libepoxy": "all",
   "libxml2": "all",
-  "libxslt": "all"
+  "libxslt": "all",
+  "pango": "all"
 }
