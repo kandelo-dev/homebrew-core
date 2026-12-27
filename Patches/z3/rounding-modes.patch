@@ -1,0 +1,49 @@
+# Purpose: build where the C library offers only the round-to-nearest mode,
+# and refuse the other modes when a program asks for them.
+#
+# Reason: hwf.cpp, Z3's arithmetic on hardware floats, sets the rounding mode
+# with fesetround(). C lets <fenv.h> leave out the modes a system lacks.
+# WebAssembly's instructions always round to nearest, so Kandelo's <fenv.h>
+# defines only FE_TONEAREST, and the build failed: "error: use of undeclared
+# identifier 'FE_UPWARD'".
+#
+# Justification: Z3 has no build option for it, and Kandelo can't supply modes
+# its processor lacks. Defining them would be worse: Z3 would round the wrong
+# way and call the result a bound. Only the subpaving tactic uses these floats,
+# and only when asked to (numeral=hwf); it now fails with a message. Z3's
+# default arithmetic doesn't use them. The change belongs in Z3, as C requires
+# the check.
+#
+# Exit: drop this at the first Z3 release that checks for the modes.
+# @suggest-upstream
+--- a/src/util/hwf.cpp
++++ b/src/util/hwf.cpp
+@@ -41,6 +41,7 @@
+ #endif
+ 
+ #include "util/hwf.h"
++#include "util/z3_exception.h"
+ 
+ // Note:
+ // Which FPU will be used is determined by compiler settings. On x64 it's always SSE2,
+@@ -596,6 +597,7 @@
+     case MPF_ROUND_NEAREST_TEVEN:
+         SETRM(FE_TONEAREST);
+         break;
++#if defined(FE_UPWARD) && defined(FE_DOWNWARD) && defined(FE_TOWARDZERO)
+     case MPF_ROUND_TOWARD_POSITIVE:
+         SETRM(FE_UPWARD);
+         break;
+@@ -605,6 +607,12 @@
+     case MPF_ROUND_TOWARD_ZERO:
+         SETRM(FE_TOWARDZERO);
+         break;
++#else
++    case MPF_ROUND_TOWARD_POSITIVE:
++    case MPF_ROUND_TOWARD_NEGATIVE:
++    case MPF_ROUND_TOWARD_ZERO:
++        throw default_exception("hardware floats: this system only rounds to nearest");
++#endif
+     case MPF_ROUND_NEAREST_TAWAY:
+         UNREACHABLE(); // Note: MPF_ROUND_NEAREST_TAWAY is not supported by the hardware!
+     }
