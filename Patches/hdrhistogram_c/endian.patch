@@ -1,0 +1,26 @@
+# Purpose: read the byte order from <endian.h> on a WebAssembly system that
+# has an operating system, as on Linux and Cygwin.
+#
+# Reason: hdr_endian.h lists the systems it knows and stops on any other, so
+# Kandelo's build failed: "error: platform not supported".
+#
+# Justification: HdrHistogram_c has no build option for it. Kandelo's C
+# library has <endian.h>, with everything this header needs. Kandelo's
+# compiler defines __wasm__ and __unix__ and no macro of its own yet. The
+# formula's test covers it. The change belongs in HdrHistogram_c, as any new
+# system needs an entry in its list.
+#
+# Exit: drop this at the first release that includes <endian.h> wherever a
+# system has it.
+# @suggest-upstream
+--- a/src/hdr_endian.h
++++ b/src/hdr_endian.h
+@@ -12,7 +12,7 @@
+ 
+ #endif
+ 
+-#if defined(__linux__) || defined(__CYGWIN__)
++#if defined(__linux__) || defined(__CYGWIN__) || (defined(__wasm__) && defined(__unix__))
+ 
+ #	include <endian.h>
+ 
