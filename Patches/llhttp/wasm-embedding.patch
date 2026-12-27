@@ -1,0 +1,26 @@
+# Purpose: build the ordinary C library on a WebAssembly system that has an
+# operating system, as on every other one.
+#
+# Reason: with __wasm__ defined, api.c expects to be the WebAssembly module
+# undici embeds, whose callbacks JavaScript supplies. Kandelo's programs are
+# WebAssembly too, so linking one with libllhttp.a failed: "wasm-ld: error:
+# undefined symbol: wasm_on_message_begin", and seven more.
+#
+# Justification: llhttp has no build option for it. __unix__ tells the two
+# apart: Kandelo's compiler defines it, and the compiler undici uses
+# (wasm32-wasi) does not. The formula's test covers it. The change belongs in
+# llhttp, as any system that runs WebAssembly programs needs it.
+#
+# Exit: drop this at the first llhttp release that tells them apart.
+# @suggest-upstream
+--- a/src/api.c
++++ b/src/api.c
+@@ -39,7 +39,7 @@
+ }
+ 
+ 
+-#if defined(__wasm__)
++#if defined(__wasm__) && !defined(__unix__)
+ 
+ extern int wasm_on_message_begin(llhttp_t * p);
+ extern int wasm_on_url(llhttp_t* p, const char* at, size_t length);
