@@ -1,0 +1,223 @@
+# zig: Build Zig itself on Kandelo, with Homebrew's LLVM.
+#
+# Purpose:
+# - CMakeLists.txt: name this machine's target wasm32-kandelo-musl, and build
+#   the second stage with threads and a stack of 64 MiB.
+# - lib/zig.h, stage1/zig.h: no return addresses when clang compiles for Wasm.
+# - lib/compiler_rt.zig: weak symbols in C output, as in every other output.
+# - src/Compilation/Config.zig: allow C output, which the second stage is, and
+#   allow programs that link shared libraries or libc++.
+# - src/link/Lld.zig, src/Compilation.zig, src/target.zig: link shared
+#   libraries, their run paths, and the system's libc++ through its c++, and
+#   compile C++ with that libc++'s headers.
+#
+# Reason: Zig builds itself in three stages, and a stage has never been built
+# on Kandelo.
+# - The first stage can't guess the target, and by default gives Wasm programs
+#   no threads. Deeply nested code then overflows the engine's stack.
+# - Clang stops at __builtin_return_address: "Non-Emscripten WebAssembly
+#   hasn't implemented __builtin_return_address".
+# - The second stage links Zig's compiler-rt beside the one Kandelo's cc
+#   links, which fails with duplicate symbols.
+# - Kandelo's target support refused C output ("Kandelo requires
+#   wasm32-kandelo-musl") and all but static libraries, but this Zig uses
+#   libLLVM.so and libclang-cpp.so, which are C++.
+#
+# Justification: the C names, linkage and link step have no build options.
+# The formula installs the second stage, and its test compiles and runs Zig and
+# C programs.
+#
+# Exit: Zig supports Kandelo upstream. The change to zig.h helps any system on
+# Wasm and can go upstream by itself.
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 8e0d8ea0..4344ffdc 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -596,6 +596,8 @@ if(MSVC)
+   set(ZIG_HOST_TARGET_ABI "-msvc")
+ elseif(MINGW)
+   set(ZIG_HOST_TARGET_ABI "-gnu")
++elseif(ZIG_HOST_TARGET_OS STREQUAL "kandelo")
++  set(ZIG_HOST_TARGET_ABI "-musl")
+ elseif(ZIG_HOST_TARGET_IS_ANDROID)
+   if(ZIG_HOST_TARGET_ARCH STREQUAL "arm")
+     set(ZIG_HOST_TARGET_ABI "-androideabi")
+@@ -681,9 +683,16 @@ else()
+   endif()
+ endif()
+ 
++if(ZIG_HOST_TARGET_OS STREQUAL "kandelo")
++  # zig1 builds single-threaded programs for Wasm unless told otherwise, and
++  # the compiler needs threads for nested code and more stack than cc's default.
++  set(ZIG2_THREADS -fno-single-threaded)
++  set(ZIG2_LINK_FLAGS "-pthread -Wl,-z,stack-size=67108864")
++endif()
++
+ set(BUILD_ZIG2_ARGS
+   "${PROJECT_SOURCE_DIR}/lib"
+-  build-exe -ofmt=c -lc -OReleaseSmall
++  build-exe -ofmt=c -lc -OReleaseSmall ${ZIG2_THREADS}
+   --name zig2
+   -femit-bin="${ZIG2_C_SOURCE}"
+   -target "${ZIG_HOST_TARGET_TRIPLE}"
+diff --git a/lib/compiler_rt.zig b/lib/compiler_rt.zig
+index 92e44f97..6e6825cf 100644
+--- a/lib/compiler_rt.zig
++++ b/lib/compiler_rt.zig
+@@ -27,7 +27,7 @@ pub inline fn symbol(comptime func: *const anyopaque, comptime name: []const u8)
+     // Instead, we just need to reference the function so that it's compiled.
+     if (!builtin.is_test) @export(func, .{
+         .name = name,
+-        .linkage = if (ofmt_c) .strong else .weak,
++        .linkage = if (ofmt_c and builtin.os.tag != .kandelo) .strong else .weak,
+         .visibility = .hidden,
+     });
+ }
+diff --git a/lib/zig.h b/lib/zig.h
+index 7f64d4c7..4213024f 100644
+--- a/lib/zig.h
++++ b/lib/zig.h
+@@ -524,7 +524,10 @@
+ #define zig_breakpoint() zig_breakpoint_unavailable
+ #endif
+ 
+-#if zig_has_builtin(return_address) || defined(zig_gcc) || defined(zig_tinyc)
++/* Clang has the builtin for Wasm, but can compile it for Emscripten only. */
++#if defined(zig_clang) && defined(zig_wasm) && !defined(__EMSCRIPTEN__)
++#define zig_return_address() 0
++#elif zig_has_builtin(return_address) || defined(zig_gcc) || defined(zig_tinyc)
+ #define zig_return_address() __builtin_extract_return_addr(__builtin_return_address(0))
+ #elif defined(zig_msvc)
+ #define zig_return_address() _ReturnAddress()
+diff --git a/src/Compilation.zig b/src/Compilation.zig
+index ca3c70b3..8b41266b 100644
+--- a/src/Compilation.zig
++++ b/src/Compilation.zig
+@@ -2557,7 +2557,7 @@ pub fn create(gpa: Allocator, arena: Allocator, io: Io, diag: *CreateDiagnostic,
+             if (comp.wantBuildLibUnwindFromSource()) {
+                 comp.queued_jobs.libunwind = true;
+             }
+-            if (build_options.have_llvm and is_exe_or_dyn_lib and comp.config.link_libcpp) {
++            if (build_options.have_llvm and is_exe_or_dyn_lib and comp.config.link_libcpp and target.os.tag != .kandelo) {
+                 comp.queued_jobs.libcxx = true;
+                 comp.queued_jobs.libcxxabi = true;
+             }
+@@ -6490,7 +6490,11 @@ fn addCommonCCArgs(
+                 }
+             }
+ 
+-            if (comp.config.link_libcpp) {
++            if (comp.config.link_libcpp and target.os.tag == .kandelo) {
++                // The headers of the libc++ that the SDK's c++ links.
++                try argv.append("-isystem");
++                try argv.append(try fs.path.join(arena, &.{ comp.libc_include_dir_list[0], "c++", "v1" }));
++            } else if (comp.config.link_libcpp) {
+                 try argv.append("-isystem");
+                 try argv.append(try fs.path.join(arena, &[_][]const u8{
+                     comp.dirs.zig_lib.path.?, "libcxx", "include",
+diff --git a/src/Compilation/Config.zig b/src/Compilation/Config.zig
+index f67324b2..560acede 100644
+--- a/src/Compilation/Config.zig
++++ b/src/Compilation/Config.zig
+@@ -161,11 +161,11 @@ pub const ResolveError = error{
+ pub fn resolve(options: Options) ResolveError!Config {
+     const target = &options.resolved_target.result;
+ 
+-    if (target.os.tag == .kandelo) {
++    if (target.os.tag == .kandelo and target.ofmt != .c) {
+         if (target.cpu.arch != .wasm32 or target.abi != .musl or target.ofmt != .wasm)
+             return error.InvalidKandeloTarget;
+-        if (options.link_libc == false or options.link_libcpp == true or options.link_libunwind == true or
+-            options.link_mode == .dynamic or options.use_llvm == false or options.use_lld == false or
++        if (options.link_libc == false or options.link_libunwind == true or
++            (options.output_mode == .Lib and options.link_mode == .dynamic) or options.use_llvm == false or options.use_lld == false or
+             options.use_new_linker == true or (options.lto orelse .none) != .none)
+             return error.UnsupportedKandeloLinkOptions;
+     }
+diff --git a/src/link/Lld.zig b/src/link/Lld.zig
+index f53228b7..50e117c3 100644
+--- a/src/link/Lld.zig
++++ b/src/link/Lld.zig
+@@ -179,6 +179,7 @@ const Wasm = struct {
+     /// When true, will allow undefined symbols
+     import_symbols: bool,
+     explicit_stack_size: ?u64,
++    rpath_list: []const []const u8,
+     fn init(comp: *Compilation, options: link.File.OpenOptions) !Wasm {
+         const default_entry_name: []const u8 = switch (comp.config.wasi_exec_model) {
+             .reactor => "_initialize",
+@@ -200,6 +201,7 @@ const Wasm = struct {
+             .export_symbol_names = options.export_symbol_names,
+             .import_symbols = options.import_symbols,
+             .explicit_stack_size = options.stack_size,
++            .rpath_list = options.rpath_list,
+         };
+     }
+ };
+@@ -1662,11 +1664,14 @@ fn kandeloLink(
+     const io = comp.io;
+     const wasm = &lld.ofmt.wasm;
+     var argv: std.ArrayList([]const u8) = .empty;
+-    try argv.appendSlice(arena, &.{ "wasm32posix-cc", "-o", full_out_path });
++    const driver = if (comp.config.link_libcpp) "wasm32posix-c++" else "wasm32posix-cc";
++    try argv.appendSlice(arena, &.{ driver, "-o", full_out_path });
+     if (wasm.explicit_stack_size) |size|
+         try argv.append(arena, try arena.print("-Wl,-z,stack-size={d}", .{size}));
+     for (wasm.export_symbol_names) |name|
+         try argv.append(arena, try arena.print("-Wl,--export={s}", .{name}));
++    for (wasm.rpath_list) |path|
++        try argv.append(arena, try arena.print("-Wl,-rpath,{s}", .{path}));
+ 
+     for (comp.link_inputs) |input| switch (input) {
+         .object, .archive => |obj| {
+@@ -1674,7 +1679,8 @@ fn kandeloLink(
+             try argv.append(arena, try obj.path.toString(arena));
+             if (obj.must_link) try argv.append(arena, "-Wl,--no-whole-archive");
+         },
+-        else => return comp.link_diags.fail("Kandelo executable links require static archives and objects", .{}),
++        .dso => |dso| try argv.append(arena, try dso.path.toString(arena)),
++        .tbd, .res => unreachable,
+     };
+     for (comp.c_objects.items) |obj|
+         try argv.append(arena, try obj.status.success.object_path.toString(arena));
+diff --git a/src/main.zig b/src/main.zig
+index 39043c79..a640f8cc 100644
+--- a/src/main.zig
++++ b/src/main.zig
+@@ -4312,7 +4312,7 @@ fn createModule(
+             error.ZigLacksTargetSupport => fatal("compiler backend unavailable for the specified target", .{}),
+             error.EmittingBinaryRequiresLlvmLibrary => fatal("producing machine code via LLVM requires using the LLVM library", .{}),
+             error.InvalidKandeloTarget => fatal("Kandelo requires wasm32-kandelo-musl", .{}),
+-            error.UnsupportedKandeloLinkOptions => fatal("Kandelo requires libc and LLVM Wasm object emission and supports static linking without LTO", .{}),
++            error.UnsupportedKandeloLinkOptions => fatal("Kandelo requires libc and LLVM Wasm object emission, and supports neither LTO nor building shared libraries", .{}),
+             error.LldIncompatibleObjectFormat => fatal("using LLD to link {s} files is unsupported", .{@tagName(target.ofmt)}),
+             error.LldIncompatibleWithSelfHostedBackend => fatal("self-hosted backends do not support linking with LLD", .{}),
+             error.LtoRequiresLld => fatal("LTO requires using LLD", .{}),
+diff --git a/src/target.zig b/src/target.zig
+index f76c0e77..bfc4a855 100644
+--- a/src/target.zig
++++ b/src/target.zig
+@@ -54,6 +54,7 @@ pub fn libCxxNeedsLibUnwind(target: *const std.Target) bool {
+         .visionos,
+         .freestanding,
+         .wasi, // Wasm/WASI currently doesn't offer support for libunwind, so don't link it.
++        .kandelo, // The SDK's c++ links its own unwinder.
+         => false,
+ 
+         .windows => target.abi.isGnu(),
+diff --git a/stage1/zig.h b/stage1/zig.h
+index dd9fa902..11cb5517 100644
+--- a/stage1/zig.h
++++ b/stage1/zig.h
+@@ -518,7 +518,10 @@
+ #define zig_breakpoint() zig_breakpoint_unavailable
+ #endif
+ 
+-#if zig_has_builtin(return_address) || defined(zig_gcc) || defined(zig_tinyc)
++/* Clang has the builtin for Wasm, but can compile it for Emscripten only. */
++#if defined(zig_clang) && defined(zig_wasm) && !defined(__EMSCRIPTEN__)
++#define zig_return_address() 0
++#elif zig_has_builtin(return_address) || defined(zig_gcc) || defined(zig_tinyc)
+ #define zig_return_address() __builtin_extract_return_addr(__builtin_return_address(0))
+ #elif defined(zig_msvc)
+ #define zig_return_address() _ReturnAddress()

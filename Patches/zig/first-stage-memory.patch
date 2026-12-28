@@ -1,0 +1,36 @@
+# Zig 0.17.1: let the first stage's memory grow to what it needs when there is
+# no room for half as much again.
+#
+# Purpose: when the C helper that zig-wasm2c writes for memory.grow can't get
+# the memory it asked for, ask for exactly the size the program needs
+# (stage1/wasm2c.c).
+#
+# Reason: Zig's build turns zig1.wasm into C and runs it. Its memory is one
+# block from realloc, which grows by half each time. Writing zig2.c for
+# Kandelo takes 1,843 MiB; at 1,829 MiB the helper asked for 2,744, which a
+# 32-bit C library refuses, because no object may be larger than PTRDIFF_MAX
+# (2 GiB). The build stopped with "error: OutOfMemory".
+#
+# Justification: the program fits; only the spare half doesn't. The limit is
+# the C library's on every 32-bit system, not Kandelo's, and Zig has no option
+# for the growth. With this, the first stage writes in Kandelo the same bytes
+# as on a 64-bit Mac.
+#
+# Exit: drop this when Zig releases the change.
+#
+# @suggest-upstream
+diff --git a/stage1/wasm2c.c b/stage1/wasm2c.c
+index 8363a332..51c58838 100644
+--- a/stage1/wasm2c.c
++++ b/stage1/wasm2c.c
+@@ -325,6 +325,10 @@ int main(int argc, char **argv) {
+           "        do new_c += new_c / 2 + 8; while (new_c < new_p);\n"
+           "        if (new_c > UINT32_C(0xFFFF)) new_c = UINT32_C(0xFFFF);\n"
+           "        new_m = realloc(new_m, new_c << 16);\n"
++          "        if (new_m == NULL && new_c > new_p) {\n"
++          "            new_c = new_p;\n"
++          "            new_m = realloc(*m, new_c << 16);\n"
++          "        }\n"
+           "        if (new_m == NULL) return UINT32_C(0xFFFFFFFF);\n"
+           "        *m = new_m;\n"
+           "        *c = new_c;\n"
