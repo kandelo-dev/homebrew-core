@@ -1,0 +1,27 @@
+# Purpose: listen for messages on /dev/log except on macOS and the BSDs.
+#
+# Reason: syslog.h chooses /var/run/log on every system but Linux, although its
+# comment says that this is the BSDs' path. Kandelo's C library (musl) sends to
+# /dev/log, so syslogd started, reported no error and received nothing.
+#
+# Justification: the path belongs to the C library, and neither configure nor
+# the command line changes syslogd's default (-p names one more socket for each
+# start, which every user would have to know). Naming the systems that use
+# /var/run/log fits the comment, so this belongs in troglobit/sysklogd.
+# Kandelo's own sysklogd package carries the same change.
+#
+# Exit: drop once a sysklogd release chooses the path this way.
+#
+# @suggest-upstream
+--- a/src/syslog.h
++++ b/src/syslog.h
+@@ -43,7 +43,8 @@
+  * use this replacement API, we use the default/traditional Linux path
+  * /dev/log in the sysklogd project.
+  */
+-#ifndef __linux__
++#if defined(__APPLE__) || defined(__DragonFly__) || defined(__FreeBSD__) || \
++    defined(__NetBSD__) || defined(__OpenBSD__)
+ #define	_PATH_LOG	"/var/run/log"
+ #else
+ #define	_PATH_LOG	"/dev/log"
