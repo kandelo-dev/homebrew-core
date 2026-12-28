@@ -218,6 +218,16 @@ patch commits, so `brew update` works as it does upstream.
   access control lists. acl and attr keep the lists in extended
   attributes, which Kandelo's filesystems don't store yet. Revisit once
   they do.
+- **Temporary, to be revisited:** have the `rust` formula's `cargo` add
+  Kandelo support to published crates that lack it
+  (`Patches/rust/cargo.patch`). Crates list the operating systems they
+  support, or take WebAssembly to mean a system without files and threads,
+  so nearly every Rust program failed to build. On Kandelo, cargo edits its
+  unpacked copy of a crate it knows, such as `getrandom`, `rustix` or
+  `nix`, replaces `libc` by the one Rust's standard library is built from,
+  and prints which crates it changed. Downloads and `Cargo.lock` stay as
+  published, and formulae for Rust programs stay as homebrew-core writes
+  them. Drop each crate once the versions programs use support Kandelo.
 
 ## Marking deviations to revisit
 
