@@ -1,0 +1,43 @@
+# Purpose: call a driver's start function with the arguments it declares.
+#
+# erts/emulator/beam/io.c: erts_open_driver() passes the port options only to
+# the emulator's own drivers (spawn, fd and forker), which take them.
+#
+# Reason: erl_driver.h declares start with two arguments for ordinary drivers
+# and with three for the emulator's own, but erts_open_driver() called every
+# driver with three. Native machines ignore the extra argument. WebAssembly
+# checks a call's type, so the emulator died when it opened a port of a driver
+# such as ram_file or tcp_inet, which the build does:
+#   RuntimeError: null function or function signature mismatch
+#       at beam.emu.erts_open_driver
+#   make[1]: *** [Makefile:135: ../../ebin/prim_eval.beam] Error 1
+#
+# Justification: a call through a function pointer of another type is undefined
+# in C on every system, so neither Kandelo nor a build option can fix it. The
+# patch belongs in erlang/otp. The build runs the emulator and covers it.
+#
+# Exit: drop once an OTP release calls start with the declared arguments.
+#
+# @suggest-upstream
+--- a/erts/emulator/beam/io.c
++++ b/erts/emulator/beam/io.c
+@@ -710,7 +710,18 @@
+         }
+ #endif
+ 
+-	drv_data = (*driver->start)(ERTS_Port2ErlDrvPort(port), name, opts);
++	/* Only the emulator's own drivers take the options (ERL_SYS_DRV in
++	 * erl_driver.h). WebAssembly traps a call with other arguments than
++	 * the function declares, so call the others with two. */
++	if (driver == &spawn_driver || driver == &fd_driver
++#ifndef __WIN32__
++	    || driver == &forker_driver
++#endif
++	    )
++	    drv_data = (*driver->start)(ERTS_Port2ErlDrvPort(port), name, opts);
++	else
++	    drv_data = ((ErlDrvData (*)(ErlDrvPort, char *)) driver->start)(
++		ERTS_Port2ErlDrvPort(port), name);
+ 	if (((SWord) drv_data) == -1)
+ 	    error_type = -1;
+ 	else if (((SWord) drv_data) == -2) {
