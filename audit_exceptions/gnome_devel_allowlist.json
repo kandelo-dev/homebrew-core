@@ -1,4 +1,5 @@
 {
+  "libepoxy": "all",
   "libxml2": "all",
   "libxslt": "all"
 }
