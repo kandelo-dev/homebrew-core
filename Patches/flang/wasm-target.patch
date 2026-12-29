@@ -1,0 +1,215 @@
+# Purpose: Let flang compile for WebAssembly. TargetWasm says how C passes
+# and returns complex numbers and structures there, as Target.cpp does for
+# every other target. genMain gives the program's main function the name and
+# arguments that C's has there. A string is passed to a C function without its
+# length. The preprocessor defines __wasm__ and __wasm32__, as clang does.
+#
+# Reason: Flang can't generate code for a target that isn't in Target.cpp,
+# even for a program without either: "not yet implemented: target not
+# implemented". Its main also takes the environment as a third argument.
+# A WebAssembly call must match the function's exact signature, so C's
+# main(int, char **) is named __main_argc_argv there, and a program that
+# defines only "main" traps when it starts. A call of C's strlen(), declared
+# in Fortran with BIND(C), traps too, because flang adds the string's length as
+# another argument. Other machines ignore an argument too many.
+#
+# Justification: Flang's own target list is here and no option adds to it. The
+# rules are those of WebAssembly's C ABI, which clang follows: a structure
+# that holds one scalar is passed as that scalar; complex numbers and other
+# structures go through memory. The formula's test compiles and runs programs
+# with it.
+#
+# This belongs in LLVM: its code generator already supports WebAssembly, and
+# clang and other LLVM compilers target it.
+#
+# Exit: Drop this when an LLVM release has flang target WebAssembly.
+#
+# @suggest-upstream
+--- a/flang/lib/Frontend/CompilerInvocation.cpp
++++ b/flang/lib/Frontend/CompilerInvocation.cpp
+@@ -1899,6 +1899,10 @@ void CompilerInvocation::setDefaultPredefinitions() {
+     fortranOptions.predefinitions.emplace_back("__aarch64__", "1");
+     fortranOptions.predefinitions.emplace_back("__aarch64", "1");
+     break;
++  case llvm::Triple::ArchType::wasm32:
++    fortranOptions.predefinitions.emplace_back("__wasm__", "1");
++    fortranOptions.predefinitions.emplace_back("__wasm32__", "1");
++    break;
+   }
+ }
+
+--- a/flang/lib/Lower/CallInterface.cpp
++++ b/flang/lib/Lower/CallInterface.cpp
+@@ -1262,6 +1262,12 @@ private:
+             fir::CharacterType::getSingleton(&mlirContext, dynamicType.kind());
+         addFirOperand(charTy, nextPassedArgPosition(), Property::Value, attrs);
+         addPassedArg(PassEntityBy::Value, entity, characteristics);
++      } else if (isBindC && !isValueAttr) {
++        // A C function takes only the address. An extra length argument
++        // would give it another signature, which WebAssembly traps on.
++        addFirOperand(fir::ReferenceType::get(type), nextPassedArgPosition(),
++                      Property::BaseAddress, attrs);
++        addPassedArg(PassEntityBy::BaseAddress, entity, characteristics);
+       } else {
+         // Pass as fir.box_char
+         mlir::Type boxCharTy =
+--- a/flang/lib/Optimizer/Builder/Runtime/Main.cpp
++++ b/flang/lib/Optimizer/Builder/Runtime/Main.cpp
+@@ -13,6 +13,7 @@
+ #include "flang/Optimizer/Builder/Runtime/EnvironmentDefaults.h"
+ #include "flang/Optimizer/Dialect/FIROps.h"
+ #include "flang/Optimizer/Dialect/MIF/MIFOps.h"
++#include "flang/Optimizer/Dialect/Support/FIRContext.h"
+ #include "flang/Runtime/CUDA/init.h"
+ #include "flang/Runtime/main.h"
+ #include "flang/Runtime/stop.h"
+@@ -39,9 +40,16 @@ void fir::runtime::genMain(
+                              mlir::FunctionType::get(context, {}, {}));
+
+   // int main(int argc, char** argv, char** envp)
++  //
++  // A WebAssembly function has one exact signature, so C's main(int, char**)
++  // has a name of its own there. It has no envp.
++  bool isWasm = fir::getTargetTriple(builder.getModule()).isWasm();
++  llvm::SmallVector<mlir::Type> mainArgTys{argcTy, ptrTy};
++  if (!isWasm)
++    mainArgTys.push_back(ptrTy);
+   auto mainFn = builder.createFunction(
+-      loc, "main",
+-      mlir::FunctionType::get(context, {argcTy, ptrTy, ptrTy}, argcTy));
++      loc, isWasm ? "__main_argc_argv" : "main",
++      mlir::FunctionType::get(context, mainArgTys, argcTy));
+   // void _QQmain()
+   auto qqMainFn = builder.createFunction(
+       loc, "_QQmain", mlir::FunctionType::get(context, {}, {}));
+@@ -59,6 +67,9 @@ void fir::runtime::genMain(
+   auto env = fir::runtime::genEnvironmentDefaults(builder, loc, defs);
+
+   llvm::SmallVector<mlir::Value, 4> args(block->getArguments());
++  // The runtime reads the environment from `environ`.
++  if (isWasm)
++    args.push_back(mlir::LLVM::ZeroOp::create(builder, loc, ptrTy));
+   args.push_back(env);
+
+   fir::CallOp::create(builder, loc, startFn, args);
+--- a/flang/lib/Optimizer/CodeGen/Target.cpp
++++ b/flang/lib/Optimizer/CodeGen/Target.cpp
+@@ -1893,6 +1893,103 @@ struct TargetLoongArch64 : public GenericTarget<TargetLoongArch64> {
+ };
+ } // namespace
+
++//===----------------------------------------------------------------------===//
++// WebAssembly (wasm32 and wasm64) target specifics.
++//===----------------------------------------------------------------------===//
++
++namespace {
++// The C ABI passes a structure that holds a single scalar as that scalar.
++// Other structures, and complex numbers, go through memory.
++// https://github.com/WebAssembly/tool-conventions/blob/main/BasicCABI.md
++template <typename S>
++struct TargetWasm : public GenericTarget<S> {
++  using GenericTarget<S>::GenericTarget;
++  using AT = CodeGenSpecifics::Attributes;
++
++  CodeGenSpecifics::Marshalling
++  complexArgumentType(mlir::Location loc, mlir::Type eleTy) const override {
++    return passInMemory(loc, complexTuple(eleTy), eleTy, /*isResult=*/false);
++  }
++
++  CodeGenSpecifics::Marshalling
++  complexReturnType(mlir::Location loc, mlir::Type eleTy) const override {
++    return passInMemory(loc, complexTuple(eleTy), eleTy, /*isResult=*/true);
++  }
++
++  CodeGenSpecifics::Marshalling
++  structArgumentType(mlir::Location loc, fir::RecordType recTy,
++                     const CodeGenSpecifics::Marshalling &) const override {
++    return passStruct(loc, recTy, /*isResult=*/false);
++  }
++
++  CodeGenSpecifics::Marshalling
++  structReturnType(mlir::Location loc, fir::RecordType recTy) const override {
++    return passStruct(loc, recTy, /*isResult=*/true);
++  }
++
++private:
++  static mlir::Type complexTuple(mlir::Type eleTy) {
++    assert(fir::isa_real(eleTy));
++    // Use a type that will be translated into LLVM as:
++    // { t, t }   struct of 2 eleTy
++    return mlir::TupleType::get(eleTy.getContext(),
++                                mlir::TypeRange{eleTy, eleTy});
++  }
++
++  /// The scalar a type consists of, or null if it has more than one.
++  static mlir::Type singleScalar(mlir::Type ty) {
++    while (true) {
++      if (auto recTy = mlir::dyn_cast<fir::RecordType>(ty)) {
++        if (recTy.getTypeList().size() != 1)
++          return {};
++        ty = recTy.getTypeList()[0].second;
++      } else if (auto seqTy = mlir::dyn_cast<fir::SequenceType>(ty)) {
++        if (seqTy.hasDynamicExtents() || seqTy.getConstantArraySize() != 1)
++          return {};
++        ty = seqTy.getEleTy();
++      } else {
++        return mlir::isa<mlir::ComplexType>(ty) ? mlir::Type{} : ty;
++      }
++    }
++  }
++
++  CodeGenSpecifics::Marshalling
++  passStruct(mlir::Location loc, fir::RecordType recTy, bool isResult) const {
++    if (mlir::Type scalar = singleScalar(recTy)) {
++      CodeGenSpecifics::Marshalling marshal;
++      marshal.emplace_back(scalar, AT{});
++      return marshal;
++    }
++    return passInMemory(loc, recTy, recTy, isResult);
++  }
++
++  CodeGenSpecifics::Marshalling passInMemory(mlir::Location loc,
++                                             mlir::Type ty, mlir::Type alignTy,
++                                             bool isResult) const {
++    CodeGenSpecifics::Marshalling marshal;
++    unsigned short align =
++        fir::getTypeSizeAndAlignmentOrCrash(loc, alignTy,
++                                            this->getDataLayout(), this->kindMap)
++            .second;
++    marshal.emplace_back(fir::ReferenceType::get(ty),
++                         AT{align, /*byval=*/!isResult, /*sret=*/isResult});
++    return marshal;
++  }
++};
++
++struct TargetWasm32 : public TargetWasm<TargetWasm32> {
++  using TargetWasm::TargetWasm;
++
++  static constexpr int defaultWidth = 32;
++};
++
++struct TargetWasm64 : public TargetWasm<TargetWasm64> {
++  using TargetWasm::TargetWasm;
++
++  static constexpr int defaultWidth = 64;
++};
++} // namespace
++
+ // Instantiate the overloaded target instance based on the triple value.
+ // TODO: Add other targets to this file as needed.
+ std::unique_ptr<fir::CodeGenSpecifics> fir::CodeGenSpecifics::get(
+@@ -1960,6 +2057,14 @@ std::unique_ptr<fir::CodeGenSpecifics> fir::CodeGenSpecifics::get(
+     return std::make_unique<TargetLoongArch64>(ctx, std::move(trp),
+                                                std::move(kindMap), targetCPU,
+                                                targetFeatures, targetABI, dl);
++  case llvm::Triple::ArchType::wasm32:
++    return std::make_unique<TargetWasm32>(ctx, std::move(trp),
++                                          std::move(kindMap), targetCPU,
++                                          targetFeatures, targetABI, dl);
++  case llvm::Triple::ArchType::wasm64:
++    return std::make_unique<TargetWasm64>(ctx, std::move(trp),
++                                          std::move(kindMap), targetCPU,
++                                          targetFeatures, targetABI, dl);
+   }
+   TODO(mlir::UnknownLoc::get(ctx), "target not implemented");
+ }

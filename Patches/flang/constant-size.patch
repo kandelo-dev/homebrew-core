@@ -1,0 +1,29 @@
+# Purpose: Build flang on machines whose size_t has 32 bits.
+#
+# Reason: Constant<...>::CopyFrom() initializes a std::size_t in braces from
+# a 64-bit string length. C++ allows no narrowing there, so clang stops with
+# "non-constant-expression cannot be narrowed from type 'ConstantSubscript'
+# (aka 'long long') to 'std::size_t' (aka 'unsigned long')".
+#
+# Justification: This is the only such place in flang. The value is the size
+# of a string that is in memory, so it fits. Turning the error off for all of
+# flang (-Wno-c++11-narrowing) would also hide places where a value doesn't
+# fit. The formula's build and test cover it.
+#
+# This belongs in LLVM: the cast changes nothing on 64-bit machines.
+#
+# Exit: Drop this when an LLVM release has the cast.
+#
+# @suggest-upstream
+--- a/flang/lib/Evaluate/constant.cpp
++++ b/flang/lib/Evaluate/constant.cpp
+@@ -320,7 +320,8 @@
+     return count;
+   } else {
+     std::size_t copied{0};
+-    std::size_t elementBytes{length_ * sizeof(decltype(values_[0]))};
++    std::size_t elementBytes{
++        static_cast<std::size_t>(length_) * sizeof(decltype(values_[0]))};
+     ConstantSubscripts sourceSubscripts{source.lbounds()};
+     while (copied < count) {
+       auto *dest{&values_.at(SubscriptsToOffset(resultSubscripts) * length_)};

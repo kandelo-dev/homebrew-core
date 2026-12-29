@@ -1,0 +1,264 @@
+# Purpose: Let flang compile for machines whose addresses have 32 bits.
+# - FIROpPatterns.cpp, CodeGen.cpp: read and write an array descriptor's
+#   fields with their own size. A descriptor holds an array's address, the
+#   bounds of each dimension and, for a derived type, the type's description.
+# - DescriptorModel.h, descriptor.h: give the last part of a descriptor the
+#   same layout in compiled programs and in the runtime library.
+# - compute-offsets.cpp, target.h: compute the places of a derived type's
+#   components with the real sizes of descriptors and procedure pointers.
+# - __fortran_builtins.f90, __fortran_type_info.f90, iso_c_binding.f90,
+#   intrinsics.cpp: make C_PTR, C_FUNPTR, C_LONG, C_SIZE_T, C_INTPTR_T and
+#   C_SIZEOF's result as large as in C on wasm32.
+#
+# Reason: Flang is made on and for 64-bit machines, and takes sizes of 64 bits
+# for granted in all of these places. Two functions that read a dimension take
+# the next field for the upper half. Flang stops while it builds its runtime:
+# "'llvm.icmp' op requires all operands to have the same type". A program with
+# a type-bound procedure doesn't compile: "unsupported expression in static
+# initializer: ptrtoint (... to i64)". And the runtime looks for a derived
+# type's components where they would be on a 64-bit machine, 48 bytes after an
+# allocatable array instead of 28, so it reads other data.
+#
+# Justification: No option changes any of these sizes. Each change takes the
+# size from what defines it: the descriptor's own field, or the target's
+# address size, which flang already records. Programs that use polymorphism,
+# finalizers, defined input and output, C callbacks and C structures give the
+# right results with this. The formula's build covers the descriptors:
+# __fortran_type_info.f90 doesn't compile without them.
+#
+# This belongs in LLVM: it changes nothing on 64-bit machines, and
+# iso_c_binding.f90 asks for it ("TODO: Specialize (via macros?) for
+# alternative targets").
+#
+# Exit: Drop this when an LLVM release has the change.
+#
+# @suggest-upstream
+--- a/flang-rt/include/flang-rt/runtime/descriptor.h
++++ b/flang-rt/include/flang-rt/runtime/descriptor.h
+@@ -98,6 +98,11 @@ private:
+ // instances.  The presence of this structure is encoded in the
+ // CFI_cdesc_t.extra field, and the number of elements in the len_[]
+ // array is determined by derivedType_->LenParameters().
++// Where addresses have 32 bits, a dim[] entry has 12 bytes, so the 64-bit
++// len_[] values can't always be aligned to 8 bytes.
++#if UINTPTR_MAX == UINT32_MAX
++#pragma pack(push, 4)
++#endif
+ class DescriptorAddendum {
+ public:
+   explicit RT_API_ATTRS DescriptorAddendum(
+@@ -144,6 +149,9 @@ private:
+   // parameters of components.  The values have been truncated to the LEN
+   // type parameter's type, if shorter than 64 bits, then sign-extended.
+ };
++#if UINTPTR_MAX == UINT32_MAX
++#pragma pack(pop)
++#endif
+
+ // A C++ view of a standard descriptor object.
+ class Descriptor {
+--- a/flang-rt/lib/runtime/__fortran_builtins.f90
++++ b/flang-rt/lib/runtime/__fortran_builtins.f90
+@@ -42,13 +42,19 @@ module __fortran_builtins
+
+   intrinsic :: selected_int_kind
+   integer, parameter :: int64 = selected_int_kind(18)
++  ! The integer with the size of an address
++#if defined(__wasm32__)
++  integer, parameter :: address_kind = selected_int_kind(9)
++#else
++  integer, parameter :: address_kind = int64
++#endif
+
+   type, bind(c), public :: __builtin_c_ptr
+-    integer(kind=int64), private :: __address
++    integer(kind=address_kind), private :: __address
+   end type
+
+   type, bind(c), public :: __builtin_c_funptr
+-    integer(kind=int64), private :: __address
++    integer(kind=address_kind), private :: __address
+   end type
+
+   type, public :: __builtin_event_type
+--- a/flang-rt/lib/runtime/__fortran_type_info.f90
++++ b/flang-rt/lib/runtime/__fortran_type_info.f90
+@@ -124,7 +124,9 @@ module __fortran_type_info
+     integer(1) :: isArgDescriptorSet
+     integer(1) :: isTypeBound ! binding index + 1, if any
+     integer(1) :: specialCaseFlag
++#if !defined(__wasm32__)
+     integer(1) :: __padding0(4)
++#endif
+     type(__builtin_c_funptr) :: proc
+   end type
+
+--- a/flang-rt/lib/runtime/iso_c_binding.f90
++++ b/flang-rt/lib/runtime/iso_c_binding.f90
+@@ -45,7 +45,7 @@ module iso_c_binding
+   integer, parameter, public :: &
+     c_int = c_int32_t, &
+     c_short = c_int16_t, &
+-#if defined(_WIN32)
++#if defined(_WIN32) || defined(__wasm32__)
+     c_long = c_int32_t, &
+ #else
+     c_long = c_int64_t, &
+@@ -128,7 +128,7 @@ module iso_c_binding
+     c_unsigned_char = c_uint8_t, &
+     c_unsigned_short = c_uint16_t, &
+     c_unsigned = c_uint32_t, &
+-#if defined(_WIN32)
++#if defined(_WIN32) || defined(__wasm32__)
+     c_unsigned_long = c_uint32_t, &
+ #else
+     c_unsigned_long = c_uint64_t, &
+--- a/flang/include/flang/Evaluate/target.h
++++ b/flang/include/flang/Evaluate/target.h
+@@ -131,9 +131,12 @@ public:
+   IeeeFeatures &ieeeFeatures() { return ieeeFeatures_; }
+   const IeeeFeatures &ieeeFeatures() const { return ieeeFeatures_; }
+
+-  std::size_t integerKindForPointer() { return integerKindForPointer_; }
++  std::size_t integerKindForPointer() const { return integerKindForPointer_; }
+   void set_integerKindForPointer(std::size_t newKind) {
+     integerKindForPointer_ = newKind;
++    procedurePointerByteSize_ = newKind;
++    procedurePointerAlignment_ = newKind;
++    descriptorAlignment_ = newKind;
+   }
+
+ private:
+--- a/flang/include/flang/Optimizer/CodeGen/DescriptorModel.h
++++ b/flang/include/flang/Optimizer/CodeGen/DescriptorModel.h
+@@ -130,7 +130,16 @@ static constexpr TypeBuilderFunc getExtendedDescFieldTypeModel() {
+   if constexpr (Field == 8) {
+     return getModel<void *>();
+   } else if constexpr (Field == 9) {
+-    return getModel<Fortran::runtime::typeInfo::TypeParameterValue>();
++    if constexpr (sizeof(void *) < 8) {
++      // The runtime gives these 64-bit values the alignment of an address,
++      // which not every 32-bit target gives an i64.
++      return [](mlir::MLIRContext *context) -> mlir::Type {
++        return mlir::LLVM::LLVMArrayType::get(
++            mlir::IntegerType::get(context, 32), 2);
++      };
++    } else {
++      return getModel<Fortran::runtime::typeInfo::TypeParameterValue>();
++    }
+   } else {
+     llvm_unreachable("extended ISO descriptor only has 10 fields");
+   }
+--- a/flang/lib/Evaluate/intrinsics.cpp
++++ b/flang/lib/Evaluate/intrinsics.cpp
+@@ -2649,8 +2649,12 @@ std::optional<SpecificCall> IntrinsicInterface::Match(
+     case KindCode::subscript:
+       CHECK(result.categorySet == IntType);
+       CHECK(*category == TypeCategory::Integer);
+-      resultType =
+-          DynamicType{TypeCategory::Integer, defaults.subscriptIntegerKind()};
++      // SIZEOF is also C_SIZEOF, whose result is an INTEGER(C_SIZE_T).
++      resultType = DynamicType{TypeCategory::Integer,
++          name == "sizeof"s
++              ? static_cast<int>(
++                    context.targetCharacteristics().integerKindForPointer())
++              : defaults.subscriptIntegerKind()};
+       break;
+     case KindCode::size:
+       CHECK(result.categorySet == IntType);
+--- a/flang/lib/Optimizer/CodeGen/CodeGen.cpp
++++ b/flang/lib/Optimizer/CodeGen/CodeGen.cpp
+@@ -854,7 +854,7 @@ struct AssumedSizeExtentOpConversion
+   matchAndRewrite(fir::AssumedSizeExtentOp op, OpAdaptor,
+                   mlir::ConversionPatternRewriter &rewriter) const override {
+     mlir::Location loc = op.getLoc();
+-    mlir::Type ity = lowerTy().indexType();
++    mlir::Type ity = convertType(op.getType());
+     auto cst = fir::genConstantIndex(loc, ity, rewriter, -1);
+     rewriter.replaceOp(op, cst.getResult());
+     return mlir::success();
+@@ -1959,10 +1959,12 @@ struct EmboxCommonConversion : public fir::FIROpConversion<OP> {
+       // with uninitialized values in Fortran code trying to compare physical
+       // representation of derived types with pointer/allocatable components.
+       // This has been seen in hashing algorithms using TRANSFER.
+-      mlir::Value zero =
+-          fir::genConstantIndex(loc, rewriter.getI64Type(), rewriter, 0);
+-      descriptor = insertField(rewriter, loc, descriptor,
+-                               {getLenParamFieldId(boxTy), 0}, zero);
++      // It is an i64, or two i32 where addresses have 32 bits.
++      const std::int64_t lenParam[] = {getLenParamFieldId(boxTy), 0};
++      mlir::Value zero = mlir::LLVM::ZeroOp::create(
++          rewriter, loc, this->getBoxEleTy(descriptor.getType(), lenParam));
++      descriptor = insertField(rewriter, loc, descriptor, lenParam, zero,
++                               /*bitCast=*/true);
+     }
+     return descriptor;
+   }
+--- a/flang/lib/Optimizer/CodeGen/FIROpPatterns.cpp
++++ b/flang/lib/Optimizer/CodeGen/FIROpPatterns.cpp
+@@ -108,7 +108,9 @@ mlir::Value ConvertFIRToLLVMPattern::getValueFromBox(
+     attachTBAATag(loadOp, boxTy.fir, nullptr, p);
+     return castOp;
+   }
+-  return mlir::LLVM::ExtractValueOp::create(rewriter, loc, box, boxValue);
++  auto value =
++      mlir::LLVM::ExtractValueOp::create(rewriter, loc, box, boxValue);
++  return integerCast(loc, rewriter, resultTy, value);
+ }
+
+ /// Method to construct code sequence to get the triple for dimension `dim`
+@@ -146,9 +148,11 @@ mlir::Value ConvertFIRToLLVMPattern::loadDimFieldFromBox(
+          "in memory");
+   mlir::LLVM::GEPOp p = genGEP(loc, boxTy.llvm, rewriter, box, 0,
+                                static_cast<int>(kDimsPosInBox), dim, off);
+-  auto loadOp = mlir::LLVM::LoadOp::create(rewriter, loc, ty, p);
++  auto fldTy = getBoxEleTy(boxTy.llvm, {kDimsPosInBox, 0, off});
++  auto loadOp = mlir::LLVM::LoadOp::create(rewriter, loc, fldTy, p);
++  auto castOp = integerCast(loc, rewriter, ty, loadOp);
+   attachTBAATag(loadOp, boxTy.fir, nullptr, p);
+-  return loadOp;
++  return castOp;
+ }
+
+ mlir::Value ConvertFIRToLLVMPattern::getDimFieldFromBox(
+@@ -157,13 +161,16 @@ mlir::Value ConvertFIRToLLVMPattern::getDimFieldFromBox(
+   if (mlir::isa<mlir::LLVM::LLVMPointerType>(box.getType())) {
+     mlir::LLVM::GEPOp p = genGEP(loc, boxTy.llvm, rewriter, box, 0,
+                                  static_cast<int>(kDimsPosInBox), dim, off);
+-    auto loadOp = mlir::LLVM::LoadOp::create(rewriter, loc, ty, p);
++    auto fldTy = getBoxEleTy(boxTy.llvm, {kDimsPosInBox, dim, off});
++    auto loadOp = mlir::LLVM::LoadOp::create(rewriter, loc, fldTy, p);
++    auto castOp = integerCast(loc, rewriter, ty, loadOp);
+     attachTBAATag(loadOp, boxTy.fir, nullptr, p);
+-    return loadOp;
++    return castOp;
+   }
+-  return mlir::LLVM::ExtractValueOp::create(
++  auto value = mlir::LLVM::ExtractValueOp::create(
+       rewriter, loc, box,
+       llvm::ArrayRef<std::int64_t>{kDimsPosInBox, dim, off});
++  return integerCast(loc, rewriter, ty, value);
+ }
+
+ mlir::Value ConvertFIRToLLVMPattern::getStrideFromBox(
+--- a/flang/lib/Semantics/compute-offsets.cpp
++++ b/flang/lib/Semantics/compute-offsets.cpp
+@@ -419,10 +419,16 @@ auto ComputeOffsetsHelper::GetSizeAndAlignment(
+     int lenParams{derived ? CountLenParameters(*derived) : 0};
+     bool needAddendum{derived || (dyType && dyType->IsUnlimitedPolymorphic())};
+
+-    // FIXME: Get descriptor size from targetCharacteristics instead
+-    // overapproximation
++    // The size must be exactly the size that code generation and the runtime
++    // use, since component offsets are computed from it.
++    // MaxDescriptorSizeInBytes() is the size with 64-bit addresses: a header
++    // of two address-sized fields and 8 bytes, three address-sized fields per
++    // dimension, and an addendum of an address and 64-bit LEN parameters.
+     std::size_t size{runtime::MaxDescriptorSizeInBytes(
+         symbol.Rank(), needAddendum, lenParams)};
++    std::size_t addressFields{static_cast<std::size_t>(
++        2 + 3 * symbol.Rank() + (needAddendum || lenParams > 0 ? 1 : 0))};
++    size -= addressFields * (8 - targetCharacteristics.integerKindForPointer());
+
+     return {size, targetCharacteristics.descriptorAlignment()};
+   }
