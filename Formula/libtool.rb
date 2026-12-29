@@ -5,6 +5,7 @@ class Libtool < Formula
   mirror "https://ftp.gnu.org/gnu/libtool/libtool-2.6.2.tar.xz"
   sha256 "2ef1067c16c97db930fd740cc9bc3d3ba9a583804ae5ac42cc3e8719e49e191e"
   license "GPL-2.0-or-later"
+  revision 1
   compatibility_version 1
 
   bottle do
@@ -13,12 +14,13 @@ class Libtool < Formula
     sha256 cellar: :any_skip_relocation, wasm32_kandelo: "11c416feb05060f201e40ecfd410cd67dd3ebc96833f87bd6f5230f10891ebec"
   end
 
+  depends_on "autoconf" => :build
+  depends_on "automake" => :build
   depends_on "m4"
 
-  # Recognise Kandelo in the GNU config files libtool uses and installs;
-  # see the patch.
+  # Describe Kandelo's shared libraries; see the patch.
   patch do
-    file "Patches/libtool/config-kandelo.patch"
+    file "Patches/libtool/kandelo-shared-libraries.patch"
     type :unofficial
   end
 
@@ -33,6 +35,12 @@ class Libtool < Formula
     ]
     args << "--program-prefix=g" if OS.mac?
 
+    # Regenerate configure from the patched libtool.m4. Automake adds its
+    # config.guess and config.sub, which recognise Kandelo. Skip libtoolize,
+    # which would replace libtool.m4 with an installed libtool's.
+    with_env(LIBTOOLIZE: "true") do
+      system "autoreconf", "--force", "--install", "--verbose"
+    end
     system "./configure", *args, *std_configure_args
     system "make", "install"
 
