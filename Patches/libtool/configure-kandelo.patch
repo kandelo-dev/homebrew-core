@@ -1,0 +1,53 @@
+# Purpose: describe Kandelo's shared libraries to a released project's
+# `configure`: versioned file names, sonames, how `cc -shared` builds one,
+# and where Kandelo's libc looks for them. Formulae whose project ships a
+# `configure` written by libtool share this file, as homebrew-core's share
+# libtool/configure-big_sur.diff.
+#
+# Reason: the libtool that wrote the script doesn't know Kandelo, so
+# configure prints "dynamic linker characteristics... no" and "whether to
+# build shared libraries... no", and the project installs static libraries
+# only.
+#
+# Justification: no configure option or cache variable describes a dynamic
+# linker. Rewriting the script with this tap's libtool, which has the same
+# rules (Patches/libtool/kandelo-shared-libraries.patch), would add
+# autoconf, automake, libtool and a run of autoreconf to every such
+# formula. The change belongs in libtool, and that patch is the one to send
+# there.
+#
+# Exit: a formula drops this once its project's release is made with a
+# libtool that supports Kandelo.
+--- a/configure
++++ b/configure
+@@ -1,4 +1,30 @@
+   ;;
+ 
++kandelo*)
++  # As in libtool.m4 of this tap's libtool.
++  version_type=linux # correct to gnu/linux during the next big refactor
++  need_lib_prefix=no
++  need_version=no
++  library_names_spec='$libname$release$shared_ext$versuffix $libname$release$shared_ext$major $libname$shared_ext'
++  soname_spec='$libname$release$shared_ext$major'
++  shlibpath_var=LD_LIBRARY_PATH
++  shlibpath_overrides_runpath=yes
++  hardcode_into_libs=yes
++  sys_lib_dlsearch_path_spec='/lib /usr/local/lib /usr/lib'
++  dynamic_linker='Kandelo libc'
++  deplibs_check_method=pass_all
++  can_build_shared=yes
++  ld_shlibs=yes
++  archive_cmds='$CC -shared $pic_flag $libobjs $deplibs $compiler_flags $wl-soname $wl$soname -o $lib'
++  archive_expsym_cmds=
++  archive_cmds_need_lc=no
++  allow_undefined_flag=
++  no_undefined_flag=
++  export_dynamic_flag_spec='$wl--export-dynamic'
++  whole_archive_flag_spec='$wl--whole-archive$convenience $wl--no-whole-archive'
++  hardcode_libdir_flag_spec='$wl-rpath $wl$libdir'
++  hardcode_direct=no
++  hardcode_shlibpath_var=unsupported
++  ;;
+ *)
+   dynamic_linker=no
