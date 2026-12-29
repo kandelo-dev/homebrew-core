@@ -1,0 +1,613 @@
+# Add a Kandelo target to libffi.
+#
+# Purpose: src/wasm/kandelo.c implements calls and closures for wasm32
+# Kandelo programs, with the C functions kandelo-calls.awk generates at
+# build time. configure.host selects them on Kandelo, and closures.c leaves
+# out its allocator, which writes machine code, on every WebAssembly target.
+#
+# Reason: libffi's WebAssembly code (src/wasm/ffi.c) is written in
+# Emscripten's JavaScript, which a Kandelo program doesn't have; it stops at
+# "'emscripten/emscripten.h' file not found". WebAssembly has no way to
+# build a call or a function while running, so each signature needs code
+# compiled in. Signatures outside the generated set (long mixed ones; the
+# awk file lists what is covered) are refused: ffi_prep_closure_loc returns
+# an error, and ffi_call prints one and aborts.
+#
+# WebAssembly also traps on a call that names another type than the function
+# has. Callers often leave out that a function returns nothing: Python's
+# ctypes takes every function to return int, and z3's Python module dies with
+# "Illegal instruction" in Z3_get_version. So ffi_call checks the function's
+# type first. It calls a function that returns nothing, or whose result the
+# caller ignores, as the type it has. It does the same for a variadic function
+# called with only its fixed arguments, which callers prepare as any other
+# call (Python's test_bytes does so with PyBytes_FromFormat). It reports any
+# other difference.
+#
+# Justification: this is a port to a new platform, which no build option
+# gives. Kandelo's package registry has carried an older form of it. Of
+# libffi 3.8.3's 227 call and closure test programs, 200 passed on Kandelo
+# before ffi_call checked types, and longjmp.c, which calls a void function
+# as one that returns int, passes since. The other 26 use signatures or
+# argument counts outside the set.
+# Python's _ctypes and Ruby's fiddle use libffi.
+#
+# Exit: drop once libffi supports Kandelo.
+#
+# @suggest-upstream
+--- a/configure.host
++++ b/configure.host
+@@ -265,6 +265,12 @@
+ 	SOURCES="ffi.c elfbsd.S"
+ 	;;
+ 
++  wasm32-*-kandelo*)
++	TARGET=wasm32; TARGETDIR=wasm
++	SOURCES="kandelo.c"
++	tmake_file="t-kandelo"
++	;;
++
+   wasm32-*-*)
+ 	TARGET=wasm32; TARGETDIR=wasm
+ 	SOURCES="ffi.c"
+--- a/src/closures.c
++++ b/src/closures.c
+@@ -31,7 +31,8 @@
+ #define _GNU_SOURCE 1
+ #endif
+ 
+-#ifndef __EMSCRIPTEN__
++/* src/wasm has its own closure allocators.  */
++#ifndef __wasm__
+ 
+ #include <fficonfig.h>
+ #include <ffi.h>
+@@ -1461,4 +1462,4 @@
+ #endif /* FFI_CLOSURES */
+ 
+ #endif /* NetBSD with PROT_MPROTECT */
+-#endif /* __EMSCRIPTEN__ */
++#endif /* __wasm__ */
+--- a/src/wasm/kandelo-calls.awk
++++ b/src/wasm/kandelo-calls.awk
+@@ -0,0 +1,86 @@
++# Generate the C calls and closure entry points kandelo.c uses.
++#
++# WebAssembly has no way to build a call whose signature is known only at run
++# time: each call instruction names its signature. So this writes one call for
++# every signature it supports, and a pool of functions that closures hand out.
++# A signature's key has its return class in bits 0-2, its argument count in
++# bits 3-7, and two bits per argument class from bit 8.
++#
++# A call first checks the function's type, because WebAssembly traps on a
++# call that names another.
++#
++# Calls: every signature up to 4 arguments; up to 9 arguments, those with at
++# most two that aren't 32-bit integers; and up to 22, those whose arguments
++# all have the same class.
++# Closures: every signature up to 3 arguments; two that aren't 32-bit
++# integers up to 4, and one up to 6; and one class throughout up to 8.
++function ctype(c) { return c == 0 ? "uint32_t" : c == 1 ? "uint64_t" : c == 2 ? "float" : "double" }
++function field(c) { return c == 0 ? "i32" : c == 1 ? "i64" : c == 2 ? "f32" : "f64" }
++function rtype(rc) { return rc == 0 ? "void" : ctype(rc - 1) }
++function key(rc, n,    k, i) {
++  k = rc + n * 8
++  for (i = 0; i < n; i++) k += cls[i] * (2 ^ (8 + 2 * i))
++  return sprintf("%.0f", k)
++}
++function clear(n, c,    i) { for (i = 0; i < n; i++) cls[i] = c }
++# The N classes numbered V, from 0 to 4^N - 1.
++function number(n, v,    i) { for (i = 0; i < n; i++) { cls[i] = v % 4; v = int(v / 4) } }
++function call(rc, n,    sig, args, i) {
++  if (("call", key(rc, n)) in seen) return
++  seen["call", key(rc, n)] = 1
++  sig = n ? "" : "void"; args = ""
++  for (i = 0; i < n; i++) {
++    sig = sig (i ? ", " : "") ctype(cls[i])
++    args = args (i ? ", " : "") "a[" i "]." field(cls[i])
++  }
++  printf "    case %sULL: { %s (*f)(%s) = (void *) fn; if (!HAS_TYPE (f)) return OTHER_TYPE; %sf(%s); return CALLED; }\n", \
++    key(rc, n), rtype(rc), sig, (rc ? "r->" field(rc - 1) " = " : ""), args
++}
++function closure(rc, n, slots,    id, sig, pack, fwd, i, j) {
++  if (("closure", key(rc, n)) in seen) return
++  seen["closure", key(rc, n)] = 1
++  id = classes++
++  sig = ""; pack = ""; fwd = ""
++  for (i = 0; i < n; i++) {
++    sig = sig (i ? ", " : "") ctype(cls[i]) " a" i
++    pack = pack " argv[" i "]." field(cls[i]) " = a" i ";"
++    fwd = fwd ", a" i
++  }
++  printf "static %s enter_%d(unsigned slot%s) { union word argv[%d], ret;%s closure_invoke(slot, argv, &ret);%s }\n", \
++    rtype(rc), id, (n ? ", " sig : ""), (n ? n : 1), pack, (rc ? " return ret." field(rc - 1) ";" : "")
++  for (j = 0; j < slots; j++)
++    printf "static %s entry_%d_%d(%s) { %senter_%d(%d%s); }\n", \
++      rtype(rc), id, j, (n ? sig : "void"), (rc ? "return " : ""), id, total + j, fwd
++  printf "static void *const entries_%d[] = {", id
++  for (j = 0; j < slots; j++) printf "%s(void *) entry_%d_%d", (j ? ", " : " "), id, j
++  print " };"
++  rows = rows sprintf("  { %sULL, %d, %d, entries_%d },\n", key(rc, n), total, slots, id)
++  total += slots
++}
++BEGIN {
++  print "/* Generated by kandelo-calls.awk. */"
++  for (rc = 0; rc <= 4; rc++)
++    for (n = 0; n <= 22; n++) {
++      # One function per return class and count keeps each switch small.
++      printf "CHECKS_TYPE static int call_%d_%d(uint64_t key, void (*fn)(void), const union word *a, union word *r)\n{\n  switch (key) {\n", rc, n
++      for (c = 0; c <= 3; c++) { clear(n, c); call(rc, n) }
++      if (n <= 4) for (v = 0; v < 4 ^ n; v++) { number(n, v); call(rc, n) }
++      if (n > 4 && n <= 9) {
++        for (p = 0; p < n; p++) for (c = 1; c <= 3; c++) { clear(n, 0); cls[p] = c; call(rc, n) }
++        for (p = 0; p < n; p++) for (q = p + 1; q < n; q++)
++          for (c = 1; c <= 3; c++) for (d = 1; d <= 3; d++) { clear(n, 0); cls[p] = c; cls[q] = d; call(rc, n) }
++      }
++      print "    default: return NO_CALL;\n  }\n}"
++      routes = routes sprintf("  [%d] = call_%d_%d,\n", rc + n * 8, rc, n)
++    }
++  printf "static int (*const calls[256])(uint64_t, void (*)(void), const union word *, union word *) = {\n%s};\n", routes
++  for (rc = 0; rc <= 4; rc++) {
++    for (n = 0; n <= 8; n++) for (c = 0; c <= 3; c++) { clear(n, c); closure(rc, n, c ? 4 : 32) }
++    for (n = 1; n <= 3; n++) for (v = 0; v < 4 ^ n; v++) { number(n, v); closure(rc, n, n == 1 ? 4 : 2) }
++    for (n = 1; n <= 6; n++) for (p = 0; p < n; p++) for (c = 1; c <= 3; c++) { clear(n, 0); cls[p] = c; closure(rc, n, 4) }
++    for (n = 2; n <= 4; n++) for (p = 0; p < n; p++) for (q = p + 1; q < n; q++)
++      for (c = 1; c <= 3; c++) for (d = 1; d <= 3; d++) { clear(n, 0); cls[p] = c; cls[q] = d; closure(rc, n, 2) }
++  }
++  printf "static const struct { uint64_t key; unsigned base, count; void *const *entries; } closure_classes[] = {\n%s};\n", rows
++  printf "#define CLOSURE_CLASSES %d\nstatic ffi_closure *closure_owners[%d];\n", classes, total
++}
+--- a/src/wasm/kandelo.c
++++ b/src/wasm/kandelo.c
+@@ -0,0 +1,446 @@
++/* -----------------------------------------------------------------------
++   kandelo.c - libffi for Kandelo on wasm32.
++
++   ffi.c reaches its caller through Emscripten's JavaScript. A Kandelo
++   program has no JavaScript, so calls and closures here are C functions
++   that kandelo-calls.awk generates, one per signature.
++
++   How clang passes values on wasm32: integers up to 32 bits and pointers
++   as i32; a struct with one scalar member as that member; any other struct
++   by pointer to a copy; long double as two i64; and variadic arguments in
++   a buffer whose address is the last argument. A struct or long double is
++   returned through a pointer passed first.
++   ----------------------------------------------------------------------- */
++
++#include <fficonfig.h>
++#include <ffi.h>
++#include <ffi_common.h>
++#include <pthread.h>
++#include <stdint.h>
++#include <stdlib.h>
++#include <string.h>
++#include <alloca.h>
++
++#define MAX_WORDS 22
++#define VARARGS_FLAG 1
++
++union word { uint32_t i32; uint64_t i64; float f32; double f64; };
++enum { I32, I64, F32, F64 };
++
++static void closure_invoke (unsigned slot, union word *argv, union word *ret);
++
++/* What a generated call did.  */
++enum { NO_CALL, CALLED, OTHER_TYPE };
++
++/* Whether the function pointer F points to a function of its own type.  The
++   test is WebAssembly's ref.test, from its garbage collection feature.  */
++#define CHECKS_TYPE __attribute__ ((target ("gc,reference-types")))
++#define HAS_TYPE(f) __builtin_wasm_test_function_pointer_signature (f)
++
++#include "src/wasm/kandelo-calls.h"
++
++static void
++fail (const char *message)
++{
++  extern long write (int, const void *, size_t);
++  write (2, message, strlen (message));
++  abort ();
++}
++
++/* Call FN as KEY describes, or as if it returned nothing, or, if the caller
++   ignores the result, anything.  */
++static int
++call_returning (uint64_t key, void (*fn) (void), const union word *a,
++		union word *r)
++{
++  unsigned rc, last = key & 7 ? 0 : 4;
++  int did = calls[key & 0xff] (key, fn, a, r);
++
++  if (did == OTHER_TYPE)
++    r->i64 = 0;
++  key &= ~7ULL;
++  for (rc = 0; did == OTHER_TYPE && rc <= last; rc++)
++    did = calls[(key | rc) & 0xff] (key | rc, fn, a, r);
++  return did;
++}
++
++/* Call FN as KEY describes.  Callers often leave out that a function returns
++   nothing (Python's ctypes takes every function to return int), or ignore
++   what it returns.  Or they call a variadic function with only its fixed
++   arguments, as any other: it still has a parameter for the address of the
++   variadic ones.  Other processors don't notice, but WebAssembly traps, so
++   call such a function as the type it has.  A has room for the parameter.  */
++static void
++call (uint64_t key, void (*fn) (void), union word *a, union word *r)
++{
++  static const uint64_t none[2];
++  unsigned words = key >> 3 & 31;
++  int did = call_returning (key, fn, a, r);
++
++  if (did == OTHER_TYPE && words < MAX_WORDS)
++    {
++      a[words].i32 = (uint32_t) none;
++      if (call_returning (key + 8, fn, a, r) == CALLED)
++	return;
++    }
++  if (did == OTHER_TYPE)
++    fail ("libffi: the function takes other arguments, or returns "
++	  "another type, than the call describes\n");
++  if (did == NO_CALL)
++    fail ("libffi: no call for this signature; "
++	  "see src/wasm/kandelo-calls.awk\n");
++}
++
++/* The scalar T is passed as, or T itself if it is passed by pointer.  */
++static ffi_type *
++unwrap (ffi_type *t)
++{
++  while (t->type == FFI_TYPE_STRUCT && t->elements[0] && !t->elements[1]
++	 && t->elements[0]->size == t->size)
++    t = t->elements[0];
++  return t;
++}
++
++static int
++class_of (const ffi_type *t)
++{
++  switch (t->type)
++    {
++    case FFI_TYPE_UINT64:
++    case FFI_TYPE_SINT64:
++      return I64;
++    case FFI_TYPE_FLOAT:
++      return F32;
++    case FFI_TYPE_DOUBLE:
++      return F64;
++    default:
++      return I32;
++    }
++}
++
++static int
++returned_in_memory (const ffi_type *t)
++{
++  return t->type == FFI_TYPE_STRUCT || t->type == FFI_TYPE_LONGDOUBLE;
++}
++
++/* The words CIF passes, their classes in the key, or 0 if there are too
++   many.  */
++static uint64_t
++signature (const ffi_cif *cif, unsigned *words)
++{
++  ffi_type *rtype = unwrap (cif->rtype);
++  unsigned n = 0, fixed = cif->nfixedargs, i;
++  uint64_t classes = 0, rc = 0;
++
++#define PUSH(c) do { if (n >= MAX_WORDS) return 0; \
++		     classes |= (uint64_t) (c) << (8 + 2 * n); n++; } while (0)
++  if (returned_in_memory (rtype))
++    PUSH (I32);
++  else if (rtype->type != FFI_TYPE_VOID)
++    rc = class_of (rtype) + 1;
++  for (i = 0; i < fixed; i++)
++    {
++      ffi_type *t = unwrap (cif->arg_types[i]);
++      if (t->type == FFI_TYPE_LONGDOUBLE)
++	PUSH (I64);
++      PUSH (t->type == FFI_TYPE_LONGDOUBLE ? I64 : class_of (t));
++    }
++  if (cif->flags & VARARGS_FLAG)
++    PUSH (I32);
++#undef PUSH
++  *words = n;
++  /* Bit 63 tells a signature from the "too many" answer.  */
++  return classes | (n << 3) | rc | (1ULL << 63);
++}
++
++static ffi_status
++prep (ffi_cif *cif)
++{
++  unsigned i, words;
++
++  if (cif->abi != FFI_DEFAULT_ABI)
++    return FFI_BAD_ABI;
++  if (cif->rtype->type >= FFI_TYPE_COMPLEX)
++    return FFI_BAD_TYPEDEF;
++  for (i = 0; i < cif->nargs; i++)
++    if (cif->arg_types[i]->type >= FFI_TYPE_COMPLEX)
++      return FFI_BAD_TYPEDEF;
++  return signature (cif, &words) ? FFI_OK : FFI_BAD_TYPEDEF;
++}
++
++ffi_status FFI_HIDDEN
++ffi_prep_cif_machdep (ffi_cif *cif)
++{
++  cif->nfixedargs = cif->nargs;
++  return prep (cif);
++}
++
++ffi_status FFI_HIDDEN
++ffi_prep_cif_machdep_var (ffi_cif *cif, unsigned nfixedargs,
++			  unsigned ntotalargs)
++{
++  (void) ntotalargs;
++  cif->flags |= VARARGS_FLAG;
++  cif->nfixedargs = nfixedargs;
++  return prep (cif);
++}
++
++static void
++load (const ffi_type *t, const void *value, union word *w)
++{
++  switch (t->type)
++    {
++    case FFI_TYPE_SINT8:
++      w->i32 = (uint32_t) *(const int8_t *) value;
++      break;
++    case FFI_TYPE_UINT8:
++      w->i32 = *(const uint8_t *) value;
++      break;
++    case FFI_TYPE_SINT16:
++      w->i32 = (uint32_t) *(const int16_t *) value;
++      break;
++    case FFI_TYPE_UINT16:
++      w->i32 = *(const uint16_t *) value;
++      break;
++    case FFI_TYPE_UINT64:
++    case FFI_TYPE_SINT64:
++      w->i64 = *(const uint64_t *) value;
++      break;
++    case FFI_TYPE_FLOAT:
++      w->f32 = *(const float *) value;
++      break;
++    case FFI_TYPE_DOUBLE:
++      w->f64 = *(const double *) value;
++      break;
++    default:
++      w->i32 = *(const uint32_t *) value;
++      break;
++    }
++}
++
++#define COPY(t, from) \
++  memcpy (__builtin_alloca_with_align (FFI_ALIGN ((t)->size + 1, 16), 128), \
++	  from, (t)->size)
++
++void
++ffi_call (ffi_cif *cif, void (*fn) (void), void *rvalue, void **avalue)
++{
++  ffi_type *rtype = unwrap (cif->rtype);
++  union word a[MAX_WORDS], r;
++  unsigned words, n = 0, i;
++  uint64_t key = signature (cif, &words) & ~(1ULL << 63);
++
++  if (returned_in_memory (rtype))
++    a[n++].i32 = (uint32_t) (rvalue ? rvalue : alloca (rtype->size + 16));
++  for (i = 0; i < cif->nfixedargs; i++)
++    {
++      ffi_type *t = unwrap (cif->arg_types[i]);
++      if (t->type == FFI_TYPE_LONGDOUBLE)
++	{
++	  memcpy (&a[n++].i64, avalue[i], 8);
++	  memcpy (&a[n++].i64, (char *) avalue[i] + 8, 8);
++	}
++      else if (t->type == FFI_TYPE_STRUCT)
++	a[n++].i32 = (uint32_t) COPY (t, avalue[i]);
++      else
++	load (t, avalue[i], &a[n++]);
++    }
++  if (cif->flags & VARARGS_FLAG)
++    {
++      size_t size = 16;
++      char *buffer, *p;
++      for (i = cif->nfixedargs; i < cif->nargs; i++)
++	size += cif->arg_types[i]->size + 16;
++      p = buffer = __builtin_alloca_with_align (size, 128);
++      for (i = cif->nfixedargs; i < cif->nargs; i++)
++	{
++	  ffi_type *t = unwrap (cif->arg_types[i]);
++	  if (t->type == FFI_TYPE_STRUCT)
++	    {
++	      *(void **) p = COPY (t, avalue[i]);
++	      p += 4;
++	      continue;
++	    }
++	  p = (char *) FFI_ALIGN (p, t->alignment < 4 ? 4 : t->alignment);
++	  if (t->size < 4)
++	    load (t, avalue[i], (union word *) p);
++	  else
++	    memcpy (p, avalue[i], t->size);
++	  p += FFI_ALIGN (t->size, 4);
++	}
++      a[n++].i32 = (uint32_t) buffer;
++    }
++
++  FFI_ASSERT (n == words);
++  call (key, fn, a, &r);
++
++  if (!rvalue || rtype->type == FFI_TYPE_VOID || returned_in_memory (rtype))
++    return;
++  if (cif->rtype->type == FFI_TYPE_STRUCT)
++    {
++      memcpy (rvalue, &r, cif->rtype->size);
++      return;
++    }
++  switch (rtype->type)
++    {
++    /* Integers narrower than ffi_arg are widened to it.  */
++    case FFI_TYPE_SINT8:
++      *(ffi_sarg *) rvalue = (int8_t) r.i32;
++      break;
++    case FFI_TYPE_UINT8:
++      *(ffi_arg *) rvalue = (uint8_t) r.i32;
++      break;
++    case FFI_TYPE_SINT16:
++      *(ffi_sarg *) rvalue = (int16_t) r.i32;
++      break;
++    case FFI_TYPE_UINT16:
++      *(ffi_arg *) rvalue = (uint16_t) r.i32;
++      break;
++    default:
++      memcpy (rvalue, &r, rtype->size);
++      break;
++    }
++}
++
++/* Closures.  The entry point depends on the signature, which
++   ffi_closure_alloc doesn't know yet, so ffi_prep_closure_loc stores it
++   through the CODE pointer given to ffi_closure_alloc.  Callers read their
++   code pointer after preparing the closure, as the documentation shows.  */
++
++struct allocation
++{
++  void **code;
++  int slot;
++  _Alignas (16) char closure[];
++};
++#define ALLOCATION(p) \
++  ((struct allocation *) ((char *) (p) - offsetof (struct allocation, closure)))
++
++static pthread_mutex_t closure_lock = PTHREAD_MUTEX_INITIALIZER;
++
++void *
++ffi_closure_alloc (size_t size, void **code)
++{
++  struct allocation *m = calloc (1, sizeof *m + size);
++  if (!m || !code)
++    {
++      free (m);
++      return NULL;
++    }
++  m->code = code;
++  m->slot = -1;
++  *code = m->closure;
++  return m->closure;
++}
++
++void
++ffi_closure_free (void *p)
++{
++  if (!p)
++    return;
++  if (ALLOCATION (p)->slot >= 0)
++    {
++      pthread_mutex_lock (&closure_lock);
++      closure_owners[ALLOCATION (p)->slot] = NULL;
++      pthread_mutex_unlock (&closure_lock);
++    }
++  free (ALLOCATION (p));
++}
++
++ffi_status
++ffi_prep_closure_loc (ffi_closure *closure, ffi_cif *cif,
++		      void (*fun) (ffi_cif *, void *, void **, void *),
++		      void *user_data, void *codeloc)
++{
++  struct allocation *m = ALLOCATION (closure);
++  unsigned words, i, j;
++  uint64_t key = signature (cif, &words) & ~(1ULL << 63);
++
++  (void) codeloc;
++  if (cif->abi != FFI_DEFAULT_ABI)
++    return FFI_BAD_ABI;
++  closure->cif = cif;
++  closure->fun = fun;
++  closure->user_data = user_data;
++
++  for (i = 0; i < CLOSURE_CLASSES; i++)
++    if (closure_classes[i].key == key)
++      break;
++  if (i == CLOSURE_CLASSES)
++    return FFI_BAD_TYPEDEF;
++
++  pthread_mutex_lock (&closure_lock);
++  if (m->slot >= 0)
++    closure_owners[m->slot] = NULL;
++  m->slot = -1;
++  for (j = 0; j < closure_classes[i].count; j++)
++    if (!closure_owners[closure_classes[i].base + j])
++      {
++	m->slot = closure_classes[i].base + j;
++	closure_owners[m->slot] = closure;
++	*m->code = closure_classes[i].entries[j];
++	break;
++      }
++  pthread_mutex_unlock (&closure_lock);
++  return m->slot < 0 ? FFI_BAD_ABI : FFI_OK;
++}
++
++static void
++closure_invoke (unsigned slot, union word *argv, union word *ret)
++{
++  ffi_closure *closure = closure_owners[slot];
++  ffi_cif *cif = closure->cif;
++  ffi_type *rtype = unwrap (cif->rtype);
++  void **avalue = alloca ((cif->nargs + 1) * sizeof *avalue);
++  union { union word word; ffi_arg arg; char bytes[16]; } value;
++  void *rvalue = &value;
++  unsigned n = 0, i;
++
++  if (returned_in_memory (rtype))
++    rvalue = (void *) argv[n++].i32;
++  for (i = 0; i < cif->nfixedargs; i++)
++    {
++      ffi_type *t = unwrap (cif->arg_types[i]);
++      if (t->type == FFI_TYPE_LONGDOUBLE)
++	{
++	  uint64_t *copy = __builtin_alloca_with_align (16, 128);
++	  copy[0] = argv[n++].i64;
++	  copy[1] = argv[n++].i64;
++	  avalue[i] = copy;
++	}
++      else if (t->type == FFI_TYPE_STRUCT)
++	avalue[i] = (void *) argv[n++].i32;
++      else
++	avalue[i] = &argv[n++];
++    }
++  if (cif->flags & VARARGS_FLAG)
++    {
++      char *p = (char *) argv[n].i32;
++      for (; i < cif->nargs; i++)
++	{
++	  ffi_type *t = unwrap (cif->arg_types[i]);
++	  if (t->type == FFI_TYPE_STRUCT)
++	    {
++	      avalue[i] = *(void **) p;
++	      p += 4;
++	      continue;
++	    }
++	  p = (char *) FFI_ALIGN (p, t->alignment < 4 ? 4 : t->alignment);
++	  avalue[i] = p;
++	  p += FFI_ALIGN (t->size, 4);
++	}
++    }
++
++  closure->fun (cif, rvalue, avalue, closure->user_data);
++
++  if (rtype->type == FFI_TYPE_VOID || returned_in_memory (rtype))
++    return;
++  if (cif->rtype->type == FFI_TYPE_STRUCT)
++    load (rtype, &value, ret);
++  else if (class_of (rtype) == I32)
++    /* Narrower integers arrive as a whole ffi_arg.  */
++    load (rtype, &value.arg, ret);
++  else
++    *ret = value.word;
++}
+--- a/src/wasm/t-kandelo
++++ b/src/wasm/t-kandelo
+@@ -0,0 +1,3 @@
++src/wasm/kandelo.lo: src/wasm/kandelo-calls.h
++src/wasm/kandelo-calls.h: $(srcdir)/src/wasm/kandelo-calls.awk
++	$(AWK) -f $(srcdir)/src/wasm/kandelo-calls.awk > $@

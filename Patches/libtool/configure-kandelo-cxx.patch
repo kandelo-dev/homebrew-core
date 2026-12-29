@@ -1,0 +1,46 @@
+# Purpose: describe Kandelo's shared C++ libraries to a released project's
+# `configure`. A script that supports C++ checks the system a second time
+# for its C++ compiler; this patches that check, after
+# configure-kandelo.patch has patched the first.
+#
+# Reason: the libtool that wrote the script doesn't know Kandelo. Without
+# this the second check answers "no" and erases the library names the first
+# one set, even for a C library, and the link fails with an empty -soname.
+#
+# Justification: as in configure-kandelo.patch.
+#
+# Exit: a formula drops this once its project's release is made with a
+# libtool that supports Kandelo.
+--- a/configure
++++ b/configure
+@@ -1,4 +1,30 @@
+   ;;
+ 
++kandelo*)
++  # As in libtool.m4 of this tap's libtool.
++  version_type=linux # correct to gnu/linux during the next big refactor
++  need_lib_prefix=no
++  need_version=no
++  library_names_spec='$libname$release$shared_ext$versuffix $libname$release$shared_ext$major $libname$shared_ext'
++  soname_spec='$libname$release$shared_ext$major'
++  shlibpath_var=LD_LIBRARY_PATH
++  shlibpath_overrides_runpath=yes
++  hardcode_into_libs=yes
++  sys_lib_dlsearch_path_spec='/lib /usr/local/lib /usr/lib'
++  dynamic_linker='Kandelo libc'
++  deplibs_check_method=pass_all
++  can_build_shared=yes
++  ld_shlibs_CXX=yes
++  archive_cmds_CXX='$CC -shared $pic_flag $libobjs $deplibs $compiler_flags $wl-soname $wl$soname -o $lib'
++  archive_expsym_cmds_CXX=
++  archive_cmds_need_lc_CXX=no
++  allow_undefined_flag_CXX=
++  no_undefined_flag_CXX=
++  export_dynamic_flag_spec_CXX='$wl--export-dynamic'
++  whole_archive_flag_spec_CXX='$wl--whole-archive$convenience $wl--no-whole-archive'
++  hardcode_libdir_flag_spec_CXX='$wl-rpath $wl$libdir'
++  hardcode_direct_CXX=no
++  hardcode_shlibpath_var_CXX=unsupported
++  ;;
+ *)
+   dynamic_linker=no
