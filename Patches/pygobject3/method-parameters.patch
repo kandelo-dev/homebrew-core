@@ -1,0 +1,39 @@
+# Purpose: give two methods of gi._gi the parameters Python calls them with.
+# - gi/gimodule.c: pyg_channel_read and pyg_main_context_query lose their
+#   unused `kwargs` parameter.
+#
+# Reason: both are listed as METH_VARARGS, so Python calls them with two
+# arguments, but they take three. Most systems pass an undefined third
+# argument, which these functions never read. WebAssembly checks the type
+# of a function at such a call and stops the program:
+#   null function or function signature mismatch
+# IOChannel.read() and MainContext.query() of gi.repository.GLib call them.
+#
+# Justification: the mistake is pygobject's. The python@3.15 formula makes
+# Python's calls work when a method takes fewer arguments than Python passes;
+# a call with too few arguments has no right answer. The formula's test
+# imports GLib from the module this file builds.
+#
+# @suggest-upstream
+#
+# Exit: drop it once pygobject releases the fix.
+--- a/gi/gimodule.c
++++ b/gi/gimodule.c
+@@ -610,7 +610,7 @@
+ #define CHUNK_SIZE 8192
+ 
+ static PyObject *
+-pyg_channel_read (PyObject *self, PyObject *args, PyObject *kwargs)
++pyg_channel_read (PyObject *self, PyObject *args)
+ {
+     int max_count = -1;
+     PyObject *py_iochannel, *ret_obj = NULL;
+@@ -679,7 +679,7 @@
+ }
+ 
+ static PyObject *
+-pyg_main_context_query (PyObject *self, PyObject *args, PyObject *kwargs)
++pyg_main_context_query (PyObject *self, PyObject *args)
+ {
+     PyObject *py_main_context;
+     int max_priority = -1, n_fds;
