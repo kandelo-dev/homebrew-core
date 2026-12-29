@@ -1,0 +1,232 @@
+# Add Kandelo to the compiler's targets.
+#
+# Purpose:
+#   compiler/rustc_target adds the built-in target wasm32-unknown-kandelo
+#   and the operating system name "kandelo", and lets this WebAssembly
+#   target link with a C compiler, as Emscripten's may.
+#   compiler/rustc_interface allows proc macros for the target.
+#   compiler/rustc_llvm/build.rs links LLVM's C++ code with libc++.
+#   src/bootstrap and src/shim_utils treat the target as a Unix one: its
+#   programs have no ".wasm" suffix, and its linker is the C compiler.
+#   src/librustdoc names the system in documentation, in a list that must
+#   have every operating system the compiler knows.
+#   The lockfiles of cargo, bootstrap and rust-analyzer take
+#   libc 0.2.189, which the compiler already uses.
+#
+# Reason:
+#   Rust has no target for Kandelo: "error: could not find specification
+#   for target "wasm32-unknown-kandelo"". Its other WebAssembly targets
+#   have no processes and no shared libraries, so rustc refuses to build
+#   proc macros for them and links them with wasm-ld directly, without
+#   Kandelo's startup code and C library.
+#   Without the libc++ change rustc_llvm links libstdc++, which Kandelo
+#   does not have. Without the lockfile changes, these tools would
+#   need libc.patch for another version of the libc crate.
+#
+# Justification:
+#   A target can come from a JSON file, but only nightly compilers accept
+#   one, and rustc's own operating system list decides which names cfg
+#   checks accept. No build option changes the rest, except llvm.use-libcxx,
+#   which applies to every target of the build.
+#   Rust takes new targets upstream; Kandelo's would start in tier 3.
+#   Covered by the bootstrap build of Rust 1.99.0 with the same change,
+#   whose rustc compiles and runs programs, proc macros and build scripts on
+#   Kandelo.
+#
+# Exit:
+#   Drop when Rust has this target.
+#
+# @suggest-upstream
+--- a/compiler/rustc_interface/src/passes.rs
++++ b/compiler/rustc_interface/src/passes.rs
+@@ -278,7 +278,11 @@ fn configure_and_expand(
+         }
+     }
+ 
+-    if is_proc_macro_crate && sess.target.is_like_wasm && !sess.opts.unstable_opts.wasm_proc_macros
++    // Kandelo is a host for rustc, which loads proc macros there as elsewhere.
++    if is_proc_macro_crate
++        && sess.target.is_like_wasm
++        && sess.target.os != rustc_target::spec::Os::Kandelo
++        && !sess.opts.unstable_opts.wasm_proc_macros
+     {
+         sess.dcx().emit_err(diagnostics::UnstableWasmProcMacro);
+     }
+--- a/compiler/rustc_llvm/build.rs
++++ b/compiler/rustc_llvm/build.rs
+@@ -490,6 +490,7 @@ fn main() {
+         || target.contains("windows-gnullvm")
+         || target.contains("aix")
+         || target.contains("ohos")
++        || target.contains("kandelo")
+     {
+         "c++"
+     } else if target.contains("netbsd") && llvm_static_stdcpp.is_some() {
+--- a/compiler/rustc_target/src/spec/consistency.rs
++++ b/compiler/rustc_target/src/spec/consistency.rs
+@@ -85,9 +85,9 @@ impl Target {
+             "`linker_flavor` must be `msvc` if and only if `is_like_msvc` is set"
+         );
+         check_eq!(
+-            self.is_like_wasm && self.os != Os::Emscripten,
++            self.is_like_wasm && !matches!(self.os, Os::Emscripten | Os::Kandelo),
+             matches!(self.linker_flavor, LinkerFlavor::WasmLld(..)),
+-            "`linker_flavor` must be `wasm-lld` if and only if `is_like_wasm` is set and the `os` is not `emscripten`",
++            "`linker_flavor` must be `wasm-lld` if and only if `is_like_wasm` is set and the `os` is not `emscripten` or `kandelo`",
+         );
+         check_eq!(
+             self.os == Os::Emscripten,
+--- a/compiler/rustc_target/src/spec/mod.rs
++++ b/compiler/rustc_target/src/spec/mod.rs
+@@ -1519,6 +1519,7 @@ supported_targets! {
+     ("wasm32-wasip3", wasm32_wasip3),
+     ("wasm32-wasip1-threads", wasm32_wasip1_threads),
+     ("wasm32-wali-linux-musl", wasm32_wali_linux_musl),
++    ("wasm32-unknown-kandelo", wasm32_unknown_kandelo),
+     ("wasm64-unknown-unknown", wasm64_unknown_unknown),
+ 
+     ("thumbv6m-none-eabi", thumbv6m_none_eabi),
+@@ -1859,6 +1860,7 @@ crate::target_spec_enum! {
+         Hurd = "hurd",
+         Illumos = "illumos",
+         IOs = "ios",
++        Kandelo = "kandelo",
+         L4Re = "l4re",
+         Linux = "linux",
+         LynxOs178 = "lynxos178",
+new file mode 100644
+--- /dev/null
++++ b/compiler/rustc_target/src/spec/targets/wasm32_unknown_kandelo.rs
+@@ -0,0 +1,58 @@
++//! WebAssembly on [Kandelo](https://github.com/Automattic/kandelo), a POSIX
++//! system that runs Wasm programs. It has processes, threads and shared
++//! libraries, and its C library is musl.
++//!
++//! Its `cc` links, as on other Unix systems: it adds Kandelo's startup code and
++//! C library, which `wasm-ld` alone would not.
++
++use crate::spec::{
++    Arch, Cc, Env, LinkerFlavor, Lld, Os, StackProbeType, Target, TargetMetadata, TargetOptions,
++    TlsModel, cvs,
++};
++
++pub(crate) fn target() -> Target {
++    Target {
++        llvm_target: "wasm32-unknown-unknown".into(),
++        metadata: TargetMetadata {
++            description: Some("WebAssembly Kandelo with musl".into()),
++            tier: Some(3),
++            host_tools: Some(true),
++            std: Some(true),
++        },
++        pointer_width: 32,
++        data_layout: "e-m:e-p:32:32-p10:8:8-p20:8:8-i64:64-i128:128-n32:64-S128-ni:1:10:20".into(),
++        arch: Arch::Wasm32,
++        options: TargetOptions {
++            is_like_wasm: true,
++            families: cvs!["unix", "wasm"],
++            os: Os::Kandelo,
++            env: Env::Musl,
++            linker_flavor: LinkerFlavor::Gnu(Cc::Yes, Lld::No),
++            dynamic_linking: true,
++            position_independent_executables: true,
++            has_rpath: true,
++            // Rust's shared libraries are large, and every thread of a program
++            // makes an instance of each. This leaves out a Wasm export for every
++            // symbol the library's symbol index already lists. It does nothing
++            // when linking a program.
++            pre_link_args: TargetOptions::link_args(
++                LinkerFlavor::Gnu(Cc::Yes, Lld::No),
++                &["-fkandelo-shared-libraries"],
++            ),
++            features: "+atomics,+bulk-memory,+mutable-globals".into(),
++            max_atomic_width: Some(64),
++            has_thread_local: true,
++            tls_model: TlsModel::GeneralDynamic,
++            // Kandelo engines implement the standard exception instructions,
++            // which LLVM does not emit by default.
++            llvm_args: cvs!["-wasm-use-legacy-eh=false"],
++            stack_probes: StackProbeType::None,
++            // Clang and rustc give `main` with arguments this name on Wasm.
++            entry_name: "__main_argc_argv".into(),
++            eh_frame_header: false,
++            emit_debug_gdb_scripts: false,
++            generate_arange_section: false,
++            ..Default::default()
++        },
++    }
++}
+--- a/src/bootstrap/Cargo.lock
++++ b/src/bootstrap/Cargo.lock
+@@ -381,9 +381,9 @@ checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
+ 
+ [[package]]
+ name = "libc"
+-version = "0.2.186"
++version = "0.2.189"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66"
++checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
+ 
+ [[package]]
+ name = "libredox"
+--- a/src/bootstrap/src/utils/helpers.rs
++++ b/src/bootstrap/src/utils/helpers.rs
+@@ -232,7 +232,7 @@ pub fn use_host_linker(target: TargetSelection) -> bool {
+     // FIXME: this information should be gotten by checking the linker flavor
+     // of the rustc target
+     !(target.contains("emscripten")
+-        || target.contains("wasm32")
++        || (target.contains("wasm32") && !target.contains("kandelo"))
+         || target.contains("nvptx")
+         || target.contains("fortanix")
+         || target.contains("fuchsia")
+--- a/src/librustdoc/clean/cfg.rs
++++ b/src/librustdoc/clean/cfg.rs
+@@ -674,6 +674,7 @@ fn human_readable_target_os(os: Symbol) -> Option<&'static str> {
+         Hurd => "GNU/Hurd",
+         IOs => "iOS",
+         Illumos => "illumos",
++        Kandelo => "Kandelo",
+         L4Re => "L4Re",
+         Linux => "Linux",
+         LynxOs178 => "LynxOS-178",
+--- a/src/shim_utils/src/shared_helpers.rs
++++ b/src/shim_utils/src/shared_helpers.rs
+@@ -48,7 +48,7 @@ pub fn exe(name: &str, target: &str) -> String {
+         format!("{name}.exe")
+     } else if target.contains("uefi") {
+         format!("{name}.efi")
+-    } else if target.contains("wasm") {
++    } else if target.contains("wasm") && !target.contains("kandelo") {
+         format!("{name}.wasm")
+     } else {
+         name.to_string()
+--- a/src/tools/cargo/Cargo.lock
++++ b/src/tools/cargo/Cargo.lock
+@@ -2867,9 +2867,9 @@ checksum = "c83bff1d572d6b9aeef67ddfc8448e4a3737909cb28e81f97c791b9018703e52"
+ 
+ [[package]]
+ name = "libc"
+-version = "0.2.186"
++version = "0.2.189"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66"
++checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
+ 
+ [[package]]
+ name = "libgit2-sys"
+--- a/src/tools/rust-analyzer/Cargo.lock
++++ b/src/tools/rust-analyzer/Cargo.lock
+@@ -1348,9 +1348,9 @@ checksum = "09edd9e8b54e49e587e4f6295a7d29c3ea94d469cb40ab8ca70b288248a81db2"
+ 
+ [[package]]
+ name = "libc"
+-version = "0.2.186"
++version = "0.2.189"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66"
++checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
+ 
+ [[package]]
+ name = "libmimalloc-sys"
