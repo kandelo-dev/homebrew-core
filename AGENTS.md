@@ -189,6 +189,16 @@ patch commits, so `brew update` works as it does upstream.
   one declares a type Homebrew defines: `:unofficial` for a patch
   upstream didn't write, `:cherry_pick` or `:backport` for the project's
   own. Our own patches are still a last resort (see below).
+- Run Kandelo's own clang when a formula depends on llvm. superenv puts
+  dependencies first in `PATH`, and its compiler wrapper runs the first
+  clang there, but only Kandelo's clang links programs for Kandelo. macOS
+  runs Apple's clang through `xcrun` in the same place.
+- Give this repository's `tests.yml` homebrew-core's label
+  `CI-skip-new-formulae` (`brew test-bot --skip-new`), which `brew
+  tap-new`'s workflow lacks. It is for a pull request whose only failure is
+  the audit of new formulae, which asks for things that homebrew-core's
+  long-standing formulae no longer meet either, such as enough stars on
+  GitHub or a homepage that answers.
 - Accept versioned shared library names (`libz.so.1`) in a keg's `lib` on
   Kandelo. `brew audit --new` rejects files there that aren't libraries,
   and Homebrew knows `.so.1` as a library name only in its Linux
