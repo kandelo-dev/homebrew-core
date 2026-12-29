@@ -1,0 +1,85 @@
+# Purpose: describe Kandelo's shared libraries in m4/libtool.m4: versioned
+# file names, sonames, how `cc -shared` builds one, and where Kandelo's
+# libc looks for them (LD_LIBRARY_PATH, the run paths, then the system
+# directories).
+#
+# Reason: libtool doesn't know Kandelo. Unpatched, configure reports
+# "checking dynamic linker characteristics... no" and "checking whether to
+# build shared libraries... no", so every project whose build files this
+# libtool generates builds static libraries only.
+#
+# Justification: libtool learns a platform only from libtool.m4; no option
+# or cache variable describes a dynamic linker. Kandelo's own Libtool
+# package carries the same change. A project built with it installs
+# versioned shared libraries, and a program linked against them runs.
+# This belongs in libtool, next to its other platforms.
+#
+# @suggest-upstream
+#
+# Exit: drop it once a libtool release supports Kandelo.
+--- a/m4/libtool.m4
++++ b/m4/libtool.m4
+@@ -3340,6 +3340,28 @@
+ 
+ *)
+   dynamic_linker=no
++  ;;
++esac
++case $host_cpu-$host_os in
++wasm32-kandelo* | wasm64-kandelo* | wasm32-linux-musl* | wasm64-linux-musl*)
++  # Kandelo's libc loads WebAssembly shared libraries, for programs linked
++  # against them and for dlopen(3).  It searches LD_LIBRARY_PATH, then the
++  # run paths of the library that needs the other and of the program, then
++  # the system directories.  Libc is part of each program, never a shared
++  # library's dependency.
++  version_type=linux # correct to gnu/linux during the next big refactor
++  need_lib_prefix=no
++  need_version=no
++  library_names_spec='$libname$release$shared_ext$versuffix $libname$release$shared_ext$major $libname$shared_ext'
++  soname_spec='$libname$release$shared_ext$major'
++  finish_cmds=
++  shlibpath_var=LD_LIBRARY_PATH
++  shlibpath_overrides_runpath=yes
++  hardcode_into_libs=yes
++  sys_lib_dlsearch_path_spec='/lib /usr/local/lib /usr/lib'
++  # C++'s linker check has no case for Kandelo and turned this off.
++  can_build_shared=yes
++  dynamic_linker='Kandelo libc'
+   ;;
+ esac
+ AC_MSG_RESULT([$dynamic_linker])
+@@ -3806,6 +3828,10 @@
+   lt_cv_deplibs_check_method=pass_all
+   ;;
+ 
++kandelo*)
++  lt_cv_deplibs_check_method=pass_all
++  ;;
++
+ netbsd* | netbsdelf*-gnu)
+   if echo __ELF__ | $CC -E - | $GREP __ELF__ > /dev/null; then
+     lt_cv_deplibs_check_method='match_pattern /lib[[^/]]+(\.so\.[[0-9]]+\.[[0-9]]+|_pic\.a)$'
+@@ -6359,6 +6385,23 @@
+     fi
+   fi
+ ])
++case $host_cpu-$host_os in
++wasm32-kandelo* | wasm64-kandelo* | wasm32-linux-musl* | wasm64-linux-musl*)
++  # Every language builds shared libraries the same way.
++  _LT_TAGVAR(ld_shlibs, $1)=yes
++  _LT_TAGVAR(archive_cmds, $1)='$CC -shared $pic_flag $libobjs $deplibs $compiler_flags $wl-soname $wl$soname -o $lib'
++  _LT_TAGVAR(archive_expsym_cmds, $1)=
++  _LT_TAGVAR(archive_cmds_need_lc, $1)=no
++  _LT_TAGVAR(allow_undefined_flag, $1)=
++  _LT_TAGVAR(no_undefined_flag, $1)=
++  _LT_TAGVAR(export_dynamic_flag_spec, $1)='$wl--export-dynamic'
++  _LT_TAGVAR(whole_archive_flag_spec, $1)='$wl--whole-archive$convenience $wl--no-whole-archive'
++  _LT_TAGVAR(hardcode_libdir_flag_spec, $1)='$wl-rpath $wl$libdir'
++  _LT_TAGVAR(hardcode_direct, $1)=no
++  _LT_TAGVAR(hardcode_shlibpath_var, $1)=unsupported
++  _LT_TAGVAR(runpath_var, $1)=
++  ;;
++esac
+ AC_MSG_RESULT([$_LT_TAGVAR(ld_shlibs, $1)])
+ test no = "$_LT_TAGVAR(ld_shlibs, $1)" && can_build_shared=no
+ 
