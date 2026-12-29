@@ -1,4 +1,5 @@
 [
   "icu4c@79",
-  "openssl@4"
+  "openssl@4",
+  "python@3.15"
 ]
