@@ -1,0 +1,31 @@
+# Purpose: copy the settings of the old SDL client before reading the command
+# line, not after.
+#
+# Reason: the first start of the SDL2 client replaces what the command line
+# asked for with an old default. Kandelo's launcher passes --fullscreen where no
+# window system runs, and the option was lost.
+#
+# Justification: The SDL2 client is Freeciv's only one that needs neither GTK
+# nor Qt, so it is the one Kandelo's desktop offers. The bug isn't Kandelo's;
+# Freeciv could take the fix.
+#
+# Exit: drop once a Freeciv release has this fix.
+#
+# @suggest-upstream
+--- a/client/gui-sdl2/gui_main.c
++++ b/client/gui-sdl2/gui_main.c
+@@ -1041,10 +1041,11 @@ int ui_main(int argc, char *argv[])
+ {
+   Uint32 flags = 0;
+ 
++  if (!gui_options.gui_sdl2_migrated_from_sdl) {
++    migrate_options_from_sdl();
++  }
++
+   if (parse_options(argc, argv)) {
+-    if (!gui_options.gui_sdl2_migrated_from_sdl) {
+-      migrate_options_from_sdl();
+-    }
+     if (!GUI_SDL_OPTION(default_screen_size_set)) {
+       if (font_size_parameter > 10) {
+         GUI_SDL_OPTION(screen) = VIDEO_MODE(640 * font_size_parameter / 10,
