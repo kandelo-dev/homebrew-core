@@ -1,0 +1,85 @@
+# Teach CMake the Kandelo platform.
+#
+# Purpose:
+#   Modules/CMakeDetermineSystem.cmake takes the processor from
+#   `uname -m` (wasm32) on Kandelo, as it does on Linux and Cygwin,
+#   rather than `uname -p`.
+#   Modules/Platform/Kandelo.cmake describes the platform: a Unix with
+#   shared libraries, sonames and run paths, whose C library has
+#   dlopen(3).
+#   Utilities/cmcurl/CMakeLists.txt asks Kandelo's C library for its
+#   BSD and GNU interfaces (_DEFAULT_SOURCE, _BSD_SOURCE), as it does
+#   Linux's.
+#
+# Reason:
+#   Kandelo's uname(2) reports the sysname "Kandelo", which CMake takes
+#   as CMAKE_SYSTEM_NAME. CMake has no platform module for it, so it
+#   says "System is unknown to cmake" and uses its generic defaults,
+#   which give shared libraries no soname and programs no run path.
+#   The bundled curl defines only _XOPEN_SOURCE=600 on a system it
+#   doesn't name, so Kandelo's musl-based headers hide the interfaces
+#   POSIX lacks, and cf-socket.c fails: "use of undeclared identifier
+#   'IFF_UP'" and 'IFF_LOOPBACK'.
+#
+# Justification:
+#   CMake supports an operating system through a platform module, and
+#   no option replaces one. The changes affect no other system.
+#   Kandelo's own CMake package carries the same ones; it links the
+#   system curl, so it needs no cmcurl change. The formula's `brew
+#   test` configures a project with the result.
+#   This belongs in CMake, next to its other platforms.
+#
+# Exit:
+#   Drop when a CMake release recognises Kandelo.
+#
+# @suggest-upstream
+#
+--- a/Modules/CMakeDetermineSystem.cmake
++++ b/Modules/CMakeDetermineSystem.cmake
+@@ -57,7 +57,7 @@
+         ERROR_QUIET
+         RESULT_VARIABLE _uname_result)
+     endif()
+-    if(CMAKE_HOST_SYSTEM_NAME MATCHES "Linux|CYGWIN.*|MSYS.*|^GNU$|Android")
++    if(CMAKE_HOST_SYSTEM_NAME MATCHES "Linux|CYGWIN.*|MSYS.*|^GNU$|Android|^Kandelo$")
+       execute_process(COMMAND ${CMAKE_UNAME} -m
+         OUTPUT_VARIABLE CMAKE_HOST_SYSTEM_PROCESSOR
+         RESULT_VARIABLE val
+--- a/Utilities/cmcurl/CMakeLists.txt
++++ b/Utilities/cmcurl/CMakeLists.txt
+@@ -146,7 +146,7 @@
+ if(CMAKE_SYSTEM_NAME MATCHES "^(AIX|OS400)$")
+   add_definitions(-D_ALL_SOURCE)
+ endif()
+-if(CMAKE_SYSTEM_NAME MATCHES "^(Linux)$")
++if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Kandelo)$")
+   add_definitions(-D_DEFAULT_SOURCE -D_BSD_SOURCE)
+ endif()
+ if(CMAKE_SYSTEM_NAME MATCHES "^(SunOS)$")
+--- /dev/null
++++ b/Modules/Platform/Kandelo.cmake
+@@ -0,0 +1,24 @@
++# Distributed under the OSI-approved BSD 3-Clause License.  See accompanying
++# file LICENSE.rst or https://cmake.org/licensing for details.
++
++# Kandelo, a POSIX-compatible operating system for WebAssembly whose libc
++# is musl.  Its uname(2) reports the sysname "Kandelo", which CMake
++# takes as the system name; cross builds for it name the same system in
++# their toolchain file.
++
++# dlopen(3) needs no library: the compiler links the loader into a program
++# that calls it.
++set(CMAKE_DL_LIBS "")
++
++# Shared libraries have sonames and run paths, given to the compiler as on
++# other systems whose compiler is Clang.
++foreach(_lang C CXX)
++  set(CMAKE_SHARED_LIBRARY_SONAME_${_lang}_FLAG "-Wl,-soname,")
++  set(CMAKE_SHARED_LIBRARY_RUNTIME_${_lang}_FLAG "-Wl,-rpath,")
++  set(CMAKE_SHARED_LIBRARY_RUNTIME_${_lang}_FLAG_SEP ":")
++  # ENABLE_EXPORTS: a program exports its symbols, and the libc functions it
++  # links, to the modules it loads.
++  set(CMAKE_EXE_EXPORTS_${_lang}_FLAG "-Wl,--export-dynamic")
++endforeach()
++
++include(Platform/UnixPaths)
