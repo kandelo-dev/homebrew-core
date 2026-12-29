@@ -1,0 +1,172 @@
+# Purpose: let clang, clang++ and flang build programs for Kandelo.
+# - clang/lib/Basic/Targets/WebAssembly.cpp: define __unix__ and __unix.
+# - clang/lib/Driver/ToolChains/WebAssembly.cpp: link for the target
+#   wasm32-unknown-kandelo by running the system's cc or c++, passing on the
+#   link options. Add Flang's and OpenMP's runtime libraries as the drivers
+#   for other systems do. Compile C++ exceptions and setjmp() as Kandelo's
+#   libraries need them.
+# - clang/lib/Driver/ToolChains/CommonArgs.cpp: compile for a shared memory.
+# - clang/lib/Driver/ToolChains/Clang.cpp: leave symbols visible by default.
+#
+# Reason: LLVM doesn't know Kandelo and links as for bare WebAssembly. That
+# leaves out what a Kandelo program needs: Kandelo's startup files and system
+# call code, a shared memory, and a pass over the linked file that makes
+# fork() work. The link fails with "cannot open crt1.o". Kandelo's cc does all
+# of this. Every other system's flang can link, and people run
+# "flang hello.f90", so a flang that only compiles is of little use.
+# Without __unix__, which Kandelo's cc defines, C code takes the system for
+# one without files or processes. LLVM's own OpenMP library, which the clang
+# built here compiles, stops with "Unknown OS".
+# Without the exception options, a C++ throw ends the program and setjmp() is
+# an undefined symbol.
+# Clang hides WebAssembly symbols by default, so a shared library offered
+# programs nothing: with LLVM's own libomp.so, a Fortran program that used
+# OpenMP failed to link with "undefined symbol: __kmpc_fork_call".
+#
+# Justification: no option makes the driver run another compiler to link.
+# LLVM does the same on systems it can't link for: tools::gcc::Linker runs
+# gcc there. This version also passes on what that one can't: -flto,
+# -nostdlib and Flang's libraries. The llvm and flang formulae's tests link
+# and run programs with it.
+#
+# Exit: drop this once LLVM itself knows Kandelo as a target and its driver
+# can link for it. That is the long-term fix; this patch is a stand-in, not
+# meant for LLVM as it is.
+--- a/clang/lib/Basic/Targets/WebAssembly.cpp
++++ b/clang/lib/Basic/Targets/WebAssembly.cpp
+@@ -87,6 +87,11 @@
+ void WebAssemblyTargetInfo::getTargetDefines(const LangOptions &Opts,
+                                              MacroBuilder &Builder) const {
+   defineCPUMacros(Builder, "wasm", /*Tuning=*/false);
++  // As Kandelo's cc does.
++  if (getTriple().getOSName() == "kandelo") {
++    Builder.defineMacro("__unix");
++    Builder.defineMacro("__unix__");
++  }
+   if (HasAtomics)
+     Builder.defineMacro("__wasm_atomics__");
+   if (HasBulkMemory)
+--- a/clang/lib/Driver/ToolChains/Clang.cpp
++++ b/clang/lib/Driver/ToolChains/Clang.cpp
+@@ -2415,6 +2415,11 @@
+ 
+ void Clang::AddWebAssemblyTargetArgs(const ArgList &Args,
+                                      ArgStringList &CmdArgs) const {
++  // Kandelo has shared libraries. Its cc leaves symbols visible, as compilers
++  // for macOS, Linux and the BSDs do.
++  if (getToolChain().getTriple().getOSName() == "kandelo")
++    return;
++
+   // Default to "hidden" visibility.
+   if (!Args.hasArg(options::OPT_fvisibility_EQ,
+                    options::OPT_fvisibility_ms_compat))
+--- a/clang/lib/Driver/ToolChains/CommonArgs.cpp	2026-12-27 10:51:44
++++ b/clang/lib/Driver/ToolChains/CommonArgs.cpp	2026-12-27 10:51:44
+@@ -847,6 +847,11 @@
+                                          const llvm::Triple &Triple,
+                                          const ArgList &Args,
+                                          std::vector<StringRef> &Features) {
++  // Every Kandelo process has a shared memory, also one without threads, and
++  // the linker accepts only objects built for that.
++  if (Triple.getOSName() == "kandelo")
++    Features.insert(Features.end(), {"+atomics", "+bulk-memory",
++                                     "+mutable-globals", "+sign-ext"});
+   handleTargetFeaturesGroup(D, Triple, Args, Features,
+                             options::OPT_m_wasm_Features_Group);
+ }
+--- a/clang/lib/Driver/ToolChains/WebAssembly.cpp
++++ b/clang/lib/Driver/ToolChains/WebAssembly.cpp
+@@ -102,6 +102,56 @@
+          !WantsCooperativeMultithreading(Triple, Args);
+ }
+ 
++// Kandelo programs need more than this driver knows: Kandelo's startup files
++// and system call code, a shared memory, and a pass over the linked file that
++// makes fork() possible. The system's cc does all of it, so run that, as
++// tools::gcc::Linker runs gcc on systems this driver can't link for.
++static void linkWithKandeloCC(Compilation &C, const Tool &T,
++                              const JobAction &JA, const InputInfo &Output,
++                              const InputInfoList &Inputs,
++                              const ArgList &Args) {
++  const ToolChain &ToolChain = T.getToolChain();
++  const Driver &D = ToolChain.getDriver();
++  ArgStringList CmdArgs;
++
++  for (Arg *A : Args) {
++    const Option &O = A->getOption();
++    // These come with the inputs, in their place among them.
++    if (O.hasFlag(options::LinkerInput))
++      continue;
++    if (O.hasFlag(options::LinkOption) || O.matches(options::OPT_Link_Group) ||
++        O.matches(options::OPT_u_Group) || O.matches(options::OPT_O_Group) ||
++        O.matches(options::OPT_flto) || O.matches(options::OPT_flto_EQ) ||
++        O.matches(options::OPT_fno_lto) ||
++        O.matches(options::OPT_fuse_ld_EQ) ||
++        O.matches(options::OPT_nostdlib) ||
++        O.matches(options::OPT_nodefaultlibs) ||
++        O.matches(options::OPT_pthread)) {
++      A->claim();
++      A->render(Args, CmdArgs);
++    }
++  }
++  for (const InputInfo &II : Inputs) {
++    if (II.isFilename())
++      CmdArgs.push_back(II.getFilename());
++    else if (!II.isNothing())
++      II.getInputArg().render(Args, CmdArgs);
++  }
++  if (!Args.hasArg(options::OPT_nostdlib, options::OPT_nodefaultlibs)) {
++    if (D.IsFlangMode()) {
++      ToolChain.addFortranRuntimeLibraryPath(Args, CmdArgs);
++      ToolChain.addFortranRuntimeLibs(Args, CmdArgs);
++    }
++    addOpenMPRuntime(C, CmdArgs, ToolChain, Args);
++  }
++  CmdArgs.push_back("-o");
++  CmdArgs.push_back(Output.getFilename());
++
++  const char *CC = D.CCCIsCXX() ? "/usr/bin/c++" : "/usr/bin/cc";
++  C.addCommand(std::make_unique<Command>(
++      JA, T, ResponseFileSupport::AtFileCurCP(), CC, CmdArgs, Inputs, Output));
++}
++
+ void wasm::Linker::ConstructJob(Compilation &C, const JobAction &JA,
+                                 const InputInfo &Output,
+                                 const InputInfoList &Inputs,
+@@ -109,6 +159,9 @@
+                                 const char *LinkingOutput) const {
+ 
+   const ToolChain &ToolChain = getToolChain();
++  if (ToolChain.getTriple().getOSName() == "kandelo")
++    return linkWithKandeloCC(C, *this, JA, Output, Inputs, Args);
++
+   const char *Linker = Args.MakeArgString(getLinkerPath(Args));
+   ArgStringList CmdArgs;
+ 
+@@ -448,6 +501,26 @@
+     CC1Args.push_back("-exception-model=wasm");
+   };
+ 
++  // Kandelo's C++ library throws WebAssembly exceptions, and its longjmp()
++  // needs code that is built to be jumped to.
++  if (getTriple().getOSName() == "kandelo") {
++    EnableFeaturesForWasmEHSjLj();
++    for (StringRef Option : {"-wasm-enable-eh", "-wasm-enable-sjlj",
++                             "-wasm-use-legacy-eh=false"}) {
++      // LLVM accepts each of these once.
++      if ((Option == "-wasm-enable-eh" &&
++           DriverArgs.hasArg(options::OPT_fwasm_exceptions)) ||
++          llvm::any_of(DriverArgs.filtered(options::OPT_mllvm),
++                       [&](const Arg *A) {
++                         return StringRef(A->getValue(0))
++                             .starts_with(Option.split('=').first);
++                       }))
++        continue;
++      CC1Args.push_back("-mllvm");
++      CC1Args.push_back(Option.data());
++    }
++  }
++
+   if (DriverArgs.getLastArg(options::OPT_fwasm_exceptions)) {
+     BanIncompatibleOptionsForWasmEHSjLj("-fwasm-exceptions");
+     EnableFeaturesForWasmEHSjLj();
