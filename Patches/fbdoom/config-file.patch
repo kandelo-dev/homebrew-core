@@ -1,0 +1,60 @@
+# Purpose: load default.cfg when the game starts and save it when the game ends,
+# in a directory of the user's home directory.
+#
+# Reason: fbDOOM compiles the loader and the saver only under ORIGCODE, which it
+# never defines, and always uses /mnt as the home directory. It printed "saving
+# config in ..." but wrote nothing, so every setting was lost when the game
+# ended, and saved games went to a directory that most systems don't let users
+# write to.
+#
+# Justification: both changes restore what fbDOOM's own sources did before it
+# was adapted to machines without a file system. ORIGCODE also needs SDL, so
+# defining it is no option. This belongs in maximevince/fbDOOM.
+#
+# Exit: drop once fbDOOM keeps the player's settings.
+#
+# @suggest-upstream
+--- a/fbdoom/m_config.c
++++ b/fbdoom/m_config.c
+@@ -1608,7 +1608,6 @@ static const int scantokey[128] =
+ 
+ static void SaveDefaultCollection(default_collection_t *collection)
+ {
+-#if ORIGCODE
+     default_t *defaults;
+     int i, v;
+     FILE *f;
+@@ -1708,7 +1707,6 @@ static void SaveDefaultCollection(default_collection_t *collection)
+     }
+ 
+     fclose (f);
+-#endif
+ }
+ 
+ // Parses integer values in the configuration file
+@@ -1770,7 +1768,6 @@ static void SetVariable(default_t *def, char *value)
+ 
+ static void LoadDefaultCollection(default_collection_t *collection)
+ {
+-#if ORIGCODE
+     FILE *f;
+     default_t *def;
+     char defname[80];
+@@ -1828,7 +1825,6 @@ static void LoadDefaultCollection(default_collection_t *collection)
+     }
+ 
+     fclose (f);
+-#endif
+ }
+ 
+ // Set the default filenames to use for configuration files.
+@@ -2051,8 +2047,7 @@ static char *GetDefaultConfigDir(void)
+     char *homedir;
+     char *result;
+ 
+-    // frosted HACK - homedir = getenv("HOME");
+-    homedir = "/mnt";
++    homedir = getenv("HOME");
+ 
+     if (homedir != NULL)
+     {
