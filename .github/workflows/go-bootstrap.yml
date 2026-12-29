@@ -1,0 +1,36 @@
+name: Go for Kandelo, first compiler
+
+# Temporary, on this branch only. Go has no compiler for Kandelo to download,
+# so this builds one on Linux and publishes it as a release, from which the go
+# formula builds itself.
+
+on:
+  push:
+    branches:
+      - go-bootstrap
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: bash bootstrap/build.sh "$RUNNER_TEMP/go"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create go-1.28-devel-kandelo --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Go 1.28-devel for Kandelo" \
+            --notes "The compiler from which this repository's go formula builds itself. Built by .github/workflows/go-bootstrap.yml at $GITHUB_SHA." \
+            "$RUNNER_TEMP"/go/dist/*
