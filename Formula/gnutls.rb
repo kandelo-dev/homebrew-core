@@ -1,0 +1,106 @@
+class Gnutls < Formula
+  desc "GNU Transport Layer Security (TLS) Library"
+  homepage "https://gnutls.org/"
+  url "https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8/gnutls-3.8.14.tar.xz"
+  mirror "https://www.mirrorservice.org/sites/ftp.gnupg.org/gcrypt/gnutls/v3.8/gnutls-3.8.14.tar.xz"
+  sha256 "7e2d258071f5db9620aa7ff34259331d004f7beafa3eb18560cfaf60acfbf02a"
+  license all_of: ["LGPL-2.1-or-later", "GPL-3.0-only"]
+  compatibility_version 2
+
+  # The download page links to the directory listing pages for the "Next" and
+  # "Current stable" versions. We use the "Next" version in the formula, so we
+  # match versions from the tarball links on that directory listing page.
+  livecheck do
+    url "https://www.gnutls.org/download.html"
+    regex(/href=.*?gnutls[._-]v?(\d+(?:\.\d+)+)\.t/i)
+    strategy :page_match do |page, regex|
+      # Find the higher version from the directory listing page URLs
+      highest_version = page.scan(%r{href=.*?/gnutls/v?(\d+(?:\.\d+)+)/?["' >]}i)
+                            .map { |match| match[0] }
+                            .max_by { |v| Version.new(v) }
+      next unless highest_version
+
+      # Fetch the related directory listing page
+      files_page = Homebrew::Livecheck::Strategy.page_content(
+        "https://www.gnupg.org/ftp/gcrypt/gnutls/v#{highest_version}",
+      )
+      next if (files_page_content = files_page[:content]).blank?
+
+      files_page_content.scan(regex).map { |match| match[0] }
+    end
+  end
+
+  depends_on "pkgconf" => :build
+  depends_on "texinfo" => :build
+  depends_on "ca-certificates" => :no_linkage
+  depends_on "gmp"
+  depends_on "libidn2"
+  depends_on "libtasn1"
+  depends_on "libunistring"
+  depends_on "nettle"
+  depends_on "p11-kit"
+
+  on_macos do
+    depends_on "gettext"
+  end
+
+  # Give gnutls's configure Kandelo's shared library rules. It checks the
+  # system again for C++, so it needs both; see the patches.
+  patch do
+    file "Patches/libtool/configure-kandelo.patch"
+    type :unofficial
+  end
+  patch do
+    file "Patches/libtool/configure-kandelo-cxx.patch"
+    type :unofficial
+  end
+
+  # Let gnulib find musl's locale names on Kandelo; see the patch.
+  patch do
+    file "Patches/gnutls/getlocalename_l-unsafe.patch"
+    type :unofficial
+  end
+
+  # Test performs a TLS handshake with expired.badssl.com
+  allow_network_access! :test
+
+  def install
+    # DANE support is disabled so GnuTLS does not have an indirect dependency on OpenSSL.
+    # If the feature is wanted, then can consider shipping as split `gnutls-dane` formula.
+    args = %W[
+      --disable-libdane
+      --disable-silent-rules
+      --disable-static
+      --sysconfdir=#{etc}
+      --with-default-trust-store-file=#{pkgetc}/cert.pem
+      --disable-heartbeat-support
+      --with-p11-kit
+    ]
+
+    # WebAssembly has no return addresses, which crypto auditing (off here)
+    # identifies its callers by. This is the header's value for other compilers.
+    ENV.append "CPPFLAGS", "-DCRAU_AUTO_CONTEXT=CRAU_ORPHANED_CONTEXT" unless OS.mac?
+
+    system "./configure", *args, *std_configure_args
+    system "make", "install"
+
+    inreplace lib/"pkgconfig/gnutls.pc", prefix, opt_prefix
+
+    # certtool shadows the macOS certtool utility
+    mv bin/"certtool", bin/"gnutls-certtool"
+    mv man1/"certtool.1", man1/"gnutls-certtool.1"
+  end
+
+  post_install_steps do
+    symlink "{{etc}}/ca-certificates/cert.pem", "{{pkgetc}}/cert.pem", overwrite: true
+  end
+
+  def caveats
+    "Guile bindings are now in the `guile-gnutls` formula."
+  end
+
+  test do
+    system bin/"gnutls-cli", "--version"
+    assert_match "expired certificate", shell_output("#{bin}/gnutls-cli expired.badssl.com", 1)
+  end
+end
