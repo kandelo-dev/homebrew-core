@@ -1,0 +1,22 @@
+# Purpose: turn Go's telemetry off on Kandelo, as Go does on MIPS.
+#
+# Reason: each Go tool counts events in a shared file mapping. On Kandelo that
+# mapping is a copy for each process, so counts get lost, and while a tool has it
+# none of its system calls can run in the calling thread, which makes this build
+# much slower.
+#
+# Justification: the setting that turns telemetry off is a file in the user's
+# home directory, which would leave everyone else's "go" slow. It is a patch of
+# Go's port, from Automattic/kandelo#2743, which gives its measurements; golang/go
+# has no Kandelo port to take it.
+#
+# Exit: drop once the Kandelo release that this formula uses includes it.
+diff --git a/src/cmd/vendor/golang.org/x/telemetry/internal/telemetry/dir.go b/src/cmd/vendor/golang.org/x/telemetry/internal/telemetry/dir.go
+--- a/src/cmd/vendor/golang.org/x/telemetry/internal/telemetry/dir.go
++++ b/src/cmd/vendor/golang.org/x/telemetry/internal/telemetry/dir.go
+@@ -160,4 +160,5 @@
+ 	runtime.GOOS == "js" || // #60971
+ 	runtime.GOOS == "wasip1" || // #60971
+ 	runtime.GOOS == "plan9" || // https://github.com/golang/go/issues/57540#issuecomment-1470766639
++	runtime.GOOS == "kandelo" || // each process maps its own copy of a file
+ 	runtime.GOARCH == "mips" || runtime.GOARCH == "mipsle" // mips lacks cross-process 64-bit atomics
