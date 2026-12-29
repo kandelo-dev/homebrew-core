@@ -1,0 +1,68 @@
+# Purpose: build LLVM's OpenMP library for Kandelo, as a shared library.
+# - kmp_platform.h: use the library's WebAssembly settings, written for WASI,
+#   on Kandelo too.
+# - kmp.h: include <dlfcn.h>, which the shared library uses and WASI lacks.
+# - kmp_gsupport.cpp: define in C++ a symbol other systems take from an
+#   assembly file, which has nothing for WebAssembly.
+# - CMakeLists.txt: allow a shared library where the system has them.
+#
+# Reason: the library stops with "Unknown OS" on a system it doesn't list,
+# and builds only a static library for WebAssembly. A Fortran or C++ program
+# and the libraries it uses must share one copy of the library, or each
+# starts its own threads.
+#
+# Justification: no build option names the system or allows a shared library
+# here. WASI builds as before. Parallel loops, reductions and tasks ran on
+# four threads on Kandelo with both the shared and the static library; the
+# flang formula's test covers it.
+#
+# Exit: drop this once LLVM's OpenMP library knows Kandelo.
+--- a/openmp/runtime/CMakeLists.txt	2026-12-27 11:06:01
++++ b/openmp/runtime/CMakeLists.txt	2026-12-27 11:05:17
+@@ -336,7 +336,7 @@
+ set(LIBOMP_ENABLE_SHARED TRUE CACHE BOOL
+   "Shared library instead of static library?")
+ 
+-if(WASM)
++if(WASM AND NOT UNIX)
+   libomp_warning_say("The WebAssembly build currently only supports static libraries; forcing LIBOMP_ENABLE_SHARED to false")
+   set(LIBOMP_ENABLE_SHARED FALSE)
+ endif()
+--- a/openmp/runtime/src/kmp.h	2026-12-27 11:06:01
++++ b/openmp/runtime/src/kmp.h	2026-12-27 11:06:01
+@@ -582,7 +582,7 @@
+ #endif
+ 
+ #if KMP_OS_UNIX
+-#if !KMP_OS_WASI
++#if !KMP_OS_WASI || defined __unix__
+ #include <dlfcn.h>
+ #endif
+ #include <pthread.h>
+--- a/openmp/runtime/src/kmp_gsupport.cpp	2026-12-27 11:06:01
++++ b/openmp/runtime/src/kmp_gsupport.cpp	2026-12-27 11:06:01
+@@ -151,7 +151,13 @@
+ // The RTL contains an assembly language definition of .gomp_critical_user_
+ // with another symbol __kmp_unnamed_critical_addr initialized with it's
+ // address.
++#if KMP_ARCH_WASM
++// z_Linux_asm.S, which defines this elsewhere, has nothing for WebAssembly.
++static kmp_critical_name __kmp_unnamed_critical;
++kmp_critical_name *__kmp_unnamed_critical_addr = &__kmp_unnamed_critical;
++#else
+ extern kmp_critical_name *__kmp_unnamed_critical_addr;
++#endif
+ 
+ void KMP_EXPAND_NAME(KMP_API_NAME_GOMP_CRITICAL_START)(void) {
+   int gtid = __kmp_entry_gtid();
+--- a/openmp/runtime/src/kmp_platform.h	2026-12-27 11:06:01
++++ b/openmp/runtime/src/kmp_platform.h	2026-12-27 11:06:01
+@@ -90,7 +90,7 @@
+ #define KMP_OS_SOLARIS 1
+ #endif
+ 
+-#if (defined __wasi__)
++#if (defined __wasi__) || (defined __wasm__ && defined __unix__)
+ #undef KMP_OS_WASI
+ #define KMP_OS_WASI 1
+ #endif
