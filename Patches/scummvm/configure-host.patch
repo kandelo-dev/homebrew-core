@@ -1,0 +1,46 @@
+# Purpose: let ScummVM's configure recognise Kandelo: a POSIX system that uses
+# the ordinary SDL backend and can load engines as plugins.
+#
+# Reason: configure takes every wasm32 host to be Emscripten, and stops because
+# it finds no em++. It is a script of its own rather than Autoconf's, so
+# ac_cv_build doesn't reach it. config.guess can't name Kandelo either.
+#
+# Justification: no option names a system that configure doesn't list, apart
+# from --host, and configure turns off ScummVM's POSIX code for a system it
+# doesn't list. ScummVM could take this.
+#
+# Exit: drop once ScummVM's configure recognises Kandelo.
+#
+# @suggest-upstream
+--- a/configure
++++ b/configure
+@@ -2015,6 +2015,11 @@ tvos)
+ 	_host_cpu=aarch64
+ 	_host_alias=arm64-apple-darwin11
+ 	;;
++wasm32-*-kandelo*)
++	_endian=little
++	_host_os=kandelo
++	_host_cpu=wasm32
++	;;
+ wasm32-*)
+ 	_endian=little # the endian check below fails, but emscripten is always little endian anyway
+ 	_host_os=emscripten
+@@ -4940,7 +4945,7 @@ case $_host_os in
+ 	amigaos* | dreamcast | ds | gamecube | kolibrios | mingw* | morphos | n64 | ps3 | psp2 | psp | riscos | wii)
+ 		_posix=no
+ 		;;
+-	3ds | android | beos* | bsd* | cygwin* | darwin* | dragonfly* | freebsd* | gnu* | haiku* | hpux* | iphoneos | irix*| k*bsd*-gnu* | linux* | maemo | mint* | netbsd* | openbsd* | redox* | serenity* | solaris* | sunos* | switch | uclinux*)
++	3ds | android | beos* | bsd* | cygwin* | darwin* | dragonfly* | freebsd* | gnu* | haiku* | hpux* | iphoneos | irix*| k*bsd*-gnu* | kandelo* | linux* | maemo | mint* | netbsd* | openbsd* | redox* | serenity* | solaris* | sunos* | switch | uclinux*)
+ 		_posix=yes
+ 		;;
+ 	os2-emx*)
+@@ -5258,7 +5263,7 @@ POST_OBJS_FLAGS     := -Wl,--export-all-symbols -Wl,--no-whole-archive -Wl,--out
+ '
+ 		;;
+ 
+-	linux* | gnu* | k*bsd*-gnu*)
++	kandelo* | linux* | gnu* | k*bsd*-gnu*)
+ 		_plugin_prefix="lib"
+ 		_plugin_suffix=".so"
+ 		append_var CXXFLAGS "-fPIC"
