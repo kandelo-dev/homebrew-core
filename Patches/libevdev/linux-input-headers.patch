@@ -1,0 +1,74 @@
+# Purpose: use the Linux copies of input.h and uinput.h, which libevdev
+# bundles, on every system but FreeBSD, and define their integer types where
+# the system has no <linux/types.h>.
+#
+# Reason: include/linux/input.h and uinput.h choose a bundled copy only for
+# Linux and FreeBSD and are empty anywhere else, so libevdev.c stops at the
+# first use of struct input_event. Kandelo's kernel has Linux's evdev
+# interface, but Kandelo isn't Linux and doesn't define __linux__. Once the
+# Linux copies are used, they need <linux/types.h>, which Kandelo's C library
+# doesn't have.
+#
+# Justification: no build option chooses the headers, and defining __linux__
+# would be untrue. configure already takes the Linux copies on every system
+# but FreeBSD (its OS variable), so the headers now agree with it. Kandelo's
+# own libevdev package carries the same change. It belongs in libevdev. The
+# types are defined only where <linux/types.h> is missing, so nothing changes
+# on Linux.
+#
+# Exit: drop the changes to include/linux/input.h and uinput.h once a libevdev
+# release makes the Linux copies the default. Drop the ones under
+# include/linux/linux once Kandelo's C library has <linux/types.h>.
+#
+# @suggest-upstream
+--- a/include/linux/input.h
++++ b/include/linux/input.h
+@@ -2,4 +2,6 @@
+ #include "linux/input.h"
+ #elif __FreeBSD__
+ #include "freebsd/input.h"
++#else
++#include "linux/input.h"
+ #endif
+--- a/include/linux/uinput.h
++++ b/include/linux/uinput.h
+@@ -2,4 +2,6 @@
+ #include "linux/uinput.h"
+ #elif __FreeBSD__
+ #include "freebsd/uinput.h"
++#else
++#include "linux/uinput.h"
+ #endif
+--- a/include/linux/linux/input.h
++++ b/include/linux/linux/input.h
+@@ -14,7 +14,17 @@
+ #include <sys/time.h>
+ #include <sys/ioctl.h>
+ #include <sys/types.h>
++#if defined(__has_include) && !__has_include(<linux/types.h>)
++#include <stdint.h>
++typedef uint8_t __u8;
++typedef uint16_t __u16;
++typedef int16_t __s16;
++typedef uint32_t __u32;
++typedef int32_t __s32;
++typedef uint64_t __u64;
++#else
+ #include <linux/types.h>
++#endif
+ #endif
+ 
+ #include "input-event-codes.h"
+--- a/include/linux/linux/uinput.h
++++ b/include/linux/linux/uinput.h
+@@ -39,7 +39,10 @@
+ #ifndef __UINPUT_H_
+ #define __UINPUT_H_
+ 
++/* <linux/input.h> defines the types where the system has no <linux/types.h>. */
++#if !defined(__has_include) || __has_include(<linux/types.h>)
+ #include <linux/types.h>
++#endif
+ #include <linux/input.h>
+ 
+ #define UINPUT_VERSION		5
