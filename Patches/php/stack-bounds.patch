@@ -1,0 +1,54 @@
+# @suggest-upstream
+# Purpose: tell PHP where the C stack is, so its recursion check works, and
+#   cap the automatic limit at PHP's default for unknown systems.
+# Reason: PHP finds the stack by operating system name and has no answer for
+#   Kandelo, so zend.max_allowed_stack_size had no effect and deep recursion
+#   ended the process. WebAssembly engines can also run out of call frames
+#   before the C stack is full, hence the cap.
+# Justification: Kandelo provides the pthread_getattr_np()
+#   and pthread_attr_getstack() that configure already checks for. There is no
+#   build option to use them. It belongs in php-src.
+# Exit: drop when PHP falls back to these functions on unknown systems.
+diff --git a/Zend/zend_call_stack.c b/Zend/zend_call_stack.c
+--- a/Zend/zend_call_stack.c
++++ b/Zend/zend_call_stack.c
+@@ -95,6 +95,13 @@ ZEND_API void zend_call_stack_init(void) {
+ 				/* base is not the actual stack base */
+ 				size -= 32 * 1024;
+ 			}
++#ifdef __wasm__
++			/* The engine's call stack can run out inside the linear stack bounds. */
++			size_t wasm_limit = zend_call_stack_default_size();
++			if (size > wasm_limit) {
++				size = wasm_limit;
++			}
++#endif
+ 			EG(stack_base) = base;
+ 			EG(stack_limit) = zend_call_stack_limit(base, size, EG(reserved_stack_size));
+ 			break;
+@@ -868,6 +875,25 @@ static bool zend_call_stack_get_aix(zend_call_stack *stack)
+ /** Get the stack information for the calling thread */
+ ZEND_API bool zend_call_stack_get(zend_call_stack *stack)
+ {
++#if defined(__wasm__) && defined(HAVE_PTHREAD_GETATTR_NP) && defined(HAVE_PTHREAD_ATTR_GETSTACK)
++	pthread_attr_t attr;
++	void *addr;
++	size_t max_size;
++
++	/* The Wasm libc reports the linear-memory stack for main and pthreads. */
++	if (pthread_getattr_np(pthread_self(), &attr) != 0) {
++		return false;
++	}
++	int error = pthread_attr_getstack(&attr, &addr, &max_size);
++	pthread_attr_destroy(&attr);
++	if (error != 0 || !addr || !max_size) {
++		return false;
++	}
++	stack->base = (uint8_t *)addr + max_size;
++	stack->max_size = max_size;
++	return true;
++#endif
++
+ 	if (zend_call_stack_get_linux(stack)) {
+ 		return true;
+ 	}
