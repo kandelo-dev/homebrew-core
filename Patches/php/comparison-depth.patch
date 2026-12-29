@@ -1,0 +1,222 @@
+# @suggest-upstream
+# Purpose: limit how deeply PHP compares nested arrays and objects.
+#   Zend/zend_wasm_comparison.h holds the limit; zend_hash.c and
+#   zend_object_handlers.c count each level; the other files keep the count
+#   per executor and fiber, and restore it when a fatal error unwinds.
+# Reason: PHP's own check compares the C stack pointer with the stack's
+#   bounds, but WebAssembly engines keep call frames elsewhere. A deeply
+#   nested comparison exhausts that hidden stack first and ends the process
+#   instead of throwing PHP's "Maximum call stack size" error.
+# Justification: no build option or Kandelo setting can show PHP the engine's
+#   stack. The change applies to WebAssembly only. It belongs in php-src,
+#   which has the same gap on any WebAssembly system; Kandelo's own PHP
+#   package carries it and tests it with upstream's GH-18572 test.
+# Exit: drop when PHP limits recursive comparison on WebAssembly itself.
+diff --git a/Zend/zend.h b/Zend/zend.h
+--- a/Zend/zend.h
++++ b/Zend/zend.h
+@@ -272,10 +272,20 @@ typedef size_t (*zend_write_func_t)(const char *str, size_t str_length);
+ 
+ #define zend_bailout()		_zend_bailout(__FILE__, __LINE__)
+ 
++/* A bailout can skip the return that releases a Wasm comparison frame. */
++#ifdef __wasm__
++# define ZEND_WASM_COMPARISON_SAVE() uint32_t __orig_comparison_depth = EG(wasm_comparison_depth)
++# define ZEND_WASM_COMPARISON_RESTORE() (EG(wasm_comparison_depth) = __orig_comparison_depth)
++#else
++# define ZEND_WASM_COMPARISON_SAVE() ((void) 0)
++# define ZEND_WASM_COMPARISON_RESTORE() ((void) 0)
++#endif
++
+ #define zend_try												\
+ 	{															\
+ 		JMP_BUF *__orig_bailout = EG(bailout);					\
+ 		JMP_BUF __bailout;										\
++		ZEND_WASM_COMPARISON_SAVE();	\
+ 																\
+ 		EG(bailout) = &__bailout;								\
+ 		if (SETJMP(__bailout)==0) {
+@@ -283,6 +293,7 @@ typedef size_t (*zend_write_func_t)(const char *str, size_t str_length);
+ 			ZEND_ASSERT(EG(bailout) == &__bailout);				\
+ 		} else {												\
+ 			ZEND_ASSERT(EG(bailout) == &__bailout);				\
++			ZEND_WASM_COMPARISON_RESTORE();	\
+ 			EG(bailout) = __orig_bailout;
+ #define zend_end_try()											\
+ 		}														\
+diff --git a/Zend/zend_execute_API.c b/Zend/zend_execute_API.c
+--- a/Zend/zend_execute_API.c
++++ b/Zend/zend_execute_API.c
+@@ -127,6 +127,9 @@ static int clean_non_persistent_class_full(zval *zv) /* {{{ */
+ 
+ void init_executor(void) /* {{{ */
+ {
++#ifdef __wasm__
++	EG(wasm_comparison_depth) = 0;
++#endif
+ 	zend_init_fpu();
+ 
+ 	ZVAL_NULL(&EG(uninitialized_zval));
+diff --git a/Zend/zend_fibers.c b/Zend/zend_fibers.c
+--- a/Zend/zend_fibers.c
++++ b/Zend/zend_fibers.c
+@@ -113,6 +113,9 @@ typedef struct _zend_fiber_vm_state {
+ 	uint32_t jit_trace_num;
+ 	JMP_BUF *bailout;
+ 	zend_fiber *active_fiber;
++#ifdef __wasm__
++	uint32_t comparison_depth;
++#endif
+ #ifdef ZEND_CHECK_STACK_LIMIT
+ 	void *stack_base;
+ 	void *stack_limit;
+@@ -130,6 +133,9 @@ static zend_always_inline void zend_fiber_capture_vm_state(zend_fiber_vm_state *
+ 	state->jit_trace_num = EG(jit_trace_num);
+ 	state->bailout = EG(bailout);
+ 	state->active_fiber = EG(active_fiber);
++#ifdef __wasm__
++	state->comparison_depth = EG(wasm_comparison_depth);
++#endif
+ #ifdef ZEND_CHECK_STACK_LIMIT
+ 	state->stack_base = EG(stack_base);
+ 	state->stack_limit = EG(stack_limit);
+@@ -147,6 +153,9 @@ static zend_always_inline void zend_fiber_restore_vm_state(zend_fiber_vm_state *
+ 	EG(jit_trace_num) = state->jit_trace_num;
+ 	EG(bailout) = state->bailout;
+ 	EG(active_fiber) = state->active_fiber;
++#ifdef __wasm__
++	EG(wasm_comparison_depth) = state->comparison_depth;
++#endif
+ #ifdef ZEND_CHECK_STACK_LIMIT
+ 	EG(stack_base) = state->stack_base;
+ 	EG(stack_limit) = state->stack_limit;
+@@ -608,6 +617,9 @@ static ZEND_STACK_ALIGNED void zend_fiber_execute(zend_fiber_transfer *transfer)
+ 	zend_long error_reporting = zend_ini_long_literal("error_reporting");
+ 
+ 	EG(vm_stack) = NULL;
++#ifdef __wasm__
++	EG(wasm_comparison_depth) = 0;
++#endif
+ 
+ 	zend_first_try {
+ 		zend_vm_stack stack = zend_vm_stack_new_page(ZEND_FIBER_VM_STACK_SIZE, NULL);
+diff --git a/Zend/zend_globals.h b/Zend/zend_globals.h
+--- a/Zend/zend_globals.h
++++ b/Zend/zend_globals.h
+@@ -332,6 +332,10 @@ struct _zend_executor_globals {
+ 	struct sigaction oldact;
+ #endif
+ 
++#ifdef __wasm__
++	uint32_t wasm_comparison_depth;
++#endif
++
+ 	zend_strtod_state strtod_state;
+ 
+ 	HashTable callable_convert_cache;
+diff --git a/Zend/zend_hash.c b/Zend/zend_hash.c
+--- a/Zend/zend_hash.c
++++ b/Zend/zend_hash.c
+@@ -19,6 +19,9 @@
+ 
+ #include "zend.h"
+ #include "zend_globals.h"
++#ifdef __wasm__
++# include "zend_wasm_comparison.h"
++#endif
+ #include "zend_variables.h"
+ 
+ #if defined(__aarch64__) || defined(_M_ARM64)
+@@ -3466,9 +3469,18 @@ ZEND_API int zend_hash_compare(HashTable *ht1, const HashTable *ht2, compare_fun
+ 		return ZEND_UNCOMPARABLE;
+ 	}
+ 
++#ifdef __wasm__
++	if (!zend_wasm_comparison_enter()) {
++		return ZEND_UNCOMPARABLE;
++	}
++#endif
++
+ 	GC_TRY_PROTECT_RECURSION(ht1);
+ 	result = zend_hash_compare_impl(ht1, ht2, compar, ordered);
+ 	GC_TRY_UNPROTECT_RECURSION(ht1);
++#ifdef __wasm__
++	zend_wasm_comparison_leave();
++#endif
+ 
+ 	return result;
+ }
+diff --git a/Zend/zend_object_handlers.c b/Zend/zend_object_handlers.c
+--- a/Zend/zend_object_handlers.c
++++ b/Zend/zend_object_handlers.c
+@@ -19,6 +19,9 @@
+ 
+ #include "zend.h"
+ #include "zend_globals.h"
++#ifdef __wasm__
++# include "zend_wasm_comparison.h"
++#endif
+ #include "zend_lazy_objects.h"
+ #include "zend_variables.h"
+ #include "zend_API.h"
+@@ -2248,7 +2251,11 @@ ZEND_API zend_function *zend_std_get_constructor(zend_object *zobj) /* {{{ */
+ }
+ /* }}} */
+ 
++#ifdef __wasm__
++static int zend_std_compare_objects_impl(zval *o1, zval *o2) /* {{{ */
++#else
+ ZEND_API int zend_std_compare_objects(zval *o1, zval *o2) /* {{{ */
++#endif
+ {
+ 	zend_object *zobj1, *zobj2;
+ 
+@@ -2385,6 +2392,18 @@ done:
+ }
+ /* }}} */
+ 
++#ifdef __wasm__
++ZEND_API int zend_std_compare_objects(zval *o1, zval *o2)
++{
++	if (!zend_wasm_comparison_enter()) {
++		return ZEND_UNCOMPARABLE;
++	}
++	int result = zend_std_compare_objects_impl(o1, o2);
++	zend_wasm_comparison_leave();
++	return result;
++}
++#endif
++
+ ZEND_API int zend_objects_not_comparable(zval *o1, zval *o2)
+ {
+ 	return ZEND_UNCOMPARABLE;
+diff --git a/Zend/zend_wasm_comparison.h b/Zend/zend_wasm_comparison.h
+new file mode 100644
+--- /dev/null
++++ b/Zend/zend_wasm_comparison.h
+@@ -0,0 +1,25 @@
++#ifndef ZEND_WASM_COMPARISON_H
++#define ZEND_WASM_COMPARISON_H
++
++/* The engine call stack is not part of Wasm linear memory. Share a
++ * conservative depth limit between array and object comparisons, before
++ * the engine can trap. Zend's bailout restores the saved depth. */
++#define ZEND_WASM_COMPARISON_MAX_DEPTH 256
++
++static zend_always_inline bool zend_wasm_comparison_enter(void)
++{
++	if (UNEXPECTED(EG(wasm_comparison_depth) >= ZEND_WASM_COMPARISON_MAX_DEPTH)) {
++		zend_throw_error(NULL, "Maximum call stack size reached during comparison");
++		return false;
++	}
++	EG(wasm_comparison_depth)++;
++	return true;
++}
++
++static zend_always_inline void zend_wasm_comparison_leave(void)
++{
++	ZEND_ASSERT(EG(wasm_comparison_depth) > 0);
++	EG(wasm_comparison_depth)--;
++}
++
++#endif

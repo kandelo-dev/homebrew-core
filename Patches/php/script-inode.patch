@@ -1,0 +1,52 @@
+# @suggest-upstream
+# Purpose: remember whether the script's inode was read, instead of treating
+#   a negative number as "not read".
+# Reason: inode numbers are 64-bit on Kandelo and PHP's integers 32-bit, so
+#   the stored number can be negative. getmyinode() then returns false, as
+#   if there were no script.
+# Justification: any 32-bit system with large inode numbers is affected, so
+#   it belongs in php-src rather than in Kandelo.
+# Exit: drop when a PHP release tells the two cases apart.
+diff --git a/ext/standard/basic_functions.c b/ext/standard/basic_functions.c
+--- a/ext/standard/basic_functions.c
++++ b/ext/standard/basic_functions.c
+@@ -403,6 +403,7 @@ PHP_RINIT_FUNCTION(basic) /* {{{ */
+ 	BG(page_uid) = -1;
+ 	BG(page_gid) = -1;
+ 	BG(page_inode) = -1;
++	BG(page_inode_available) = false;
+ 	BG(page_mtime) = -1;
+ #ifdef HAVE_PUTENV
+ 	zend_hash_init(&BG(putenv_ht), 1, NULL, php_putenv_destructor, 0);
+diff --git a/ext/standard/basic_functions.h b/ext/standard/basic_functions.h
+--- a/ext/standard/basic_functions.h
++++ b/ext/standard/basic_functions.h
+@@ -105,6 +105,7 @@ typedef struct _php_basic_globals {
+ 
+ 	int umask;
+ 	zend_long unserialize_max_depth;
++	bool page_inode_available;
+ } php_basic_globals;
+ 
+ #ifdef ZTS
+diff --git a/ext/standard/pageinfo.c b/ext/standard/pageinfo.c
+--- a/ext/standard/pageinfo.c
++++ b/ext/standard/pageinfo.c
+@@ -53,6 +53,7 @@ PHPAPI void php_statpage(void)
+ 			BG(page_uid)   = pstat->st_uid;
+ 			BG(page_gid)   = pstat->st_gid;
+ 			BG(page_inode) = pstat->st_ino;
++			BG(page_inode_available) = true;
+ 			BG(page_mtime) = pstat->st_mtime;
+ 		} else { /* handler for situations where there is no source file, ex. php -r */
+ 			BG(page_uid) = getuid();
+@@ -130,7 +131,8 @@ PHP_FUNCTION(getmyinode)
+ 	ZEND_PARSE_PARAMETERS_NONE();
+ 
+ 	php_statpage();
+-	if (BG(page_inode) < 0) {
++	/* A valid st_ino can have its high bit set after conversion to zend_long. */
++	if (!BG(page_inode_available)) {
+ 		RETURN_FALSE;
+ 	} else {
+ 		RETURN_LONG(BG(page_inode));
