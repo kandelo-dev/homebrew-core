@@ -1,0 +1,44 @@
+# @suggest-upstream
+#
+# Purpose: include <new> in the two files that use std::nothrow.
+#
+# Reason: neither file includes the header that declares std::nothrow; they
+# got it through other headers. libc++ 23, which Kandelo uses, no longer
+# includes it there, and the build stopped with
+#
+#   src/modules/data/Compressor.cpp: error: no member named 'nothrow' in
+#   namespace 'std'
+#
+# Justification: this is LÖVE's bug (love2d/love). It fails with any C++
+# library whose headers don't happen to include <new>, so nothing in
+# Kandelo is wrong, and no build option adds an include to C++ files alone.
+# src/common/android.cpp isn't built for Kandelo but has the same bug.
+# Building the formula covers it.
+#
+# Exit: drop when a LÖVE release includes <new> in both files.
+diff --git a/src/common/android.cpp b/src/common/android.cpp
+index c10ef99..e1cae7e 100644
+--- a/src/common/android.cpp
++++ b/src/common/android.cpp
+@@ -23,6 +23,7 @@
+ #ifdef LOVE_ANDROID
+ 
+ #include <cerrno>
++#include <new>
+ #include <unordered_map>
+ 
+ #include <SDL.h>
+diff --git a/src/modules/data/Compressor.cpp b/src/modules/data/Compressor.cpp
+index 4712a31..22a6174 100644
+--- a/src/modules/data/Compressor.cpp
++++ b/src/modules/data/Compressor.cpp
+@@ -28,6 +28,9 @@
+ 
+ #include <zlib.h>
+ 
++// C++
++#include <new>
++
+ namespace love
+ {
+ namespace data
