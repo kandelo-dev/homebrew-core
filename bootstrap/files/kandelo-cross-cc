@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# rustc's linker for the cross build: Kandelo's cc, then the fork
+# instrumentation that cc does itself when it runs inside Kandelo.
+set -eu
+K="${KANDELO_TREE:?}"
+"$K/sdk/bin/wasm32posix-cc" "$@"
+out= shared=
+# rustc passes long command lines as @file, one quoted argument per line.
+scan() { while [ $# -gt 0 ]; do case "$1" in
+  -o) out="$2"; shift ;; -shared|-dynamiclib) shared=1 ;;
+  @*) mapfile -t a < <(sed 's/^"//; s/"$//' "${1#@}"); scan "${a[@]}" ;; esac; shift; done; }
+scan "$@"
+[ -n "$out" ] && [ -f "$out" ] || exit 0
+if [ -n "$shared" ]; then entry="--entry env.fork"; else entry=; fi
+# shellcheck disable=SC2086
+"$K/scripts/run-wasm-fork-instrument.sh" "$out" -o "$out.instr" $entry
+[ ! -f "$out.instr" ] || { chmod --reference="$out" "$out.instr" 2>/dev/null || chmod 755 "$out.instr"; mv "$out.instr" "$out"; }

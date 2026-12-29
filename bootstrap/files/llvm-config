@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Answer rustc_llvm's llvm-config questions for the Kandelo LLVM bottle.
+
+The bottle's own llvm-config is a Kandelo program, which this machine can't run.
+Only the WebAssembly back end is offered: the bootstrap compiler needs no other.
+"""
+import os, pathlib, re, shlex, sys
+root = pathlib.Path(os.environ["KANDELO_LLVM"])
+args = sys.argv[1:]
+if "--help" in args:
+    print("--quote-paths", file=sys.stderr); raise SystemExit
+version = re.search(r'LLVM_VERSION_STRING "([^"]+)"', (root / "include/llvm/Config/llvm-config.h").read_text())[1]
+components = "ipo bitreader bitwriter linker asmparser lto coverage instrumentation webassembly".split()
+targets = ("AArch64 AMDGPU ARM AVR BPF Hexagon Lanai LoongArch MSP430 Mips NVPTX PowerPC RISCV SPIRV Sparc SystemZ VE X86 XCore").split()
+skip = re.compile("LLVM(%s|Exegesis|Fuzz|TableGen|LineEditor|OptDriver|Debuginfod|HTTP|DTLTO$|FileCheck|InterfaceStub)" % "|".join(targets))
+if "--version" in args: print(version)
+elif "--components" in args: print(*components)
+elif "--host-target" in args: print("wasm32-unknown-kandelo")
+elif "--cxxflags" in args:
+    print(shlex.join([f"-I{root}/include", "-std=c++17", "-fno-exceptions", "-D_GNU_SOURCE",
+                      "-D__STDC_CONSTANT_MACROS", "-D__STDC_FORMAT_MACROS", "-D__STDC_LIMIT_MACROS"]))
+elif "--libs" in args:
+    libs = sorted(p.stem[3:] for p in (root / "lib").glob("libLLVM*.a"))
+    print(*(f"-l{l}" for l in libs if not skip.match(l)), "-lz", "-lzstd")
+elif "--ldflags" in args:
+    print(shlex.join([f"-L{root}/lib", *(f"-L{d}" for d in os.environ["KANDELO_LIBS"].split(":"))]))
+elif "--libdir" in args: print(root / "lib")
+elif "--bindir" in args: print(root / "bin")
+elif "--includedir" in args: print(root / "include")
+elif "--shared-mode" in args: print("static")
+else: raise SystemExit("llvm-config: unsupported query: " + shlex.join(args))

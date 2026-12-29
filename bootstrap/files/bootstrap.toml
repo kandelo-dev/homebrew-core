@@ -1,0 +1,36 @@
+# x.py copies this file into each archive as "builder-config", so it names the
+# tools as build.sh puts them on PATH, without this machine's directories.
+change-id = "ignore"
+[llvm]
+download-ci-llvm = true
+[build]
+build = "x86_64-unknown-linux-gnu"
+host = ["x86_64-unknown-linux-gnu"]
+target = ["x86_64-unknown-linux-gnu", "wasm32-unknown-kandelo"]
+vendor = true
+docs = false
+extended = true
+tools = ["cargo", "rustdoc"]
+submodules = false
+[rust]
+channel = "stable"
+download-rustc = false
+# rustc has no Ctrl-C handler on WebAssembly, so its ctrlc crate is unused there.
+deny-warnings = false
+# wasm-ld has no --compress-debug-sections.
+compress-debuginfo = "off"
+# The bottle's LLVM tools are Kandelo programs; the archives leave them out.
+llvm-tools = false
+[target.x86_64-unknown-linux-gnu]
+cc = "/usr/bin/gcc"
+cxx = "/usr/bin/g++"
+ar = "/usr/bin/ar"
+ranlib = "/usr/bin/ranlib"
+linker = "/usr/bin/gcc"
+[target.wasm32-unknown-kandelo]
+cc = "wasm32posix-cc"
+cxx = "wasm32posix-c++"
+ar = "wasm32posix-ar"
+ranlib = "wasm32posix-ranlib"
+linker = "kandelo-cross-cc"
+llvm-config = "../files/llvm-config"
