@@ -1,0 +1,317 @@
+# Build Ruby for Kandelo, a WebAssembly system that is neither WASI nor
+# Emscripten.
+#
+# Purpose:
+# - eval_intern.h, vm.c, vm_core.h, thread_none.c, gc.c, cont.c,
+#   include/ruby/ruby.h: test __wasi__ for code that needs Ruby's WASI
+#   runtime (setjmp and stack scanning built on Asyncify, and its entry
+#   point).
+# - cont.c, gc/default/default.c: leave out mprotect(), which WebAssembly
+#   can't provide: guard pages under fiber stacks, and GC compaction, whose
+#   read barrier is a page fault.
+# - signal.c: install a handler with SA_SIGINFO only if it takes siginfo.
+# - configure.ac, configure: link shared libraries as other systems with cc
+#   -shared and sonames do, and keep references on the stack.
+#
+# Reason: upstream has two WebAssembly systems, WASI and Emscripten, and
+# spells WASI as "__wasm__ and not __EMSCRIPTEN__". Kandelo matches that too,
+# but has a POSIX C library with setjmp and threads, and its programs start
+# at main(), so the link fails on the rb_wasm_ functions. Its C library has
+# no mprotect(), so that link fails as well. A WebAssembly indirect call
+# traps when the function's type isn't the caller's, so a one-argument
+# handler installed with SA_SIGINFO stops the program at its first signal.
+# WebAssembly also keeps references in locals, which no program can scan. In
+# Kandelo's own Ruby port the collector freed live objects while requiring
+# date, psych and uri, until the link kept them on the stack.
+#
+# Justification: Ruby has no option for any of these. Kandelo can't provide
+# page protection or untyped calls, because WebAssembly has neither. The
+# cc option that keeps references on the stack is Kandelo's; configure is
+# where Ruby keeps each system's link commands, and records them for gems
+# with extensions. The formula's test and Kandelo's own Ruby port cover this.
+#
+# Exit: drop once a Ruby release builds on Kandelo.
+#
+# @suggest-upstream
+diff --git a/configure.ac b/configure.ac
+index b4dc31c..17459f3 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -3176,6 +3176,12 @@ AC_SUBST(EXTOBJS)
+ 			    LDFLAGS="$LDFLAGS -Wl,-export-dynamic"
+ 			])
+ 			rb_cv_dlopen=yes],
++	[kandelo*], [	# WebAssembly keeps references in locals, which the
++			# garbage collector can't scan. This option has the
++			# linked code keep them on the stack too.
++			: ${LDSHARED='$(CC) -shared -fkandelo-conservative-roots'}
++			XLDFLAGS="$XLDFLAGS -fkandelo-conservative-roots"
++			rb_cv_dlopen=yes],
+ 	[interix*], [	: ${LDSHARED='$(CC) -shared'}
+ 			XLDFLAGS="$XLDFLAGS -Wl,-E"
+ 			rb_cv_dlopen=yes],
+@@ -3632,7 +3638,7 @@ AS_CASE("$enable_shared", [yes], [
+     [sunos4*], [
+ 	LIBRUBY_ALIASES='$(LIBRUBY_SONAME) lib$(RUBY_SO_NAME).$(SOEXT)'
+ 	],
+-    [linux* | gnu* | k*bsd*-gnu | atheos* | kopensolaris*-gnu | haiku*], [
++    [linux* | gnu* | k*bsd*-gnu | atheos* | kopensolaris*-gnu | haiku* | kandelo*], [
+ 	RUBY_APPEND_OPTIONS(LIBRUBY_DLDFLAGS, ['-Wl,-soname,$(LIBRUBY_SONAME)' "$LDFLAGS_OPTDIR"])
+ 	LIBRUBY_ALIASES='$(LIBRUBY_SONAME) lib$(RUBY_SO_NAME).$(SOEXT)'
+ 	AS_IF([test "$load_relative" = yes], [
+diff --git a/configure b/configure
+index 4fb36e5..8084956 100755
+--- a/configure
++++ b/configure
+@@ -31892,6 +31892,13 @@ then :
+ 
+ fi
+ 			rb_cv_dlopen=yes ;; #(
++  kandelo*) :
++    	# WebAssembly keeps references in locals, which the
++			# garbage collector can't scan. This option has the
++			# linked code keep them on the stack too.
++			: ${LDSHARED='$(CC) -shared -fkandelo-conservative-roots'}
++			XLDFLAGS="$XLDFLAGS -fkandelo-conservative-roots"
++			rb_cv_dlopen=yes ;; #(
+   interix*) :
+     	: ${LDSHARED='$(CC) -shared'}
+ 			XLDFLAGS="$XLDFLAGS -Wl,-E"
+@@ -33133,7 +33140,7 @@ esac
+ 
+ 	LIBRUBY_ALIASES='$(LIBRUBY_SONAME) lib$(RUBY_SO_NAME).$(SOEXT)'
+ 	 ;; #(
+-  linux* | gnu* | k*bsd*-gnu | atheos* | kopensolaris*-gnu | haiku*) :
++  linux* | gnu* | k*bsd*-gnu | atheos* | kopensolaris*-gnu | haiku* | kandelo*) :
+ 
+ 	# RUBY_APPEND_OPTIONS(LIBRUBY_DLDFLAGS)
+ 	for rb_opt in '-Wl,-soname,$(LIBRUBY_SONAME)' "$LDFLAGS_OPTDIR"; do
+diff --git a/cont.c b/cont.c
+index 0cce78a..05998c5 100644
+--- a/cont.c
++++ b/cont.c
+@@ -565,8 +565,8 @@ fiber_pool_expand(struct fiber_pool * fiber_pool, size_t count)
+             errno = error;
+             return NULL;
+         }
+-#elif defined(__wasi__)
+-        // wasi-libc's mprotect emulation doesn't support PROT_NONE.
++#elif defined(__wasm__) && !defined(__EMSCRIPTEN__)
++        // WebAssembly has no page protection.
+         (void)page;
+ #else
+         if (mprotect(page, RB_PAGE_SIZE, PROT_NONE) < 0) {
+@@ -1595,7 +1595,7 @@ cont_restore_thread(rb_context_t *cont)
+             rb_raise(rb_eRuntimeError, "can't call across trace_func");
+         }
+ 
+-#if defined(__wasm__) && !defined(__EMSCRIPTEN__)
++#if defined(__wasi__)
+         if (th->ec->tag != sec->tag) {
+             /* find the lowest common ancestor tag of the current EC and the saved EC */
+ 
+diff --git a/eval_intern.h b/eval_intern.h
+index 91808f1..804100b 100644
+--- a/eval_intern.h
++++ b/eval_intern.h
+@@ -33,7 +33,7 @@ pass_passed_block_handler(rb_execution_context_t *ec)
+ #endif
+ 
+ #include <stdio.h>
+-#if defined(__wasm__) && !defined(__EMSCRIPTEN__)
++#if defined(__wasi__)
+ # include "wasm/setjmp.h"
+ #else
+ # include <setjmp.h>
+diff --git a/gc.c b/gc.c
+index 8b67d5f..a480c60 100644
+--- a/gc.c
++++ b/gc.c
+@@ -19,7 +19,7 @@
+ # include "ruby/ruby.h"
+ #endif
+ 
+-#if defined(__wasm__) && !defined(__EMSCRIPTEN__)
++#if defined(__wasi__)
+ # include "wasm/setjmp.h"
+ # include "wasm/machine.h"
+ #else
+@@ -2884,7 +2884,7 @@ rb_gc_location(VALUE value)
+     return gc_location_internal(rb_gc_get_objspace(), value);
+ }
+ 
+-#if defined(__wasm__)
++#if defined(__wasi__) || defined(__EMSCRIPTEN__)
+ 
+ 
+ static VALUE *rb_stack_range_tmp[2];
+@@ -2929,7 +2929,7 @@ mark_current_machine_context(rb_execution_context_t *ec)
+ 
+ # endif
+ 
+-#else // !defined(__wasm__)
++#else // !defined(__wasi__) && !defined(__EMSCRIPTEN__)
+ 
+ void
+ rb_gc_save_machine_context(void)
+diff --git a/gc/default/default.c b/gc/default/default.c
+index 0ea63f4..6058563 100644
+--- a/gc/default/default.c
++++ b/gc/default/default.c
+@@ -170,7 +170,7 @@ static RB_THREAD_LOCAL_SPECIFIER int malloc_increase_local;
+ #endif
+ 
+ #ifndef GC_CAN_COMPILE_COMPACTION
+-#if defined(__wasi__) /* WebAssembly doesn't support signals */
++#if defined(__wasm__) && !defined(__EMSCRIPTEN__) /* WebAssembly has no page protection */
+ # define GC_CAN_COMPILE_COMPACTION 0
+ #else
+ # define GC_CAN_COMPILE_COMPACTION 1
+@@ -3170,8 +3170,8 @@ protect_page_body(struct heap_page_body *body, DWORD protect)
+     DWORD old_protect;
+     return VirtualProtect(body, HEAP_PAGE_SIZE, protect, &old_protect) != 0;
+ }
+-#elif defined(__wasi__)
+-// wasi-libc's mprotect emulation does not support PROT_NONE
++#elif defined(__wasm__) && !defined(__EMSCRIPTEN__)
++// WebAssembly has no page protection
+ enum {HEAP_PAGE_LOCK, HEAP_PAGE_UNLOCK};
+ #define protect_page_body(body, protect) 1
+ #else
+diff --git a/include/ruby/ruby.h b/include/ruby/ruby.h
+index ca794bc..eb6cb1b 100644
+--- a/include/ruby/ruby.h
++++ b/include/ruby/ruby.h
+@@ -434,7 +434,7 @@ __extension__({ \
+     RUBY__ASAN_DEFAULT_OPTIONS \
+     /* RUBY_GLOBAL_SETUP end */
+ 
+-#if defined(__wasm__) && !defined(__EMSCRIPTEN__)
++#if defined(__wasi__)
+ int rb_wasm_rt_start(int (*)(int, char **), int, char **);
+ # define ruby_start_main rb_wasm_rt_start
+ #else
+diff --git a/signal.c b/signal.c
+index 5e482d5..938be12 100644
+--- a/signal.c
++++ b/signal.c
+@@ -585,6 +585,15 @@ rb_register_sigaltstack(void *altstack)
+ }
+ #endif /* USE_SIGALTSTACK */
+ 
++#if defined(USE_SIGALTSTACK) && defined(__wasm__)
++/* A Wasm indirect call traps unless the function has the type it's called
++ * with, so a handler that takes only the signal number can't be installed
++ * with SA_SIGINFO, nor one that takes siginfo without it. */
++static int takes_siginfo_p(sighandler_t handler);
++#elif defined(USE_SIGALTSTACK)
++# define takes_siginfo_p(handler) ((handler) != SIG_IGN && (handler) != SIG_DFL)
++#endif
++
+ #ifdef POSIX_SIGNAL
+ static sighandler_t
+ ruby_signal(int signum, sighandler_t handler)
+@@ -596,8 +605,8 @@ ruby_signal(int signum, sighandler_t handler)
+ #endif
+ 
+     sigemptyset(&sigact.sa_mask);
+-#if defined(USE_SIGALTSTACK) && !defined(__wasm__)
+-    if (handler == SIG_IGN || handler == SIG_DFL) {
++#ifdef USE_SIGALTSTACK
++    if (!takes_siginfo_p(handler)) {
+         sigact.sa_handler = handler;
+         sigact.sa_flags = 0;
+     }
+@@ -979,6 +988,26 @@ sigill(int sig SIGINFO_ARG)
+ }
+ #endif
+ 
++#if defined(USE_SIGALTSTACK) && defined(__wasm__)
++static int
++takes_siginfo_p(sighandler_t handler)
++{
++#ifdef SIGBUS
++    if (handler == (sighandler_t)sigbus) return 1;
++#endif
++#ifdef SIGSEGV
++    if (handler == (sighandler_t)sigsegv) return 1;
++#endif
++#ifdef SIGABRT
++    if (handler == (sighandler_t)sigabrt) return 1;
++#endif
++#ifdef SIGILL
++    if (handler == (sighandler_t)sigill) return 1;
++#endif
++    return 0;
++}
++#endif
++
+ #ifndef __sun
+ NORETURN(static void ruby_abort(void));
+ #endif
+diff --git a/thread_none.c b/thread_none.c
+index 23d5c42..cd376c5 100644
+--- a/thread_none.c
++++ b/thread_none.c
+@@ -15,7 +15,7 @@
+ 
+ #include <time.h>
+ 
+-#if defined(__wasm__) && !defined(__EMSCRIPTEN__)
++#if defined(__wasi__)
+ # include "wasm/machine.h"
+ #endif
+ 
+@@ -146,7 +146,7 @@ native_thread_destroy_atfork(struct rb_native_thread *nt)
+ static int
+ native_thread_init_stack(rb_thread_t *th, void *local_in_parent_frame)
+ {
+-#if defined(__wasm__) && !defined(__EMSCRIPTEN__)
++#if defined(__wasi__)
+     th->ec->machine.stack_start = (VALUE *)rb_wasm_stack_get_base();
+ #endif
+     return 0; // success
+diff --git a/vm.c b/vm.c
+index 7521bd4..4794ff2 100644
+--- a/vm.c
++++ b/vm.c
+@@ -2766,7 +2766,7 @@ static inline VALUE
+ vm_exec_loop(rb_execution_context_t *ec, enum ruby_tag_type state, struct rb_vm_tag *tag, VALUE result);
+ 
+ // for non-Emscripten Wasm build, use vm_exec with optimized setjmp for runtime performance
+-#if defined(__wasm__) && !defined(__EMSCRIPTEN__)
++#if defined(__wasi__)
+ 
+ struct rb_vm_exec_context {
+     rb_execution_context_t *const ec;
+@@ -2803,7 +2803,7 @@ vm_exec(rb_execution_context_t *ec)
+ 
+     _tag.retval = Qnil;
+ 
+-#if defined(__wasm__) && !defined(__EMSCRIPTEN__)
++#if defined(__wasi__)
+     struct rb_vm_exec_context ctx = {
+         .ec = ec,
+         .tag = &_tag,
+diff --git a/vm_core.h b/vm_core.h
+index 3b30ad9..d76c219 100644
+--- a/vm_core.h
++++ b/vm_core.h
+@@ -102,7 +102,7 @@ extern int ruby_assert_critical_section_entered;
+ #define RUBY_ASSERT_CRITICAL_SECTION_LEAVE()
+ #endif
+ 
+-#if defined(__wasm__) && !defined(__EMSCRIPTEN__)
++#if defined(__wasi__)
+ # include "wasm/setjmp.h"
+ #else
+ # include <setjmp.h>
+@@ -959,7 +959,7 @@ typedef void *rb_jmpbuf_t[5];
+   `RB_VM_TAG_JMPBUF_GET` transforms a `rb_vm_tag_jmpbuf_t` into a
+   `rb_jmpbuf_t` to be passed to `rb_setjmp/rb_longjmp`.
+ */
+-#if defined(__wasm__) && !defined(__EMSCRIPTEN__)
++#if defined(__wasi__)
+ /*
+   WebAssembly target with Asyncify-based SJLJ needs
+   to capture the execution context by unwind/rewind-ing
