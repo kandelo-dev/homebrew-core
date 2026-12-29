@@ -1,0 +1,643 @@
+# Run Rust's standard library on Kandelo.
+#
+# Purpose:
+#   library/std: use its Unix code on Kandelo. That names Kandelo in
+#   env::consts, and gives it program arguments, errno, current_exe,
+#   random numbers, futexes, descriptor copies, posix_spawn, thread names,
+#   the CPU count and thread-local destructors. It also gives it what most
+#   Unix systems have and std uses where it knows to: file locks,
+#   fdatasync, preadv and pwritev, pipe2, accept4, sockets opened
+#   close-on-exec, MSG_NOSIGNAL and clock_nanosleep. Kandelo's C library is
+#   musl, so os/linux's stat and raw types serve as os::unix's.
+#   library/unwind links LLVM's libunwind as Kandelo ships it.
+#   library/backtrace collects no backtraces.
+#   library/test runs tests in threads, and tests that should panic.
+#
+# Reason:
+#   Each of these places lists the operating systems it knows and rejects
+#   others at compile time, or takes the branch for WebAssembly without an
+#   operating system, which has no threads that end, no processes and no
+#   panics that can be caught.
+#   Where a list only chooses a better way, std still compiles without
+#   Kandelo in it but does less: File::try_lock fails as unsupported, which
+#   stops Rust's own bootstrap, and writing to a closed socket sends
+#   SIGPIPE to a program that hasn't ignored it.
+#   Kandelo's libunwind cannot walk the stack, because WebAssembly does not
+#   let a program read its return addresses, so backtraces are left out.
+#
+# Justification:
+#   Porting the standard library is how Rust supports an operating system;
+#   no option adds one. Every hunk is conditional on Kandelo, so other
+#   targets are unchanged. Covered by a program that uses each of these
+#   interfaces on Kandelo, including fork through pre_exec, thread-local
+#   destructors, and panics caught across shared libraries.
+#
+# Exit:
+#   Drop when Rust has the target wasm32-unknown-kandelo.
+#
+# @suggest-upstream
+--- a/library/backtrace/src/backtrace/mod.rs
++++ b/library/backtrace/src/backtrace/mod.rs
+@@ -175,6 +175,7 @@ cfg_if::cfg_if! {
+             all(
+                 unix,
+                 not(target_os = "emscripten"),
++                not(target_os = "kandelo"),
+                 not(all(target_os = "ios", target_arch = "arm")),
+             ),
+             all(
+--- a/library/backtrace/src/symbolize/mod.rs
++++ b/library/backtrace/src/symbolize/mod.rs
+@@ -441,6 +441,7 @@ cfg_if::cfg_if! {
+         any(unix, all(windows, target_env = "gnu")),
+         not(target_vendor = "uwp"),
+         not(target_os = "emscripten"),
++        not(target_os = "kandelo"),
+         any(not(backtrace_in_libstd), feature = "backtrace"),
+     ))] {
+         mod gimli;
+--- a/library/std/src/os/fd/owned.rs
++++ b/library/std/src/os/fd/owned.rs
+@@ -13,7 +13,7 @@ use crate::fs;
+ use crate::marker::PhantomData;
+ use crate::mem::ManuallyDrop;
+ #[cfg(not(any(
+-    all(target_arch = "wasm32", not(target_os = "emscripten")),
++    all(target_arch = "wasm32", not(any(target_os = "emscripten", target_os = "kandelo"))),
+     target_env = "sgx",
+     target_os = "hermit",
+     target_os = "trusty",
+@@ -105,7 +105,7 @@ impl BorrowedFd<'_> {
+     /// Creates a new `OwnedFd` instance that shares the same underlying file
+     /// description as the existing `BorrowedFd` instance.
+     #[cfg(not(any(
+-        all(target_arch = "wasm32", not(target_os = "emscripten")),
++        all(target_arch = "wasm32", not(any(target_os = "emscripten", target_os = "kandelo"))),
+         target_os = "hermit",
+         target_os = "trusty",
+         target_os = "motor"
+@@ -133,7 +133,7 @@ impl BorrowedFd<'_> {
+     /// Creates a new `OwnedFd` instance that shares the same underlying file
+     /// description as the existing `BorrowedFd` instance.
+     #[cfg(any(
+-        all(target_arch = "wasm32", not(target_os = "emscripten")),
++        all(target_arch = "wasm32", not(any(target_os = "emscripten", target_os = "kandelo"))),
+         target_os = "hermit",
+         target_os = "trusty"
+     ))]
+--- a/library/std/src/os/linux/mod.rs
++++ b/library/std/src/os/linux/mod.rs
+@@ -4,6 +4,9 @@
+ #![doc(cfg(target_os = "linux"))]
+ 
+ pub mod fs;
++// Kandelo shares `fs` and `raw`; the rest is about the Linux kernel.
++#[cfg(not(target_os = "kandelo"))]
+ pub mod net;
++#[cfg(not(target_os = "kandelo"))]
+ pub mod process;
+ pub mod raw;
+--- a/library/std/src/os/mod.rs
++++ b/library/std/src/os/mod.rs
+@@ -50,7 +50,7 @@ cfg_select! {
+         pub mod unix;
+         #[cfg(target_vendor = "apple")]
+         pub mod darwin;
+-        #[cfg(target_os = "linux")]
++        #[cfg(any(target_os = "linux", target_os = "kandelo"))]
+         pub mod linux;
+     }
+     target_family = "wasm" => {
+--- a/library/std/src/os/unix/io/mod.rs
++++ b/library/std/src/os/unix/io/mod.rs
+@@ -216,7 +216,7 @@ fn replace_stdio_fd(this: BorrowedFd<'_>, other: OwnedFd) -> io::Result<()> {
+                 .map(|_| ())
+         }
+         not(any(
+-            all(target_arch = "wasm32", not(target_os = "emscripten")),
++            all(target_arch = "wasm32", not(any(target_os = "emscripten", target_os = "kandelo"))),
+             target_os = "hermit",
+             target_os = "trusty",
+             target_os = "motor"
+--- a/library/std/src/os/unix/mod.rs
++++ b/library/std/src/os/unix/mod.rs
+@@ -66,7 +66,8 @@ mod platform {
+     pub use crate::os::illumos::*;
+     #[cfg(target_os = "l4re")]
+     pub use crate::os::l4re::*;
+-    #[cfg(target_os = "linux")]
++    // Kandelo's libc is musl, with the same `stat` fields and raw types.
++    #[cfg(any(target_os = "linux", target_os = "kandelo"))]
+     pub use crate::os::linux::*;
+     #[cfg(target_os = "netbsd")]
+     pub use crate::os::netbsd::*;
+--- a/library/std/src/os/unix/net/datagram.rs
++++ b/library/std/src/os/unix/net/datagram.rs
+@@ -1,5 +1,6 @@
+ #[cfg(any(
+     target_os = "linux",
++    target_os = "kandelo",
+     target_os = "android",
+     target_os = "dragonfly",
+     target_os = "freebsd",
+@@ -28,6 +29,7 @@ use crate::time::Duration;
+ use crate::{fmt, io};
+ #[cfg(not(any(
+     target_os = "linux",
++    target_os = "kandelo",
+     target_os = "android",
+     target_os = "dragonfly",
+     target_os = "freebsd",
+--- a/library/std/src/os/unix/net/stream.rs
++++ b/library/std/src/os/unix/net/stream.rs
+@@ -1,6 +1,7 @@
+ cfg_select! {
+     any(
+         target_os = "linux",
++        target_os = "kandelo",
+         target_os = "android",
+         target_os = "hurd",
+         target_os = "dragonfly",
+--- a/library/std/src/sys/args/unix.rs
++++ b/library/std/src/sys/args/unix.rs
+@@ -85,6 +85,7 @@ pub fn args() -> Args {
+     target_os = "hurd",
+     target_os = "rtems",
+     target_os = "nuttx",
++    target_os = "kandelo",
+ ))]
+ mod imp {
+     use crate::ffi::c_char;
+--- a/library/std/src/sys/env_consts.rs
++++ b/library/std/src/sys/env_consts.rs
+@@ -180,6 +180,17 @@ pub mod os {
+     pub const EXE_EXTENSION: &str = "";
+ }
+ 
++#[cfg(target_os = "kandelo")]
++pub mod os {
++    pub const FAMILY: &str = "unix";
++    pub const OS: &str = "kandelo";
++    pub const DLL_PREFIX: &str = "lib";
++    pub const DLL_SUFFIX: &str = ".so";
++    pub const DLL_EXTENSION: &str = "so";
++    pub const EXE_SUFFIX: &str = "";
++    pub const EXE_EXTENSION: &str = "";
++}
++
+ #[cfg(target_os = "linux")]
+ pub mod os {
+     pub const FAMILY: &str = "unix";
+@@ -378,7 +389,7 @@ pub mod os {
+     pub const EXE_EXTENSION: &str = "";
+ }
+ 
+-#[cfg(all(target_family = "wasm", not(any(target_os = "emscripten", target_os = "linux"))))]
++#[cfg(all(target_family = "wasm", not(any(target_os = "emscripten", target_os = "kandelo", target_os = "linux"))))]
+ pub mod os {
+     pub const FAMILY: &str = "";
+     pub const OS: &str = "";
+--- a/library/std/src/sys/fd/unix.rs
++++ b/library/std/src/sys/fd/unix.rs
+@@ -96,6 +96,7 @@ const fn max_iov() -> usize {
+     target_os = "android",
+     target_os = "emscripten",
+     target_os = "linux",
++    target_os = "kandelo",
+     target_os = "nto",
+     target_os = "qnx",
+ ))]
+@@ -110,6 +111,7 @@ const fn max_iov() -> usize {
+     target_os = "espidf",
+     target_os = "freebsd",
+     target_os = "linux",
++    target_os = "kandelo",
+     target_os = "netbsd",
+     target_os = "nuttx",
+     target_os = "nto",
+@@ -240,6 +242,7 @@ impl FileDesc {
+         target_os = "hurd",
+         target_os = "illumos",
+         target_os = "linux",
++        target_os = "kandelo",
+         target_os = "netbsd",
+         target_os = "openbsd", // OpenBSD 2.7
+         all(target_os = "macos", target_arch = "aarch64"),
+@@ -266,6 +269,7 @@ impl FileDesc {
+         target_os = "hurd",
+         target_os = "illumos",
+         target_os = "linux",
++        target_os = "kandelo",
+         target_os = "netbsd",
+         target_os = "openbsd",
+         target_vendor = "apple",
+@@ -436,6 +440,7 @@ impl FileDesc {
+         target_os = "hurd",
+         target_os = "illumos",
+         target_os = "linux",
++        target_os = "kandelo",
+         target_os = "netbsd",
+         target_os = "openbsd", // OpenBSD 2.7
+         all(target_os = "macos", target_arch = "aarch64"),
+@@ -462,6 +467,7 @@ impl FileDesc {
+         target_os = "hurd",
+         target_os = "illumos",
+         target_os = "linux",
++        target_os = "kandelo",
+         target_os = "netbsd",
+         target_os = "openbsd",
+         target_vendor = "apple",
+--- a/library/std/src/sys/fs/unix.rs
++++ b/library/std/src/sys/fs/unix.rs
+@@ -315,7 +315,7 @@ fn debug_path_fd<'a, 'b>(
+ }
+ 
+ fn get_path_from_fd(fd: c_int) -> Option<PathBuf> {
+-    #[cfg(any(target_os = "linux", target_os = "illumos", target_os = "solaris"))]
++    #[cfg(any(target_os = "linux", target_os = "kandelo", target_os = "illumos", target_os = "solaris"))]
+     fn get_path(fd: c_int) -> Option<PathBuf> {
+         let mut p = PathBuf::from("/proc/self/fd");
+         p.push(&fd.to_string());
+@@ -377,6 +377,7 @@ fn get_path_from_fd(fd: c_int) -> Option<PathBuf> {
+ 
+     #[cfg(not(any(
+         target_os = "linux",
++        target_os = "kandelo",
+         target_os = "vxworks",
+         target_os = "freebsd",
+         target_os = "netbsd",
+@@ -1289,6 +1290,7 @@ impl File {
+             target_os = "freebsd",
+             target_os = "fuchsia",
+             target_os = "linux",
++            target_os = "kandelo",
+             target_os = "cygwin",
+             target_os = "android",
+             target_os = "netbsd",
+@@ -1306,6 +1308,7 @@ impl File {
+             target_os = "fuchsia",
+             target_os = "freebsd",
+             target_os = "linux",
++            target_os = "kandelo",
+             target_os = "cygwin",
+             target_os = "netbsd",
+             target_os = "openbsd",
+@@ -1327,6 +1330,7 @@ impl File {
+                 target_os = "fuchsia",
+                 target_os = "hurd",
+                 target_os = "linux",
++                target_os = "kandelo",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
+@@ -1350,6 +1354,7 @@ impl File {
+                 target_os = "fuchsia",
+                 target_os = "hurd",
+                 target_os = "linux",
++                target_os = "kandelo",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
+@@ -1373,6 +1378,7 @@ impl File {
+                 target_os = "fuchsia",
+                 target_os = "hurd",
+                 target_os = "linux",
++                target_os = "kandelo",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
+@@ -1408,6 +1414,7 @@ impl File {
+                 target_os = "fuchsia",
+                 target_os = "hurd",
+                 target_os = "linux",
++                target_os = "kandelo",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
+@@ -1443,6 +1450,7 @@ impl File {
+                 target_os = "fuchsia",
+                 target_os = "hurd",
+                 target_os = "linux",
++                target_os = "kandelo",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
+--- a/library/std/src/sys/io/error/unix.rs
++++ b/library/std/src/sys/io/error/unix.rs
+@@ -17,6 +17,7 @@ unsafe extern "C" {
+             target_os = "fuchsia",
+             target_os = "l4re",
+             target_os = "hurd",
++            target_os = "kandelo",
+             target_os = "teeos",
+         ),
+         link_name = "__errno_location"
+--- a/library/std/src/sys/net/connection/socket/mod.rs
++++ b/library/std/src/sys/net/connection/socket/mod.rs
+@@ -64,6 +64,7 @@ cfg_select! {
+ cfg_select! {
+     any(
+         target_os = "linux",
++        target_os = "kandelo",
+         target_os = "android",
+         target_os = "hurd",
+         target_os = "dragonfly",
+--- a/library/std/src/sys/net/connection/socket/unix.rs
++++ b/library/std/src/sys/net/connection/socket/unix.rs
+@@ -72,6 +72,7 @@ impl Socket {
+                 target_os = "illumos",
+                 target_os = "hurd",
+                 target_os = "linux",
++                target_os = "kandelo",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
+@@ -124,6 +125,7 @@ impl Socket {
+                     target_os = "freebsd",
+                     target_os = "illumos",
+                     target_os = "linux",
++                    target_os = "kandelo",
+                     target_os = "hurd",
+                     target_os = "netbsd",
+                     target_os = "openbsd",
+@@ -259,6 +261,7 @@ impl Socket {
+                 target_os = "freebsd",
+                 target_os = "illumos",
+                 target_os = "linux",
++                target_os = "kandelo",
+                 target_os = "hurd",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+--- a/library/std/src/sys/pal/unix/sync/mod.rs
++++ b/library/std/src/sys/pal/unix/sync/mod.rs
+@@ -6,6 +6,7 @@
+     target_os = "openbsd",
+     target_os = "dragonfly",
+     target_os = "fuchsia",
++    target_os = "kandelo",
+ )))]
+ #![forbid(unsafe_op_in_unsafe_fn)]
+ 
+--- a/library/std/src/sys/paths/unix.rs
++++ b/library/std/src/sys/paths/unix.rs
+@@ -270,6 +270,7 @@ pub fn current_exe() -> io::Result<PathBuf> {
+     target_os = "hurd",
+     target_os = "android",
+     target_os = "nuttx",
++    target_os = "kandelo",
+     target_os = "emscripten"
+ ))]
+ pub fn current_exe() -> io::Result<PathBuf> {
+--- a/library/std/src/sys/pipe/unix.rs
++++ b/library/std/src/sys/pipe/unix.rs
+@@ -19,6 +19,7 @@ pub fn pipe() -> io::Result<(Pipe, Pipe)> {
+             target_os = "hurd",
+             target_os = "illumos",
+             target_os = "linux",
++            target_os = "kandelo",
+             target_os = "netbsd",
+             target_os = "openbsd",
+             target_os = "cygwin",
+--- a/library/std/src/sys/process/unix/unix.rs
++++ b/library/std/src/sys/process/unix/unix.rs
+@@ -432,6 +432,7 @@ impl Command {
+         target_os = "qnx",
+         target_vendor = "apple",
+         target_os = "cygwin",
++        target_os = "kandelo",
+     )))]
+     fn posix_spawn(
+         &mut self,
+@@ -452,6 +453,7 @@ impl Command {
+         target_os = "qnx",
+         target_vendor = "apple",
+         target_os = "cygwin",
++        target_os = "kandelo",
+     ))]
+     fn posix_spawn(
+         &mut self,
+@@ -612,7 +614,11 @@ impl Command {
+         /// Some platforms can set a new working directory for a spawned process in the
+         /// `posix_spawn` path. This function looks up the function pointer for adding
+         /// such an action to a `posix_spawn_file_actions_t` struct.
+-        #[cfg(not(any(all(target_os = "linux", target_env = "musl"), target_os = "cygwin")))]
++        #[cfg(not(any(
++            all(target_os = "linux", target_env = "musl"),
++            target_os = "cygwin",
++            target_os = "kandelo",
++        )))]
+         fn get_posix_spawn_addchdir() -> Option<PosixSpawnAddChdirFn> {
+             use crate::sys::weak::weak;
+ 
+@@ -648,7 +654,11 @@ impl Command {
+         /// of the symbol at compile time or know about it upfront.
+         ///
+         /// Cygwin doesn't support weak symbol, so just link it.
+-        #[cfg(any(all(target_os = "linux", target_env = "musl"), target_os = "cygwin"))]
++        #[cfg(any(
++            all(target_os = "linux", target_env = "musl"),
++            target_os = "cygwin",
++            target_os = "kandelo",
++        ))]
+         fn get_posix_spawn_addchdir() -> Option<PosixSpawnAddChdirFn> {
+             // Our minimum required musl supports this function, so we can just use it.
+             Some(libc::posix_spawn_file_actions_addchdir_np)
+@@ -764,7 +774,7 @@ impl Command {
+ 
+             if self.get_setsid() {
+                 cfg_select! {
+-                    all(target_os = "linux", target_env = "gnu") => {
++                    any(all(target_os = "linux", target_env = "gnu"), target_os = "kandelo") => {
+                         flags |= libc::POSIX_SPAWN_SETSID as i32;
+                     }
+                     _ => {
+--- a/library/std/src/sys/random/mod.rs
++++ b/library/std/src/sys/random/mod.rs
+@@ -44,7 +44,7 @@ cfg_select! {
+         mod hermit;
+         pub use hermit::fill_bytes;
+     }
+-    any(target_os = "horizon", target_os = "cygwin") => {
++    any(target_os = "horizon", target_os = "cygwin", target_os = "kandelo") => {
+         // FIXME(horizon): add arc4random_buf to shim-3ds
+         mod getrandom;
+         pub use getrandom::fill_bytes;
+--- a/library/std/src/sys/sync/futex/mod.rs
++++ b/library/std/src/sys/sync/futex/mod.rs
+@@ -7,6 +7,7 @@ cfg_select! {
+         target_os = "openbsd",
+         target_os = "dragonfly",
+         target_os = "fuchsia",
++        target_os = "kandelo",
+     ) => {
+         mod unix;
+         pub use unix::*;
+--- a/library/std/src/sys/sync/futex/unix.rs
++++ b/library/std/src/sys/sync/futex/unix.rs
+@@ -16,7 +16,7 @@ pub type SmallPrimitive = u32;
+ /// Returns directly if the futex doesn't hold the expected value.
+ ///
+ /// Returns false on timeout, and true in all other cases.
+-#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))]
++#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "kandelo"))]
+ pub fn futex_wait(futex: &Atomic<u32>, expected: u32, timeout: Option<Duration>) -> bool {
+     use crate::ptr::null;
+     use crate::sync::atomic::Ordering::Relaxed;
+@@ -57,7 +57,7 @@ pub fn futex_wait(futex: &Atomic<u32>, expected: u32, timeout: Option<Duration>)
+                         umtx_timeout_ptr as *mut _,
+                     )
+                 }
+-                any(target_os = "linux", target_os = "android") => {
++                any(target_os = "linux", target_os = "android", target_os = "kandelo") => {
+                     // Use FUTEX_WAIT_BITSET rather than FUTEX_WAIT to be able to give an
+                     // absolute time rather than a relative time.
+                     libc::syscall(
+@@ -90,7 +90,7 @@ pub fn futex_wait(futex: &Atomic<u32>, expected: u32, timeout: Option<Duration>)
+ /// or false if no thread was waiting on this futex.
+ ///
+ /// On some platforms, this always returns false.
+-#[cfg(any(target_os = "linux", target_os = "android"))]
++#[cfg(any(target_os = "linux", target_os = "android", target_os = "kandelo"))]
+ pub fn futex_wake(futex: &Atomic<u32>) -> bool {
+     let ptr = futex as *const Atomic<u32> as *const u32;
+     let op = libc::FUTEX_WAKE | libc::FUTEX_PRIVATE_FLAG;
+@@ -98,7 +98,7 @@ pub fn futex_wake(futex: &Atomic<u32>) -> bool {
+ }
+ 
+ /// Wakes up all threads that are waiting on `futex_wait` on this futex.
+-#[cfg(any(target_os = "linux", target_os = "android"))]
++#[cfg(any(target_os = "linux", target_os = "android", target_os = "kandelo"))]
+ pub fn futex_wake_all(futex: &Atomic<u32>) {
+     let ptr = futex as *const Atomic<u32> as *const u32;
+     let op = libc::FUTEX_WAKE | libc::FUTEX_PRIVATE_FLAG;
+--- a/library/std/src/sys/thread/mod.rs
++++ b/library/std/src/sys/thread/mod.rs
+@@ -64,6 +64,7 @@ cfg_select! {
+             target_os = "freebsd",
+             target_os = "netbsd",
+             target_os = "linux",
++            target_os = "kandelo",
+             target_os = "android",
+             target_os = "solaris",
+             target_os = "illumos",
+@@ -139,6 +140,7 @@ cfg_select! {
+     target_os = "freebsd",
+     target_os = "netbsd",
+     target_os = "linux",
++    target_os = "kandelo",
+     target_os = "android",
+     target_os = "solaris",
+     target_os = "illumos",
+--- a/library/std/src/sys/thread/unix.rs
++++ b/library/std/src/sys/thread/unix.rs
+@@ -160,6 +160,7 @@ pub fn available_parallelism() -> io::Result<NonZero<usize>> {
+             target_os = "emscripten",
+             target_os = "fuchsia",
+             target_os = "hurd",
++            target_os = "kandelo",
+             target_os = "linux",
+             target_os = "aix",
+             target_vendor = "apple",
+@@ -413,6 +414,7 @@ pub fn current_os_id() -> Option<u64> {
+     target_os = "illumos",
+     target_os = "vxworks",
+     target_os = "cygwin",
++    target_os = "kandelo",
+     target_vendor = "apple",
+     target_os = "netbsd",
+ ))]
+@@ -445,13 +447,14 @@ pub fn set_name(name: &CStr) {
+     target_os = "freebsd",
+     target_os = "dragonfly",
+     target_os = "nuttx",
++    target_os = "kandelo",
+     target_os = "cygwin"
+ ))]
+ pub fn set_name(name: &CStr) {
+     unsafe {
+         cfg_select! {
+-            any(target_os = "linux", target_os = "cygwin") => {
+-                // Linux and Cygwin limits the allowed length of the name.
++            any(target_os = "linux", target_os = "cygwin", target_os = "kandelo") => {
++                // Linux, Cygwin and Kandelo limit the allowed length of the name.
+                 const TASK_COMM_LEN: usize = 16;
+                 let name = truncate_cstr::<{ TASK_COMM_LEN }>(name);
+             }
+@@ -558,6 +561,7 @@ pub fn sleep(dur: Duration) {
+             target_os = "freebsd",
+             target_os = "netbsd",
+             target_os = "linux",
++            target_os = "kandelo",
+             target_os = "android",
+             target_os = "solaris",
+             target_os = "illumos",
+@@ -661,6 +665,7 @@ pub fn sleep(dur: Duration) {
+     target_os = "freebsd",
+     target_os = "netbsd",
+     target_os = "linux",
++    target_os = "kandelo",
+     target_os = "android",
+     target_os = "solaris",
+     target_os = "illumos",
+--- a/library/std/src/sys/thread_local/mod.rs
++++ b/library/std/src/sys/thread_local/mod.rs
+@@ -106,7 +106,7 @@ pub(crate) mod guard {
+             pub(crate) use windows::enable;
+         }
+         any(
+-            all(target_family = "wasm", not(target_os = "wasi")),
++            all(target_family = "wasm", not(any(target_os = "wasi", target_os = "kandelo"))),
+             target_os = "uefi",
+             target_os = "zkvm",
+             target_os = "trusty",
+@@ -151,7 +151,11 @@ pub(crate) mod guard {
+ pub(crate) mod key {
+     cfg_select! {
+         any(
+-            all(not(target_vendor = "apple"), not(target_family = "wasm"), target_family = "unix"),
++            all(
++                not(target_vendor = "apple"),
++                any(not(target_family = "wasm"), target_os = "kandelo"),
++                target_family = "unix",
++            ),
+             all(not(target_thread_local), target_vendor = "apple"),
+             target_os = "teeos",
+             target_os = "wasi",
+--- a/library/test/src/lib.rs
++++ b/library/test/src/lib.rs
+@@ -619,7 +619,7 @@ pub fn run_test(
+     // Emscripten can catch panics but other wasm targets cannot
+     let ignore_because_no_process_support = desc.should_panic != ShouldPanic::No
+         && (cfg!(target_family = "wasm") || cfg!(target_os = "zkvm"))
+-        && !cfg!(target_os = "emscripten");
++        && !cfg!(any(target_os = "emscripten", target_os = "kandelo"));
+ 
+     if force_ignore || desc.ignore || ignore_because_no_process_support {
+         let message = CompletedTest::new(id, desc, TrIgnored, None, Vec::new());
+@@ -666,7 +666,7 @@ pub fn run_test(
+             // the test synchronously, regardless of the concurrency
+             // level.
+             let supports_threads = !cfg!(target_os = "emscripten")
+-                && !cfg!(target_family = "wasm")
++                && (!cfg!(target_family = "wasm") || cfg!(target_os = "kandelo"))
+                 && !cfg!(target_os = "zkvm");
+             if supports_threads {
+                 let cfg = thread::Builder::new().name(name.as_slice().to_owned());
+--- a/library/unwind/src/lib.rs
++++ b/library/unwind/src/lib.rs
+@@ -59,7 +59,14 @@ cfg_select! {
+ #[link(name = "unwind")]
+ unsafe extern "C" {}
+ 
+-#[cfg(all(target_env = "musl", not(target_abi = "pauthtest")))]
++// A Kandelo program takes LLVM's libunwind from libc++abi. A shared library does
++// not link libc++abi, and has a copy that throws the program's exceptions.
++#[cfg(target_os = "kandelo")]
++#[link(name = "c++abi")]
++#[link(name = "unwind-module")]
++unsafe extern "C" {}
++
++#[cfg(all(target_env = "musl", not(target_abi = "pauthtest"), not(target_os = "kandelo")))]
+ cfg_select! {
+     all(feature = "llvm-libunwind", feature = "system-llvm-libunwind") => {
+         compile_error!(

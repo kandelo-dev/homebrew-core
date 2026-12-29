@@ -1,0 +1,667 @@
+# Let cargo build crates that don't support Kandelo yet.
+#
+# Purpose:
+#   src/sources/registry/kandelo.rs, new: edit the unpacked copy of 26 crates
+#   so that they treat Kandelo as the Unix system it is, and replace the libc
+#   crate by the one Rust's standard library is built from, which declares
+#   Kandelo's C library. Cargo prints "Porting <crate> v<version> to Kandelo"
+#   for each crate it changes.
+#   src/sources/registry/mod.rs: do so after unpacking a crate.
+#   src/sources/registry/index/mod.rs: make the same edits to the systems a
+#   crate's dependencies are for, which cargo reads from the registry's index.
+#   All of it is off unless cargo itself runs on Kandelo.
+#
+# Reason:
+#   Published crates list the operating systems they support, or take
+#   WebAssembly to mean a system without files, threads or processes. Nearly
+#   every Rust program depends on one of them. One that uses libc fails at
+#   "error[E0432]: unresolved import `libc::c_char`", and one that uses nix at
+#   "could not find `consts` in `self`".
+#
+# Justification:
+#   A formula can't patch the crates its project downloads, and a formula
+#   for a Rust program would otherwise need patches for each version of each
+#   crate in its Cargo.lock. The edits are found by their text, so one covers
+#   many versions. The downloaded files and Cargo.lock stay as they are, so
+#   their checksums still hold.
+#   Covered by ripgrep, fd, bat, jj, wasm-tools and harper, and by checking
+#   the oldest and newest versions of the crates with `cargo check`.
+#
+# Exit:
+#   Each change belongs in its own crate. Drop a crate from the list once the
+#   versions programs use support Kandelo, and the patch with the last one.
+--- a/src/tools/cargo/src/sources/registry/index/mod.rs
++++ b/src/tools/cargo/src/sources/registry/index/mod.rs
+@@ -202,7 +202,14 @@
+     let deps = pkg
+         .deps
+         .into_iter()
+-        .map(|dep| registry_dependency_into_dep(dep, source_id, cli_unstable))
++        .map(|mut dep| {
++            if cfg!(target_os = "kandelo")
++                && let Some(target) = &mut dep.target
++            {
++                super::kandelo::port_target(&pkg.name, target.to_mut());
++            }
++            registry_dependency_into_dep(dep, source_id, cli_unstable)
++        })
+         .collect::<CargoResult<Vec<_>>>()?;
+     let mut features = pkg.features;
+     if let Some(features2) = pkg.features2 {
+--- /dev/null
++++ b/src/tools/cargo/src/sources/registry/kandelo/psm.s
+@@ -0,0 +1,78 @@
++#include "psm.h"
++
++# Kandelo checks every `__stack_pointer` assignment against the running
++# thread's shadow-stack window, `[__stack_limit, __stack_base]`, and raises
++# SIGSEGV for a pointer outside it (see Kandelo's docs/sdk-guide.md). A
++# stack switch must therefore publish the new stack's window before it
++# moves `__stack_pointer` into it, and restore the previous window before
++# moving back. Kandelo's libc defines both globals in every executable.
++
++.globaltype __stack_pointer, i32
++.globaltype __stack_limit, i32
++.globaltype __stack_base, i32
++
++.globl rust_psm_stack_direction
++.type rust_psm_stack_direction,@function
++rust_psm_stack_direction:
++.functype rust_psm_stack_direction () -> (i32)
++    i32.const STACK_DIRECTION_DESCENDING
++    end_function
++
++.globl rust_psm_stack_pointer
++.type rust_psm_stack_pointer,@function
++rust_psm_stack_pointer:
++.functype rust_psm_stack_pointer () -> (i32)
++    global.get __stack_pointer
++    end_function
++
++# (data, return_ptr, callback, sp, stack_base): `sp` is the top of the new
++# stack and `stack_base` its lowest address.
++.globl rust_psm_on_stack
++.type rust_psm_on_stack,@function
++rust_psm_on_stack:
++.functype rust_psm_on_stack (i32, i32, i32, i32, i32) -> ()
++    .local i32, i32, i32
++    global.get __stack_pointer
++    local.set 5
++    global.get __stack_limit
++    local.set 6
++    global.get __stack_base
++    local.set 7
++
++    local.get 4
++    global.set __stack_limit
++    local.get 3
++    global.set __stack_base
++    local.get 3
++    global.set __stack_pointer
++
++    local.get 0
++    local.get 1
++    local.get 2
++    call_indirect (i32, i32) -> ()
++
++    # Restore the caller's window, then its pointer, which lies inside it.
++    local.get 6
++    global.set __stack_limit
++    local.get 7
++    global.set __stack_base
++    local.get 5
++    global.set __stack_pointer
++    end_function
++
++# (data, callback, sp, stack_base): never returns to the old stack.
++.globl rust_psm_replace_stack
++.type rust_psm_replace_stack,@function
++rust_psm_replace_stack:
++.functype rust_psm_replace_stack (i32, i32, i32, i32) -> ()
++    local.get 3
++    global.set __stack_limit
++    local.get 2
++    global.set __stack_base
++    local.get 2
++    global.set __stack_pointer
++    local.get 0
++    local.get 1
++    call_indirect (i32) -> ()
++    unreachable
++    end_function
+--- /dev/null
++++ b/src/tools/cargo/src/sources/registry/kandelo/system_deps.rs
+@@ -0,0 +1,60 @@
++
++/// The build target's cfg values, from the `CARGO_CFG_*` variables Cargo
++/// sets for build scripts.
++struct CargoCfgTarget {
++    os: String,
++    arch: String,
++    env: String,
++    abi: String,
++    vendor: String,
++    families: Vec<String>,
++    endian: String,
++    pointer_width: String,
++    has_atomic: Vec<String>,
++    panic: String,
++}
++
++impl CargoCfgTarget {
++    fn from_env(env: &EnvVariables) -> Option<Self> {
++        let get = |name: &str| env.get(name).unwrap_or_default();
++        let list = |name: &str| {
++            get(name)
++                .split(',')
++                .filter(|s| !s.is_empty())
++                .map(str::to_owned)
++                .collect()
++        };
++        Some(Self {
++            os: env.get("CARGO_CFG_TARGET_OS")?,
++            arch: get("CARGO_CFG_TARGET_ARCH"),
++            env: get("CARGO_CFG_TARGET_ENV"),
++            abi: get("CARGO_CFG_TARGET_ABI"),
++            vendor: get("CARGO_CFG_TARGET_VENDOR"),
++            families: list("CARGO_CFG_TARGET_FAMILY"),
++            endian: get("CARGO_CFG_TARGET_ENDIAN"),
++            pointer_width: get("CARGO_CFG_TARGET_POINTER_WIDTH"),
++            has_atomic: list("CARGO_CFG_TARGET_HAS_ATOMIC"),
++            panic: get("CARGO_CFG_PANIC"),
++        })
++    }
++}
++
++impl cfg_expr::expr::TargetMatcher for CargoCfgTarget {
++    fn matches(&self, tp: &cfg_expr::TargetPredicate) -> bool {
++        use cfg_expr::{targets::Endian, TargetPredicate as T};
++
++        match tp {
++            T::Os(v) => v.as_str() == self.os,
++            T::Arch(v) => v.as_str() == self.arch,
++            T::Env(v) => v.as_str() == self.env,
++            T::Abi(v) => v.as_str() == self.abi,
++            T::Vendor(v) => v.as_str() == self.vendor,
++            T::Family(v) => self.families.iter().any(|f| f == v.as_str()),
++            T::Endian(Endian::little) => self.endian == "little",
++            T::Endian(Endian::big) => self.endian == "big",
++            T::PointerWidth(w) => w.to_string() == self.pointer_width,
++            T::HasAtomic(a) => self.has_atomic.iter().any(|h| *h == a.to_string()),
++            T::Panic(v) => v.as_str() == self.panic,
++        }
++    }
++}
+--- /dev/null
++++ b/src/tools/cargo/src/sources/registry/kandelo.rs
+@@ -0,0 +1,408 @@
++//! Adds Kandelo support to crates that lack it, as they are unpacked.
++//!
++//! Many crates list the operating systems they support, or take every
++//! WebAssembly target to be one without files, threads or an operating system.
++//! Until their projects support Kandelo, Cargo edits its unpacked copy of them
++//! on Kandelo and says which crates it changed. The downloaded `.crate` files
++//! stay as published, so checksums and lock files are unaffected.
++
++use std::path::Path;
++
++use cargo_util::paths;
++
++use crate::util::{CargoResult, GlobalContext};
++use crate::workspace::PackageId;
++
++/// The version written to a crate's `.cargo-ok` file on Kandelo. Increase it when
++/// the edits change, so that Cargo unpacks the crates it unpacked before again.
++pub(super) const LOCK_VERSION: u32 = 1_002;
++
++/// Replaces every `from` in `path`, a file or a directory of Rust sources, by
++/// `to`. An empty `from` appends `to` to the file, creating it if needed, when
++/// an edit before it applied.
++struct Edit {
++    path: &'static str,
++    from: &'static str,
++    to: &'static str,
++}
++
++const fn edit(path: &'static str, from: &'static str, to: &'static str) -> Edit {
++    Edit { path, from, to }
++}
++
++/// Uses a crate's code for `$os` on Kandelo too.
++macro_rules! like {
++    ($os:literal, $path:literal) => {
++        edit(
++            $path,
++            concat!("target_os = \"", $os, "\""),
++            concat!("any(target_os = \"", $os, "\", target_os = \"kandelo\")"),
++        )
++    };
++}
++
++/// Takes only WebAssembly targets that aren't Unix to be without a system.
++macro_rules! unix_wasm {
++    ($path:literal) => {
++        [
++            edit(
++                $path,
++                "target_arch = \"wasm32\"",
++                "all(target_arch = \"wasm32\", not(unix))",
++            ),
++            edit(
++                $path,
++                "target_family = \"wasm\"",
++                "all(target_family = \"wasm\", not(unix))",
++            ),
++        ]
++    };
++}
++
++/// The edits for each crate. They are found by their text, so they fit any
++/// version that has it, and those that don't are left as they are.
++const PORTS: &[(&str, &[&[Edit]])] = &[
++    ("chrono", &[&unix_wasm!("Cargo.toml"), &unix_wasm!("src")]),
++    (
++        "cubecl-common",
++        &[&unix_wasm!("Cargo.toml"), &unix_wasm!("src")],
++    ),
++    ("dirs", &[&unix_wasm!("src")]),
++    ("errno", &[&[like!("linux", "src/unix.rs")]]),
++    (
++        "filetime",
++        &[
++            &unix_wasm!("src/lib.rs"),
++            &[like!("aix", "src/unix/mod.rs")],
++        ],
++    ),
++    // The systems whose getrandom function it calls, and where errno is.
++    (
++        "getrandom",
++        &[&[
++            like!("dragonfly", "Cargo.toml"),
++            like!("dragonfly", "src/lib.rs"),
++            like!("dragonfly", "src/backends.rs"),
++            like!("dragonfly", "src/use_file.rs"),
++            like!("linux", "src/util_libc.rs"),
++            like!("linux", "src/utils/get_errno.rs"),
++        ]],
++    ),
++    ("gix-config-value", &[&unix_wasm!("src")]),
++    ("gix-pack", &[&unix_wasm!("Cargo.toml")]),
++    ("instant", &[&unix_wasm!("src")]),
++    ("is_executable", &[&unix_wasm!("src")]),
++    (
++        "libloading",
++        &[&[edit(
++            "src/os/unix/consts.rs",
++            "            target_os = \"linux\",\n",
++            "            target_os = \"linux\",\n            target_os = \"kandelo\",\n",
++        )]],
++    ),
++    (
++        "mac_address",
++        &[&[like!("linux", "Cargo.toml"), like!("linux", "src")]],
++    ),
++    // epoll, eventfd, pipe2 and accept4, but not abstract socket addresses.
++    (
++        "mio",
++        &[
++            &unix_wasm!("src/lib.rs"),
++            &[
++                like!("linux", "src/net/tcp/socket.rs"),
++                like!("linux", "src/sys/unix/mod.rs"),
++                like!("linux", "src/sys/unix/net.rs"),
++                like!("linux", "src/sys/unix/pipe.rs"),
++                like!("linux", "src/sys/unix/selector/mod.rs"),
++                like!("linux", "src/sys/unix/tcp.rs"),
++                like!("linux", "src/sys/unix/waker.rs"),
++            ],
++        ],
++    ),
++    // Its Linux code calls musl, which Kandelo's libc is.
++    (
++        "nix",
++        &[&[
++            like!("linux", "build.rs"),
++            like!("linux", "src"),
++            edit(
++                "src/sys/ioctl/linux.rs",
++                "target_arch = \"x86\",",
++                "target_arch = \"x86\", target_os = \"kandelo\",",
++            ),
++        ]],
++    ),
++    // There are no ELF programs on Kandelo.
++    (
++        "object",
++        &[&[edit(
++            "src/read/mod.rs",
++            "    unix,\n    not(target_",
++            "    unix,\n    not(target_family = \"wasm\"),\n    not(target_",
++        )]],
++    ),
++    (
++        "open",
++        &[&[like!("linux", "Cargo.toml"), like!("linux", "src/lib.rs")]],
++    ),
++    // A 32-bit musl's timespec has private padding.
++    (
++        "parking_lot_core",
++        &[&[edit(
++            "src/thread_parker/unix.rs",
++            "libc::timespec {\n        tv_nsec: nsec,\n        tv_sec: sec,\n    })",
++            "{\n        let mut ts: libc::timespec = unsafe { core::mem::zeroed() };\n        \
++             ts.tv_sec = sec;\n        ts.tv_nsec = nsec;\n        ts\n    })",
++        )]],
++    ),
++    // Kandelo checks the stack pointer against the thread's stack, so changing
++    // stacks takes the new one's base, as it does on Windows.
++    (
++        "psm",
++        &[&[
++            edit(
++                "build.rs",
++                "        (\"wasm32\", _, _, _) =>",
++                "        (\"wasm32\", _, \"kandelo\", _) => \
++                 Some((\"src/arch/wasm32_kandelo.s\", true)),\n        \
++                 (\"wasm32\", _, _, _) =>",
++            ),
++            edit(
++                "src/arch/wasm32_kandelo.s",
++                "",
++                include_str!("kandelo/psm.s"),
++            ),
++            like!("windows", "src/lib.rs"),
++        ]],
++    ),
++    (
++        "rustix",
++        &[&[
++            edit(
++                "src/backend/libc/fs/types.rs",
++                "            target_os = \"l4re\",\n            target_os = \"linux\",\n",
++                "            target_os = \"l4re\",\n            target_os = \"linux\",\n            \
++                 target_os = \"kandelo\",\n",
++            ),
++            edit(
++                "src/backend/libc/fs/types.rs",
++                "            target_os = \"linux\",\n            target_os = \"emscripten\",\n",
++                "            target_os = \"linux\",\n            target_os = \"kandelo\",\n            \
++                 target_os = \"emscripten\",\n",
++            ),
++            like!("aix", "src/ioctl/mod.rs"),
++        ]],
++    ),
++    // musl's msghdr counts its buffers with an int.
++    (
++        "socket2",
++        &[&[edit(
++            "src/sys/unix.rs",
++            "        target_os = \"linux\",\n        any(\n            target_env = \"musl\",",
++            "        any(target_os = \"linux\", target_os = \"kandelo\"),\n        any(\n            \
++             target_env = \"musl\",",
++        )]],
++    ),
++    // It knows the targets built into rustc by name, and Kandelo isn't one yet.
++    (
++        "system-deps",
++        &[&[
++            edit(
++                "src/lib.rs",
++                "        } else {\n            // Attempt to parse the triple, the target is not an official builtin\n",
++                "        } else if let Some(target) = CargoCfgTarget::from_env(&self.env) {\n            \
++                 cfg.eval(|pred| match pred {\n                \
++                 Predicate::Target(tp) => Some(tp.matches(&target)),\n                \
++                 _ => None,\n            })\n        } else {\n            \
++                 // Attempt to parse the triple, the target is not an official builtin\n",
++            ),
++            edit("src/lib.rs", "", include_str!("kandelo/system_deps.rs")),
++        ]],
++    ),
++    ("termios", &[&[like!("linux", "src/os/mod.rs")]]),
++    // Its build script fails for a target it can't name.
++    (
++        "target-lexicon",
++        &[&[
++            edit(
++                "src/targets.rs",
++                "    Linux,\n",
++                "    Kandelo,\n    Linux,\n",
++            ),
++            edit(
++                "src/targets.rs",
++                "            Linux => Cow::Borrowed(\"linux\"),\n",
++                "            Kandelo => Cow::Borrowed(\"kandelo\"),\n            \
++                 Linux => Cow::Borrowed(\"linux\"),\n",
++            ),
++            edit(
++                "src/targets.rs",
++                "            Linux => \"linux\",\n",
++                "            Kandelo => \"kandelo\",\n            Linux => \"linux\",\n",
++            ),
++            edit(
++                "src/targets.rs",
++                "            \"linux\" => Linux,\n",
++                "            \"kandelo\" => Kandelo,\n            \"linux\" => Linux,\n",
++            ),
++        ]],
++    ),
++    ("tar", &[&unix_wasm!("src")]),
++    (
++        "time",
++        &[
++            &unix_wasm!("src/sys.rs"),
++            // musl's timespec has padding on 32-bit machines, which a struct
++            // literal can't name.
++            &[
++                edit(
++                    "src/sys.rs",
++                    "libc::timespec { tv_sec: 0, tv_nsec: 0 }",
++                    "unsafe { std::mem::zeroed::<libc::timespec>() }",
++                ),
++                edit(
++                    "src/sys.rs",
++                    "libc::timespec {\n                        tv_sec: 0,\n                        tv_nsec: 0,\n                    }",
++                    "unsafe { std::mem::zeroed::<libc::timespec>() }",
++                ),
++            ],
++        ],
++    ),
++    (
++        "tokio",
++        &[
++            &unix_wasm!("Cargo.toml"),
++            &unix_wasm!("src"),
++            &[like!("linux", "src/net/unix/ucred.rs")],
++        ],
++    ),
++    // Takes WebAssembly for a browser.
++    (
++        "whoami",
++        &[&unix_wasm!("Cargo.toml"), &unix_wasm!("src/lib.rs")],
++    ),
++];
++
++/// Changes the crate unpacked in `dir` to support Kandelo, if it needs it.
++pub(super) fn port(gctx: &GlobalContext, pkg: PackageId, dir: &Path) -> CargoResult<()> {
++    let name = pkg.name();
++    let libc = name == "libc" && pkg.version().major == 0;
++    if (edits(&name).next().is_none() && !libc) || supports_kandelo(dir)? {
++        return Ok(());
++    }
++
++    let mut changed = libc && replace_libc(gctx, pkg, dir)?;
++    for edit in edits(&name) {
++        let path = dir.join(edit.path);
++        if edit.from.is_empty() {
++            if changed {
++                paths::append(&path, edit.to.as_bytes())?;
++            }
++        } else if path.is_dir() {
++            for entry in walkdir::WalkDir::new(&path) {
++                changed |= apply(edit, entry?.path())?;
++            }
++        } else {
++            changed |= apply(edit, &path)?;
++        }
++    }
++    if changed {
++        gctx.shell()
++            .status("Porting", format!("{name} v{} to Kandelo", pkg.version()))?;
++    }
++    Ok(())
++}
++
++/// Makes a crate's edits to its `Cargo.toml` in `target`, the target of one of its
++/// dependencies in the index, which Cargo resolves dependencies from.
++pub(super) fn port_target(name: &str, target: &mut String) {
++    for edit in edits(name).filter(|edit| edit.path == "Cargo.toml") {
++        *target = target.replace(edit.from, edit.to);
++    }
++}
++
++/// The edits for the crate `name`.
++fn edits(name: &str) -> impl Iterator<Item = &'static Edit> {
++    PORTS
++        .iter()
++        .filter(move |(port, _)| *port == name)
++        .flat_map(|(_, edits)| edits.iter().copied().flatten())
++}
++
++/// Whether any of a crate's Rust sources already names Kandelo.
++fn supports_kandelo(dir: &Path) -> CargoResult<bool> {
++    for entry in walkdir::WalkDir::new(dir) {
++        let entry = entry?;
++        if entry.path().extension().is_some_and(|ext| ext == "rs")
++            && String::from_utf8_lossy(&paths::read_bytes(entry.path())?).contains("\"kandelo\"")
++        {
++            return Ok(true);
++        }
++    }
++    Ok(false)
++}
++
++/// Makes one edit to a file and returns whether it changed.
++fn apply(edit: &Edit, path: &Path) -> CargoResult<bool> {
++    let extension = path.extension().and_then(|ext| ext.to_str());
++    if !matches!(extension, Some("rs" | "toml")) {
++        return Ok(false);
++    }
++    let Ok(text) = std::fs::read_to_string(path) else {
++        return Ok(false);
++    };
++    let mut new = text.replace(edit.from, edit.to);
++    if extension == Some("toml") {
++        // A target's table can be named in double quotes.
++        let escape = |text: &str| text.replace('"', "\\\"");
++        new = new.replace(&escape(edit.from), &escape(edit.to));
++    }
++    let changed = new != text;
++    if changed {
++        paths::write(path, new)?;
++    }
++    Ok(changed)
++}
++
++/// Replaces a libc crate that doesn't know Kandelo by the one Rust's standard
++/// library is built from, which does. libc 0.2 releases only add declarations,
++/// so one release can stand in for the others.
++fn replace_libc(gctx: &GlobalContext, pkg: PackageId, dir: &Path) -> CargoResult<bool> {
++    let cargo = gctx.cargo_exe()?.canonicalize()?;
++    let Some(prefix) = cargo.parent().and_then(Path::parent) else {
++        return Ok(false);
++    };
++    let Some(libc) = std::fs::read_dir(prefix.join("lib/rustlib/src/rust/library/vendor"))
++        .into_iter()
++        .flatten()
++        .filter_map(|entry| Some(entry.ok()?.path()))
++        .find(|path| {
++            let name = path.file_name().and_then(|name| name.to_str());
++            name.is_some_and(|name| name.starts_with("libc-0.2."))
++        })
++    else {
++        return Ok(false);
++    };
++
++    paths::remove_dir_all(dir)?;
++    for entry in walkdir::WalkDir::new(&libc) {
++        let entry = entry?;
++        let to = dir.join(entry.path().strip_prefix(&libc)?);
++        if entry.file_type().is_dir() {
++            paths::create_dir_all(&to)?;
++        } else if entry.file_name() != ".cargo-checksum.json" {
++            paths::write(&to, paths::read_bytes(entry.path())?)?;
++        }
++    }
++
++    // Cargo and the crates that use it expect the version they asked for.
++    let manifest = dir.join("Cargo.toml");
++    let text = paths::read(&manifest)?;
++    let version = text.lines().find(|line| line.starts_with("version = "));
++    if let Some(version) = version {
++        let new = format!("version = \"{}\"", pkg.version());
++        paths::write(&manifest, text.replacen(version, &new, 1))?;
++    }
++    Ok(true)
++}
+--- a/src/tools/cargo/src/sources/registry/mod.rs
++++ b/src/tools/cargo/src/sources/registry/mod.rs
+@@ -222,6 +222,13 @@
+ /// Not to be confused with `.cargo-ok` file in git sources.
+ const PACKAGE_SOURCE_LOCK: &str = ".cargo-ok";
+
++/// The version of the `.cargo-ok` file.
++const LOCK_VERSION: u32 = if cfg!(target_os = "kandelo") {
++    kandelo::LOCK_VERSION
++} else {
++    1
++};
++
+ pub const CRATES_IO_INDEX: &str = "https://github.com/rust-lang/crates.io-index";
+ pub const CRATES_IO_HTTP_INDEX: &str = "sparse+https://index.crates.io/";
+ pub const CRATES_IO_REGISTRY: &str = "crates-io";
+@@ -401,6 +408,7 @@
+ mod download;
+ mod http_remote;
+ pub(crate) mod index;
++mod kandelo;
+ pub use index::IndexSummary;
+ mod git_remote;
+ mod local;
+@@ -562,7 +570,7 @@
+         let unpack_dir = path.parent().unwrap();
+         match fs::read_to_string(path) {
+             Ok(ok) => match serde_json::from_str::<LockMetadata>(&ok) {
+-                Ok(lock_meta) if lock_meta.v == 1 => {
++                Ok(lock_meta) if lock_meta.v == LOCK_VERSION => {
+                     self.gctx
+                         .deferred_global_last_use()?
+                         .mark_registry_src_used(global_cache_tracker::RegistrySrc {
+@@ -589,6 +597,9 @@
+
+         let bytes_written = unpack(self.gctx, tarball, unpack_dir, &|_| true)?;
+         update_mtime_for_generated_files(unpack_dir);
++        if cfg!(target_os = "kandelo") {
++            kandelo::port(self.gctx, pkg, unpack_dir)?;
++        }
+
+         // Now that we've finished unpacking, create and write to the lock file to indicate that
+         // unpacking was successful.
+@@ -599,7 +610,7 @@
+             .open(&path)
+             .with_context(|| format!("failed to open `{}`", path.display()))?;
+
+-        let lock_meta = LockMetadata { v: 1 };
++        let lock_meta = LockMetadata { v: LOCK_VERSION };
+         write!(ok, "{}", serde_json::to_string(&lock_meta).unwrap())?;
+
+         self.gctx
+@@ -637,6 +648,9 @@
+             File::open(path).with_context(|| format!("failed to open {}", path.display()))?;
+         unpack(self.gctx, &tarball, &dst, include)?;
+         update_mtime_for_generated_files(&dst);
++        if cfg!(target_os = "kandelo") {
++            kandelo::port(self.gctx, *pkg, &dst)?;
++        }
+         Ok(dst)
+     }
+
