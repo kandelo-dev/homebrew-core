@@ -1,0 +1,604 @@
+# Purpose: add VID_TARGET=fbdev and IN_TARGET=fbdev: a video driver that draws
+# on /dev/fb0, and an input driver that reads the keyboard from the terminal and
+# the mouse from /dev/input/mice.
+#
+# Reason: TyrQuake's drivers need X11, SDL or Windows. Kandelo's machines show
+# Quake on the framebuffer, with no window system running.
+#
+# Justification: the drivers use only the interfaces that programs such as
+# fbDOOM draw and read with, and change nothing for the other drivers. TyrQuake
+# could take them.
+#
+# Exit: drop once TyrQuake can draw on a framebuffer.
+#
+# @suggest-upstream
+--- a/Makefile
++++ b/Makefile
+@@ -959,6 +959,10 @@ ifeq ($(VID_TARGET),null)
+ SW_OBJS += vid_null.o
+ GL_OBJS += vid_null.o
+ endif
++ifeq ($(VID_TARGET),fbdev)
++SW_OBJS += vid_fbdev.o
++GL_OBJS += vid_null.o
++endif
+ 
+ # ----------------
+ # 2. Input driver
+@@ -982,6 +986,9 @@ endif
+ ifeq ($(IN_TARGET),null)
+ CL_OBJS += in_null.o
+ endif
++ifeq ($(IN_TARGET),fbdev)
++CL_OBJS += in_fbdev.o
++endif
+ 
+ # ----------------
+ # 3. CD driver
+--- /dev/null
++++ b/common/in_fbdev.c
+@@ -0,0 +1,264 @@
++/*
++Copyright (C) 1996-1997 Id Software, Inc.
++
++This program is free software; you can redistribute it and/or
++modify it under the terms of the GNU General Public License
++as published by the Free Software Foundation; either version 2
++of the License, or (at your option) any later version.
++
++This program is distributed in the hope that it will be useful,
++but WITHOUT ANY WARRANTY; without even the implied warranty of
++MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
++
++See the GNU General Public License for more details.
++
++You should have received a copy of the GNU General Public License
++along with this program; if not, write to the Free Software
++Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
++
++*/
++// in_fbdev.c -- keyboard and mouse input for the framebuffer.
++//
++// The terminal delivers the keyboard as one-byte Linux MEDIUMRAW codes (bit 7
++// = release), the mode we set with KDSKBMODE, and mouse motion comes as PS/2
++// packets on /dev/input/mice. We translate keycodes to TyrQuake
++// keysyms and accumulate mouse deltas for IN_Move. This backend also owns
++// Sys_SendKeyEvents for the fbdev video target (each video backend supplies
++// its own).
++
++#include <fcntl.h>
++#include <sys/ioctl.h>
++#include <sys/kd.h>
++#include <termios.h>
++#include <unistd.h>
++
++#include "client.h"
++#include "common.h"
++#include "console.h"
++#include "input.h"
++#include "keys.h"
++#include "quakedef.h"
++#include "sys.h"
++#include "vid.h"
++
++cvar_t _windowed_mouse = { "_windowed_mouse", "0", CVAR_CONFIG };
++static cvar_t m_filter = { "m_filter", "0" };
++
++static qboolean mouse_available = false;
++static int mouse_x, mouse_y;
++static int old_mouse_x, old_mouse_y;
++
++static int mice_fd = -1;
++static int mouse_buttons = 0;
++
++static struct termios saved_term;
++static qboolean have_saved_term = false;
++static int saved_kbmode;
++
++/*
++ * Linux input-event keycode (input-event-codes.h) -> TyrQuake keysym.
++ * We read the one-byte MEDIUMRAW form, so only codes
++ * 0..127 arrive; index the table directly. Zero means "no mapping".
++ */
++static const int linux_to_quake[128] = {
++    [1] = K_ESCAPE,
++    [2] = '1', [3] = '2', [4] = '3', [5] = '4', [6] = '5',
++    [7] = '6', [8] = '7', [9] = '8', [10] = '9', [11] = '0',
++    [12] = '-', [13] = '=', [14] = K_BACKSPACE, [15] = K_TAB,
++    [16] = 'q', [17] = 'w', [18] = 'e', [19] = 'r', [20] = 't',
++    [21] = 'y', [22] = 'u', [23] = 'i', [24] = 'o', [25] = 'p',
++    [26] = '[', [27] = ']', [28] = K_ENTER, [29] = K_LCTRL,
++    [30] = 'a', [31] = 's', [32] = 'd', [33] = 'f', [34] = 'g',
++    [35] = 'h', [36] = 'j', [37] = 'k', [38] = 'l', [39] = ';',
++    [40] = '\'', [41] = '`', [42] = K_LSHIFT, [43] = '\\',
++    [44] = 'z', [45] = 'x', [46] = 'c', [47] = 'v', [48] = 'b',
++    [49] = 'n', [50] = 'm', [51] = ',', [52] = '.', [53] = '/',
++    [54] = K_RSHIFT, [55] = K_KP_MULTIPLY, [56] = K_LALT, [57] = ' ',
++    [58] = K_CAPSLOCK,
++    [59] = K_F1, [60] = K_F2, [61] = K_F3, [62] = K_F4, [63] = K_F5,
++    [64] = K_F6, [65] = K_F7, [66] = K_F8, [67] = K_F9, [68] = K_F10,
++    [69] = K_NUMLOCK, [70] = K_SCROLLOCK,
++    [71] = K_KP7, [72] = K_KP8, [73] = K_KP9, [74] = K_KP_MINUS,
++    [75] = K_KP4, [76] = K_KP5, [77] = K_KP6, [78] = K_KP_PLUS,
++    [79] = K_KP1, [80] = K_KP2, [81] = K_KP3, [82] = K_KP0,
++    [83] = K_KP_PERIOD, [87] = K_F11, [88] = K_F12,
++    [96] = K_KP_ENTER, [97] = K_RCTRL, [98] = K_KP_DIVIDE,
++    [100] = K_RALT, [102] = K_HOME, [103] = K_UPARROW, [104] = K_PGUP,
++    [105] = K_LEFTARROW, [106] = K_RIGHTARROW, [107] = K_END,
++    [108] = K_DOWNARROW, [109] = K_PGDN, [110] = K_INS, [111] = K_DEL,
++};
++
++static void
++IN_PollMice(void)
++{
++    unsigned char pkt[3];
++
++    if (mice_fd < 0)
++	return;
++
++    while (read(mice_fd, pkt, 3) == 3) {
++	int nb = pkt[0] & 0x07;
++	mouse_x += (signed char)pkt[1];
++	/* PS/2 dy is positive-up; TyrQuake's mouse look expects positive-down
++	 * (mouse down -> look down), matching the X11 backend, so negate. */
++	mouse_y -= (signed char)pkt[2];
++	if ((nb ^ mouse_buttons) & 0x01)
++	    Key_Event(K_MOUSE1, (nb & 0x01) ? true : false);
++	if ((nb ^ mouse_buttons) & 0x02)
++	    Key_Event(K_MOUSE2, (nb & 0x02) ? true : false);
++	if ((nb ^ mouse_buttons) & 0x04)
++	    Key_Event(K_MOUSE3, (nb & 0x04) ? true : false);
++	mouse_buttons = nb;
++    }
++}
++
++/*
++ * Pump keyboard bytes from stdin (MEDIUMRAW) and drain the mouse queue.
++ * Called by the engine each frame.
++ */
++void
++Sys_SendKeyEvents(void)
++{
++    unsigned char b;
++
++    IN_PollMice();
++
++    while (read(STDIN_FILENO, &b, 1) == 1) {
++	int down = (b & 0x80) ? 0 : 1;
++	int code = b & 0x7f;
++	int qk = linux_to_quake[code];
++	if (qk)
++	    Key_Event((knum_t)qk, down ? true : false);
++    }
++}
++
++void
++IN_Init(void)
++{
++    int flags;
++
++    mouse_available = COM_CheckParm("-nomouse") ? false : true;
++
++    /*
++     * In MEDIUMRAW mode the terminal delivers one-byte Linux keycodes. Many
++     * keycodes fall in the ASCII control range (e.g. Enter = 28 = 0x1C = ^\),
++     * so the tty line discipline must NOT interpret them: with ISIG on, keycode
++     * 0x1C is VQUIT and would send SIGQUIT (killing the engine on Enter), 0x03
++     * would be VINTR, etc. Put stdin in raw mode so every keycode byte is
++     * delivered verbatim, and restore the previous settings on shutdown.
++     */
++    if (tcgetattr(STDIN_FILENO, &saved_term) == 0) {
++	struct termios raw = saved_term;
++	raw.c_lflag &= ~(ICANON | ECHO | ISIG | IEXTEN);
++	raw.c_iflag &= ~(IXON | ICRNL | INLCR | IGNCR | ISTRIP | BRKINT | INPCK);
++	raw.c_cc[VMIN] = 0;
++	raw.c_cc[VTIME] = 0;
++	tcsetattr(STDIN_FILENO, TCSANOW, &raw);
++	have_saved_term = true;
++	if (ioctl(STDIN_FILENO, KDGKBMODE, &saved_kbmode) != 0 ||
++	    ioctl(STDIN_FILENO, KDSKBMODE, K_MEDIUMRAW) != 0)
++	    Con_Printf("Keyboard: the terminal has no raw mode.\n");
++    }
++
++    /* Keyboard arrives on stdin; never block the game loop waiting for it. */
++    flags = fcntl(STDIN_FILENO, F_GETFL, 0);
++    if (flags != -1)
++	fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
++
++    if (mouse_available) {
++	mice_fd = open("/dev/input/mice", O_RDONLY | O_NONBLOCK);
++	if (mice_fd < 0) {
++	    Con_Printf("Mouse: /dev/input/mice unavailable; mouse disabled.\n");
++	    mouse_available = false;
++	}
++    }
++}
++
++void
++IN_Shutdown(void)
++{
++    if (mice_fd >= 0) {
++	close(mice_fd);
++	mice_fd = -1;
++    }
++    mouse_available = false;
++    if (have_saved_term) {
++	ioctl(STDIN_FILENO, KDSKBMODE, saved_kbmode);
++	tcsetattr(STDIN_FILENO, TCSANOW, &saved_term);
++	have_saved_term = false;
++    }
++}
++
++void
++IN_Commands(void)
++{
++    IN_PollMice();
++}
++
++static void
++IN_MouseMove(usercmd_t *cmd)
++{
++    if (!mouse_available)
++	return;
++
++    if (m_filter.value) {
++	mouse_x = (mouse_x + old_mouse_x) * 0.5;
++	mouse_y = (mouse_y + old_mouse_y) * 0.5;
++    }
++    old_mouse_x = mouse_x;
++    old_mouse_y = mouse_y;
++
++    mouse_x *= sensitivity.value;
++    mouse_y *= sensitivity.value;
++
++    if ((in_strafe.state & 1) || (lookstrafe.value && ((in_mlook.state & 1) ^ (int)m_freelook.value)))
++	cmd->sidemove += m_side.value * mouse_x;
++    else
++	cl.viewangles[YAW] -= m_yaw.value * mouse_x;
++
++    if ((in_mlook.state & 1) ^ (int)m_freelook.value)
++	if (mouse_x || mouse_y)
++	    V_StopPitchDrift();
++
++    if (((in_mlook.state & 1) ^ (int)m_freelook.value) && !(in_strafe.state & 1)) {
++	cl.viewangles[PITCH] += m_pitch.value * mouse_y;
++	if (cl.viewangles[PITCH] > cl_maxpitch.value)
++	    cl.viewangles[PITCH] = cl_maxpitch.value;
++	if (cl.viewangles[PITCH] < cl_minpitch.value)
++	    cl.viewangles[PITCH] = cl_minpitch.value;
++    } else {
++	if ((in_strafe.state & 1) && noclip_anglehack)
++	    cmd->upmove -= m_forward.value * mouse_y;
++	else
++	    cmd->forwardmove -= m_forward.value * mouse_y;
++    }
++    mouse_x = mouse_y = 0;
++}
++
++void
++IN_Move(usercmd_t *cmd)
++{
++    IN_MouseMove(cmd);
++}
++
++void
++IN_Accumulate(void)
++{
++}
++
++void
++IN_ModeChanged(void)
++{
++}
++
++void
++IN_AddCommands(void)
++{
++}
++
++void
++IN_RegisterVariables(void)
++{
++    Cvar_RegisterVariable(&m_filter);
++    Cvar_RegisterVariable(&_windowed_mouse);
++}
+--- /dev/null
++++ b/common/vid_fbdev.c
+@@ -0,0 +1,297 @@
++/*
++Copyright (C) 1996-1997 Id Software, Inc.
++
++This program is free software; you can redistribute it and/or
++modify it under the terms of the GNU General Public License
++as published by the Free Software Foundation; either version 2
++of the License, or (at your option) any later version.
++
++This program is distributed in the hope that it will be useful,
++but WITHOUT ANY WARRANTY; without even the implied warranty of
++MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
++
++See the GNU General Public License for more details.
++
++You should have received a copy of the GNU General Public License
++along with this program; if not, write to the Free Software
++Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
++
++*/
++// vid_fbdev.c -- framebuffer (/dev/fb0) video driver.
++//
++// The driver uses the framebuffer's present mode, which must have packed
++// BGRA32 pixels. We render Quake's 8-bit paletted software output into a
++// private buffer and, each VID_Update, expand it to BGRA32 through a palette
++// lookup table straight into the mmap'd framebuffer.
++
++#include <stdint.h>
++#include <stdlib.h>
++#include <string.h>
++#include <fcntl.h>
++#include <unistd.h>
++#include <sys/mman.h>
++#include <sys/ioctl.h>
++#include <linux/fb.h>
++
++#include "common.h"
++#include "d_iface.h"
++#include "d_local.h"
++#include "quakedef.h"
++#include "sys.h"
++#include "vid.h"
++
++#ifdef NQ_HACK
++#include "host.h"
++#endif
++
++viddef_t vid;			// global video state
++
++unsigned short d_8to16table[256];
++unsigned d_8to24table[256];
++
++/* Fallback geometry if the fbdev ioctls are unavailable. Matches Kandelo's
++ * /dev/fb0. */
++#define FBDEV_DEFAULT_WIDTH 640
++#define FBDEV_DEFAULT_HEIGHT 400
++
++static int fb_fd = -1;
++static uint32_t *fb_mem = NULL;
++static size_t fb_map_len = 0;
++static int fb_width = FBDEV_DEFAULT_WIDTH;
++static int fb_height = FBDEV_DEFAULT_HEIGHT;
++static int fb_stride_px = FBDEV_DEFAULT_WIDTH;	/* uint32 pixels per row */
++
++static byte *fbdev_buffer = NULL;
++static short *fbdev_zbuffer = NULL;
++static byte *fbdev_surfcache = NULL;
++
++void
++VID_GetDesktopRect(vrect_t *rect)
++{
++    rect->x = 0;
++    rect->y = 0;
++    rect->width = fb_width;
++    rect->height = fb_height;
++}
++
++void
++VID_ShiftPalette(const byte *palette)
++{
++    VID_SetPalette(palette);
++}
++
++void
++VID_SetPalette(const byte *palette)
++{
++    int i;
++
++    for (i = 0; i < 256; i++) {
++	unsigned r = palette[0];
++	unsigned g = palette[1];
++	unsigned b = palette[2];
++	palette += 3;
++	/* BGRA32: byte0=B, byte1=G, byte2=R, byte3=A. As a little-endian
++	 * uint32 that is 0xAARRGGBB. */
++	d_8to24table[i] = 0xFF000000u | (r << 16) | (g << 8) | b;
++    }
++}
++
++void
++VID_InitColormap(const byte *palette)
++{
++    vid.colormap = host_colormap;
++    vid.fullbright = 256 - LittleLong(*((int *)vid.colormap + 2048));
++}
++
++void
++VID_Init(const byte *palette)
++{
++    struct fb_var_screeninfo vinfo;
++    struct fb_fix_screeninfo finfo;
++    int width, height, stride_px, buf_pixels, surfcachesize;
++
++    fb_fd = open("/dev/fb0", O_RDWR);
++    if (fb_fd < 0)
++	Sys_Error("VID: couldn't open /dev/fb0");
++
++    width = FBDEV_DEFAULT_WIDTH;
++    height = FBDEV_DEFAULT_HEIGHT;
++    stride_px = width;
++    fb_map_len = (size_t)width * height * 4;
++
++    if (ioctl(fb_fd, FBIOGET_VSCREENINFO, &vinfo) == 0) {
++	width = (int)vinfo.xres;
++	height = (int)vinfo.yres;
++	stride_px = width;
++	fb_map_len = (size_t)width * height * 4;
++    }
++    if (ioctl(fb_fd, FBIOGET_FSCREENINFO, &finfo) == 0) {
++	if (finfo.line_length)
++	    stride_px = (int)(finfo.line_length / 4);
++	if (finfo.smem_len)
++	    fb_map_len = (size_t)finfo.smem_len;
++    }
++
++    fb_width = width;
++    fb_height = height;
++    fb_stride_px = stride_px;
++
++    fb_mem = mmap(NULL, fb_map_len, PROT_READ | PROT_WRITE, MAP_SHARED,
++		  fb_fd, 0);
++    if (fb_mem == MAP_FAILED) {
++	fb_mem = NULL;
++	Sys_Error("VID: couldn't mmap /dev/fb0");
++    }
++
++    vid.width = vid.conwidth = width;
++    vid.height = vid.conheight = height;
++    vid.rowbytes = vid.conrowbytes = width;
++    vid.aspect = 1.0;
++    vid.numpages = 1;
++    vid.recalc_refdef = 1;
++    vid.stretchblit = false;
++    vid.output.scale = 1;
++    vid.output.width = width;
++    vid.output.height = height;
++
++    VID_InitColormap(palette);
++
++    /* Private 8-bit render target + z-buffer + surface cache + warp buffer. */
++    buf_pixels = width * height;
++    fbdev_buffer = malloc(buf_pixels);
++    fbdev_zbuffer = malloc(buf_pixels * sizeof(*fbdev_zbuffer));
++    surfcachesize = D_SurfaceCacheForRes(width, height);
++    fbdev_surfcache = malloc(surfcachesize);
++    r_warpbuffer = malloc(buf_pixels);
++    if (!fbdev_buffer || !fbdev_zbuffer || !fbdev_surfcache || !r_warpbuffer)
++	Sys_Error("VID: not enough memory for %dx%d framebuffer", width, height);
++
++    vid.buffer = vid.conbuffer = vid.direct = fbdev_buffer;
++    d_pzbuffer = fbdev_zbuffer;
++    D_InitCaches(fbdev_surfcache, surfcachesize);
++
++    VID_SetPalette(palette);
++}
++
++void
++VID_Shutdown(void)
++{
++    if (fb_mem) {
++	munmap(fb_mem, fb_map_len);
++	fb_mem = NULL;
++    }
++    if (fb_fd >= 0) {
++	close(fb_fd);
++	fb_fd = -1;
++    }
++}
++
++void
++VID_Update(vrect_t *rects)
++{
++    int x, y;
++    const byte *src = fbdev_buffer;
++
++    (void)rects;			/* full-frame blit each update */
++    if (!fb_mem || !src)
++	return;
++
++    for (y = 0; y < fb_height; y++) {
++	uint32_t *dst = fb_mem + (size_t)y * fb_stride_px;
++	const byte *s = src + (size_t)y * vid.rowbytes;
++	for (x = 0; x < fb_width; x++)
++	    dst[x] = d_8to24table[s[x]];
++    }
++}
++
++/*
++================
++D_BeginDirectRect -- draw a small bitmap (e.g. the disc) straight to screen
++================
++*/
++void
++D_BeginDirectRect(int x, int y, const byte *pbitmap, int width, int height)
++{
++    int i, j, ox;
++
++    if (!fb_mem)
++	return;
++    ox = (x < 0) ? fb_width + x : x;
++    for (j = 0; j < height && (y + j) < fb_height; j++) {
++	uint32_t *dst = fb_mem + (size_t)(y + j) * fb_stride_px + ox;
++	const byte *s = pbitmap + (size_t)j * width;
++	for (i = 0; i < width && (ox + i) < fb_width; i++)
++	    dst[i] = d_8to24table[s[i]];
++    }
++}
++
++/*
++================
++D_EndDirectRect -- restore the region from the render buffer
++================
++*/
++void
++D_EndDirectRect(int x, int y, int width, int height)
++{
++    int i, j, ox;
++
++    if (!fb_mem || !fbdev_buffer)
++	return;
++    ox = (x < 0) ? fb_width + x : x;
++    for (j = 0; j < height && (y + j) < fb_height; j++) {
++	uint32_t *dst = fb_mem + (size_t)(y + j) * fb_stride_px + ox;
++	const byte *s = fbdev_buffer + (size_t)(y + j) * vid.rowbytes + ox;
++	for (i = 0; i < width && (ox + i) < fb_width; i++)
++	    dst[i] = d_8to24table[s[i]];
++    }
++}
++
++qboolean
++VID_CheckAdequateMem(int width, int height)
++{
++    return true;
++}
++
++void
++VID_ProcessEvents(void)
++{
++}
++
++void
++VID_LockBuffer(void)
++{
++}
++
++void
++VID_UnlockBuffer(void)
++{
++}
++
++void
++VID_AddCommands(void)
++{
++}
++
++void
++VID_RegisterVariables(void)
++{
++}
++
++qboolean
++VID_SetMode(const qvidmode_t *mode, const byte *palette)
++{
++    /* Single fixed mode; the framebuffer geometry cannot change. */
++    VID_SetPalette(palette);
++    return true;
++}
++
++void
++VID_SetDefaultMode(void)
++{
++}
++
++qboolean
++window_visible(void)
++{
++    return true;
++}

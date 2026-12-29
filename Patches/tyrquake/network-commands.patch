@@ -1,0 +1,32 @@
+# Purpose: register the console commands listen, maxplayers, port and slist.
+#
+# Reason: version 0.71 moved them into NET_AddCommands, which nothing calls. A
+# game started from the Multiplayer menu had one player and never listened, so
+# no other machine could join it.
+#
+# Justification: every system has this error, and no option avoids it for games
+# started from the menu.
+#
+# Exit: drop once a TyrQuake release calls NET_AddCommands.
+#
+# @suggest-upstream
+--- a/NQ/host.c
++++ b/NQ/host.c
+@@ -807,6 +807,7 @@ Commands_Init()
+     }
+ 
+     SV_AddCommands();
++    NET_AddCommands();
+ 
+     Cmd_AddCommand("game", Host_Gamedir_f);
+     Cmd_SetCompletion("game", Host_Gamedir_Arg_f);
+--- a/NQ/net.h
++++ b/NQ/net.h
+@@ -259,6 +259,7 @@ extern int net_activeconnections;
+ 
+ const char *NET_AdrToString(const netadr_t *a);
+ 
++void NET_AddCommands();
+ void NET_RegisterVariables();
+ void NET_Init();
+ void NET_Shutdown();

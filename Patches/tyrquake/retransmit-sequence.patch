@@ -1,0 +1,61 @@
+# Purpose: send a reliable message again under its own sequence number instead
+# of a new one.
+#
+# Reason: version 0.71 moved the first and the repeated transmission into one
+# SendPacket, which counts sendSequence up both times. After one lost or late
+# acknowledgement the same message had a new number, its acknowledgement was
+# discarded as stale, and the connection stalled.
+#
+# Justification: id's own ReSendMessage (WinQuake/net_dgrm.c) keeps the number,
+# so this restores Quake's protocol. It is a TyrQuake error on every system.
+#
+# Exit: drop once a TyrQuake release repeats the number.
+#
+# @suggest-upstream
+--- a/NQ/net_dgrm.c
++++ b/NQ/net_dgrm.c
+@@ -111,7 +111,7 @@ NET_Ban_f(client_t *client)
+ }
+ 
+ static int
+-SendPacket(qsocket_t *sock)
++SendPacket(qsocket_t *sock, unsigned int sequence)
+ {
+     unsigned int packetLen;
+     unsigned int dataLen;
+@@ -127,7 +127,7 @@ SendPacket(qsocket_t *sock)
+     packetLen = NET_HEADERSIZE + dataLen;
+ 
+     packetBuffer.length = BigLong(packetLen | (NETFLAG_DATA | eom));
+-    packetBuffer.sequence = BigLong(sock->sendSequence++);
++    packetBuffer.sequence = BigLong(sequence);
+     memcpy(packetBuffer.data, sock->sendMessage, dataLen);
+ 
+     if (sock->landriver->Write(sock->socket, &packetBuffer, packetLen, &sock->addr) == -1)
+@@ -157,7 +157,7 @@ Datagram_SendMessage(qsocket_t *sock, const sizebuf_t *data)
+     sock->sendMessageLength = data->cursize;
+     sock->canSend = false;
+ 
+-    return SendPacket(sock);
++    return SendPacket(sock, sock->sendSequence++);
+ }
+ 
+ static int
+@@ -165,7 +165,7 @@ SendMessageNext(qsocket_t *sock)
+ {
+     sock->sendNext = false;
+ 
+-    return SendPacket(sock);
++    return SendPacket(sock, sock->sendSequence++);
+ }
+ 
+ static int
+@@ -173,7 +173,7 @@ ReSendMessage(qsocket_t *sock)
+ {
+     sock->sendNext = false;
+ 
+-    return SendPacket(sock);
++    return SendPacket(sock, sock->sendSequence - 1);
+ }
+ 
+ 

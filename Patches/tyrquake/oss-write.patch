@@ -1,0 +1,255 @@
+# Purpose: add SND_TARGET=oss_write, a sound driver that writes the mixed sound
+# to /dev/dsp and asks the device how much is still queued. At the end it lets
+# the queued sound play, and discards it if the device has stopped.
+#
+# Reason: TyrQuake's snd_oss.c maps the device's buffer into memory. Kandelo's
+# /dev/dsp doesn't offer DSP_CAP_MMAP and DSP_CAP_TRIGGER, so that driver
+# refuses it and the game is silent.
+#
+# Justification: writing is how OSS devices are ordinarily used, and mapping is
+# optional in OSS, so other systems gain from this driver too. SND_TARGET
+# selects it, and the other drivers don't change. TyrQuake could take it.
+#
+# Exit: drop once TyrQuake can play through an OSS device without mapping it.
+#
+# @suggest-upstream
+--- a/Makefile
++++ b/Makefile
+@@ -1022,6 +1022,9 @@ endif
+ ifeq ($(SND_TARGET),oss)
+ CL_OBJS += snd_oss.o
+ endif
++ifeq ($(SND_TARGET),oss_write)
++CL_OBJS += snd_oss_write.o
++endif
+ ifeq ($(SND_TARGET),sndio)
+ CL_OBJS += snd_sndio.o
+ CL_LIBS += sndio
+--- /dev/null
++++ b/common/snd_oss_write.c
+@@ -0,0 +1,225 @@
++/*
++Copyright (C) 1996-1997 Id Software, Inc.
++
++This program is free software; you can redistribute it and/or
++modify it under the terms of the GNU General Public License
++as published by the Free Software Foundation; either version 2
++of the License, or (at your option) any later version.
++
++This program is distributed in the hope that it will be useful,
++but WITHOUT ANY WARRANTY; without even the implied warranty of
++MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
++
++See the GNU General Public License for more details.
++
++You should have received a copy of the GNU General Public License
++along with this program; if not, write to the Free Software
++Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
++*/
++// snd_oss_write.c -- OSS sound for devices that can't be mapped.
++//
++// snd_oss.c needs DSP_CAP_MMAP and DSP_CAP_TRIGGER, which not every OSS
++// device has. This backend keeps the engine's ring-buffer mixer model but pushes
++// newly-painted audio to the device with write() each SNDDMA_Submit, and
++// derives the play cursor from GETODELAY.
++//
++// Units follow snd_dma.c: paintedtime/soundtime are in sample PAIRS (frames);
++// shm->samples and SNDDMA_GetDMAPos are in mono samples.
++
++#include <fcntl.h>
++#include <unistd.h>
++#include <string.h>
++#include <time.h>
++#include <sys/ioctl.h>
++#include <sys/soundcard.h>
++
++#include "common.h"
++#include "console.h"
++#include "quakedef.h"
++#include "sound.h"
++#include "sys.h"
++
++#define SND_RATE 48000
++#define SND_BITS 16
++#define SND_CHANNELS 2
++
++static int audio_fd = -1;
++static int snd_inited = 0;
++static dma_t the_shm;
++static int written_frames = 0;	/* frames handed to /dev/dsp so far */
++
++qboolean
++SNDDMA_Init(void)
++{
++    int tmp, rc, speed, channels, buffer_bytes;
++
++    snd_inited = 0;
++    written_frames = 0;
++
++    audio_fd = open("/dev/dsp", O_WRONLY | O_NONBLOCK);
++    if (audio_fd < 0) {
++	Con_Printf("Could not open /dev/dsp\n");
++	return false;
++    }
++
++    tmp = AFMT_S16_LE;
++    rc = ioctl(audio_fd, SNDCTL_DSP_SETFMT, &tmp);
++    if (rc < 0 || tmp != AFMT_S16_LE) {
++	Con_Printf("Could not set /dev/dsp format to S16_LE\n");
++	close(audio_fd);
++	audio_fd = -1;
++	return false;
++    }
++
++    channels = SND_CHANNELS;
++    rc = ioctl(audio_fd, SNDCTL_DSP_CHANNELS, &channels);
++    if (rc < 0 || (channels != 1 && channels != 2))
++	channels = SND_CHANNELS;
++
++    speed = SND_RATE;
++    rc = ioctl(audio_fd, SNDCTL_DSP_SPEED, &speed);
++    if (rc < 0 || speed <= 0)
++	speed = SND_RATE;
++
++    shm = &the_shm;
++    memset(shm, 0, sizeof(*shm));
++    shm->samplebits = SND_BITS;
++    shm->channels = channels;
++    shm->speed = speed;
++    shm->samplepos = 0;
++    shm->submission_chunk = 1;
++    /* ~0.5s ring, power of two, counted in mono samples (as snd_sdl does). */
++    shm->samples = 1 << Q_log2(shm->speed * shm->channels / 2);
++
++    buffer_bytes = shm->samples * (shm->samplebits / 8);
++    shm->buffer = Hunk_AllocName(buffer_bytes, "shm->buffer");
++    memset(shm->buffer, 0, buffer_bytes);
++
++    snd_blocked = 0;
++    snd_inited = 1;
++
++    return true;
++}
++
++int
++SNDDMA_GetDMAPos(void)
++{
++    int odelay = 0;
++    int bps;
++    long written_mono, queued_mono, played_mono;
++
++    if (!snd_inited)
++	return 0;
++
++    bps = shm->samplebits / 8;
++    written_mono = (long)written_frames * shm->channels;
++    queued_mono = 0;
++    if (ioctl(audio_fd, SNDCTL_DSP_GETODELAY, &odelay) == 0 && odelay > 0)
++	queued_mono = odelay / bps;
++
++    played_mono = written_mono - queued_mono;
++    if (played_mono < 0)
++	played_mono = 0;
++
++    shm->samplepos = (int)(played_mono % shm->samples);
++    return shm->samplepos;
++}
++
++void
++SNDDMA_Submit(void)
++{
++    int bps, channels, max_frames, target;
++
++    if (!snd_inited || snd_blocked > 0)
++	return;
++
++    bps = shm->samplebits / 8;
++    channels = shm->channels;
++    max_frames = shm->samples / channels;	/* ring size in frames */
++    target = paintedtime;
++
++    /* Never trail the mixer by more than the ring; drop stale audio if we do. */
++    if (target - written_frames > max_frames)
++	written_frames = target - max_frames;
++
++    while (written_frames < target) {
++	int frame_pos = written_frames % max_frames;
++	int mono_pos = frame_pos * channels;
++	int frames_to_wrap = max_frames - frame_pos;
++	int frames_avail = target - written_frames;
++	int chunk_frames = frames_avail < frames_to_wrap ? frames_avail
++							 : frames_to_wrap;
++	int chunk_bytes = chunk_frames * channels * bps;
++	ssize_t w = write(audio_fd, shm->buffer + mono_pos * bps, chunk_bytes);
++	int wrote_frames;
++
++	if (w <= 0)
++	    break;			/* EAGAIN / device full; retry next frame */
++	wrote_frames = (int)(w / (channels * bps));
++	if (wrote_frames <= 0)
++	    break;
++	written_frames += wrote_frames;
++	if (wrote_frames < chunk_frames)
++	    break;			/* short write: device buffer is full */
++    }
++}
++
++static void
++SNDDMA_FinishPlayback(void)
++{
++    const struct timespec delay = { 0, 5000000 };
++    const int rate = shm->speed * shm->channels * (shm->samplebits / 8);
++    int queued;
++
++    if (ioctl(audio_fd, SNDCTL_DSP_GETODELAY, &queued) == 0) {
++        /* Check every 5 ms for the pending audio duration plus 10 ms. */
++        const long long polls = (200LL * queued + rate - 1) / rate + 2;
++        for (long long i = 0; queued > 0 && i < polls; ++i) {
++            nanosleep(&delay, NULL);
++            if (ioctl(audio_fd, SNDCTL_DSP_GETODELAY, &queued) != 0)
++                break;
++        }
++        if (queued == 0)
++            return;
++    }
++
++    /* The device has stopped playing; discard what it still holds. */
++    (void)ioctl(audio_fd, SNDCTL_DSP_RESET, 0);
++}
++
++void
++SNDDMA_Shutdown(void)
++{
++    if (snd_inited) {
++	if (audio_fd >= 0) {
++	    SNDDMA_FinishPlayback();
++	    close(audio_fd);
++	    audio_fd = -1;
++	}
++	snd_inited = 0;
++    }
++}
++
++int
++SNDDMA_LockBuffer(void)
++{
++    return 0;
++}
++
++void
++SNDDMA_UnlockBuffer(void)
++{
++}
++
++void
++S_BlockSound(void)
++{
++    snd_blocked++;
++}
++
++void
++S_UnblockSound(void)
++{
++    if (snd_blocked > 0)
++	snd_blocked--;
++}

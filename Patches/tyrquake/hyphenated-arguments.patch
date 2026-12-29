@@ -1,0 +1,31 @@
+# Purpose: end a +command on the command line only at a "+" or "-" that starts a
+# word.
+#
+# Reason: "+connect peer-2" became "connect peer", so the game couldn't join a
+# host with a hyphen in its name, as Kandelo's machines have.
+#
+# Justification: the parser changes the user's arguments before anything can
+# quote them, on every system, so only TyrQuake can fix it.
+#
+# Exit: drop once a TyrQuake release keeps hyphens inside arguments.
+#
+# @suggest-upstream
+--- a/common/cmd.c
++++ b/common/cmd.c
+@@ -276,11 +276,13 @@ Cmd_StuffCmds_f(void)
+     build[0] = 0;
+ 
+     for (i = 0; i < s - 1; i++) {
+-	if (text[i] == '+') {
++	if (text[i] == '+' && (i == 0 || text[i - 1] == ' ')) {
+ 	    i++;
+ 
+-	    for (j = i;
+-		 (text[j] != '+') && (text[j] != '-') && (text[j] != 0); j++);
++	    /* A hyphen inside a hostname is data, not an option prefix. */
++	    for (j = i; text[j] != 0; j++)
++		if ((text[j] == '+' || text[j] == '-') && text[j - 1] == ' ')
++		    break;
+ 
+ 	    c = text[j];
+ 	    text[j] = 0;
