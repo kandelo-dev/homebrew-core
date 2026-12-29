@@ -1,0 +1,29 @@
+# Purpose: Let flang use a module that itself uses another module, on machines
+# whose size_t has 32 bits.
+#
+# Reason: A module file records the 64-bit checksum of each module it uses.
+# ModFileReader::Read() keeps that checksum in a std::size_t, which drops its
+# upper half on these machines, so it never equals the file's own checksum.
+# Flang then stops while it builds its runtime: "Cannot use module file for
+# module '__fortran_builtins': File is not the right module file".
+#
+# Justification: The checksum has a type of its own, ModuleCheckSumType, which
+# the rest of the file uses. No build option changes this. The formula's build
+# covers it: __fortran_type_info.f90 doesn't compile without it.
+#
+# This belongs in LLVM: the two types are the same size on 64-bit machines.
+#
+# Exit: Drop this when an LLVM release has the change.
+#
+# @suggest-upstream
+--- a/flang/lib/Semantics/mod-file.cpp
++++ b/flang/lib/Semantics/mod-file.cpp
+@@ -1533,7 +1533,7 @@
+   bool ignoreChecksumMismatch{
+       context_.langOptions().OffloadDevice && isIntrinsic.value_or(false)};
+ 
+-  std::optional<size_t> requiredHash;
++  std::optional<ModuleCheckSumType> requiredHash;
+   if (!ignoreChecksumMismatch) {
+     requiredHash = context_.moduleDependences().GetRequiredHash(
+         name.ToString(), isIntrinsic.value_or(false));

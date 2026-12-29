@@ -1,0 +1,74 @@
+# Purpose: Build flang where the machine has a single rounding mode.
+#
+# Reason: When flang computes a constant with the host's math functions, it
+# first sets the rounding mode of the program it compiles, by the names
+# FE_TOWARDZERO, FE_UPWARD and FE_DOWNWARD. WebAssembly only rounds to nearest,
+# so Kandelo's fenv.h doesn't define them, and clang stops with "use of
+# undeclared identifier 'FE_TOWARDZERO'".
+#
+# Justification: C lets fenv.h define only the modes the machine has, so
+# Kandelo is right to leave them out, and no build option avoids the code. A
+# program that asks for a missing mode gets the warning flang already gives for
+# rounding away from zero, and its constant is rounded to nearest. Flang's
+# runtime library checks for such names the same way. Machines with all modes
+# behave as before. The formula's build covers it.
+#
+# This belongs in LLVM, for every target without these modes.
+#
+# Exit: Drop this when an LLVM release checks for the names.
+#
+# @suggest-upstream
+--- a/flang/lib/Evaluate/host.cpp
++++ b/flang/lib/Evaluate/host.cpp
+@@ -85,25 +85,44 @@ void HostFloatingPointEnvironment::SetUpHostFloatingPointEnvironment(
+   _mm_setcsr(currentMxcsr);
+ #endif
+ 
++  // C defines a rounding mode's macro only where the machine has the mode.
++  // WebAssembly, for example, has only TiesToEven.
++  int hostRounding{FE_TONEAREST};
++  const char *unavailable{nullptr};
+   switch (context.targetCharacteristics().roundingMode().mode) {
+   case common::RoundingMode::TiesToEven:
+-    fesetround(FE_TONEAREST);
+     break;
+   case common::RoundingMode::ToZero:
+-    fesetround(FE_TOWARDZERO);
++#ifdef FE_TOWARDZERO
++    hostRounding = FE_TOWARDZERO;
++#else
++    unavailable = "ToZero";
++#endif
+     break;
+   case common::RoundingMode::Up:
+-    fesetround(FE_UPWARD);
++#ifdef FE_UPWARD
++    hostRounding = FE_UPWARD;
++#else
++    unavailable = "Up";
++#endif
+     break;
+   case common::RoundingMode::Down:
+-    fesetround(FE_DOWNWARD);
++#ifdef FE_DOWNWARD
++    hostRounding = FE_DOWNWARD;
++#else
++    unavailable = "Down";
++#endif
+     break;
+   case common::RoundingMode::TiesAwayFromZero:
+-    fesetround(FE_TONEAREST);
+-    context.Warn(common::UsageWarning::FoldingFailure,
+-        "TiesAwayFromZero rounding mode is not available when folding constants with host runtime; using TiesToEven instead"_warn_en_US);
++    unavailable = "TiesAwayFromZero";
+     break;
+   }
++  fesetround(hostRounding);
++  if (unavailable) {
++    context.Warn(common::UsageWarning::FoldingFailure,
++        "%s rounding mode is not available when folding constants with host runtime; using TiesToEven instead"_warn_en_US,
++        unavailable);
++  }
+   flags_.clear();
+   errno = 0;
+ }
