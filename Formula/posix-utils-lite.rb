@@ -5,6 +5,12 @@ class PosixUtilsLite < Formula
   sha256 "a37dd0780a3f895aad6bdb1d1b94142d272b385507c757303616358f511ab354"
   license "GPL-2.0-or-later"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "083c763546d9025beabdb9f9031581186b3b69c56de8000c4c33122d4e49ea33"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "5fed56246671a6bff9588d792f21faae03b9d1cb2d9e7943ef4a586eeaf03683"
+  end
+
   keg_only "it provides minimal stand-ins for programs that other formulae provide in full"
 
   deny_network_access!
