@@ -6,6 +6,12 @@ class Jbig2dec < Formula
   license "AGPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "0847ebe6fc5080e497c9f3bb832416328bfe5694f3cb351cf06bdeb2b81dbf31"
+    sha256 wasm32_kandelo: "3d36a3e3a12cf57aebe44a80c5374799082648998ede552fe06ba35fdb228fc6"
+  end
+
   resource "homebrew-test", :test do
     url "https://github.com/apache/tika/raw/master/tika-parsers/src/test/resources/test-documents/testJBIG2.jb2"
     sha256 "40764aed6c185f1f82123f9e09de8e4d61120e35d2b5c6ede082123749c22d91"
