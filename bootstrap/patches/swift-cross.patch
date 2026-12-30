@@ -1,0 +1,18 @@
+# Compile the part of the compiler that is written in Swift against the
+# headers of the standard library it is built with, not the build machine's
+# compiler's, when cross-building.
+diff --git a/SwiftCompilerSources/CMakeLists.txt b/SwiftCompilerSources/CMakeLists.txt
+index 3e41ea67..d1993a05 100644
+--- a/SwiftCompilerSources/CMakeLists.txt
++++ b/SwiftCompilerSources/CMakeLists.txt
+@@ -224,6 +224,10 @@ function(add_swift_compiler_modules_library name)
+     string(STRIP "${swiftly_dir}" swiftly_dir)
+ 
+     list(APPEND sdk_option "-I" "${swiftly_dir}/usr/lib" "-I" "${swiftly_dir}/usr/lib")
++  elseif(BOOTSTRAPPING_MODE STREQUAL "CROSSCOMPILE")
++    # The target's SwiftShims, from the resource directory above. The build
++    # compiler's own shims would define the same Clang modules again.
++    list(APPEND sdk_option "-I" "${SWIFTLIB_DIR}/..")
+   else()
+     list(APPEND sdk_option "-I" "${swift_exec_bin_dir}/../lib" "-I" "${sdk_path}/usr/lib")
+   endif()

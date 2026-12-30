@@ -1,0 +1,102 @@
+name: Swift for Kandelo, first compiler
+
+# Temporary, on this branch only. Swift has no compiler for Kandelo to download,
+# so this builds one on Linux and publishes it as a release, from which the swift
+# formula builds itself.
+
+on:
+  push:
+    branches:
+      - swift-bootstrap
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Make room on the runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out Kandelo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Automattic/kandelo
+          ref: 83b6f7d78455fcc52b34f844e764df7592cce70e
+          path: kandelo
+          persist-credentials: false
+
+      - run: git -C kandelo submodule update --init libc/musl sdk/rust/libc-upstream
+
+      - uses: ./kandelo/.github/actions/setup-nix
+
+      - name: Build
+        env:
+          KANDELO_TREE: ${{ github.workspace }}/kandelo
+        run: bash bootstrap/build.sh host "$RUNNER_TEMP/swift"
+
+      # What the next job runs of it, at the same path.
+      - run: tar -C "$RUNNER_TEMP/swift" --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles -cf - host | zstd -T0 > "$RUNNER_TEMP/host.tar.zst"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host
+          path: ${{ runner.temp }}/host.tar.zst
+          compression-level: 0
+
+  guest:
+    needs: host
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: write
+    steps:
+      - name: Make room on the runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out Kandelo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Automattic/kandelo
+          ref: 83b6f7d78455fcc52b34f844e764df7592cce70e
+          path: kandelo
+          persist-credentials: false
+
+      - run: git -C kandelo submodule update --init libc/musl sdk/rust/libc-upstream
+
+      - uses: ./kandelo/.github/actions/setup-nix
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: host
+          path: ${{ runner.temp }}
+
+      - run: mkdir "$RUNNER_TEMP/swift" && zstd -dc "$RUNNER_TEMP/host.tar.zst" | tar -C "$RUNNER_TEMP/swift" -xf -
+
+      - name: Build
+        env:
+          KANDELO_TREE: ${{ github.workspace }}/kandelo
+        run: bash bootstrap/build.sh guest "$RUNNER_TEMP/swift"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create swift-6.4.4-kandelo --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Swift 6.4.4 for Kandelo" \
+            --notes "The compiler from which this repository's swift formula builds itself. Built by .github/workflows/swift-bootstrap.yml at $GITHUB_SHA." \
+            "$RUNNER_TEMP"/swift/dist/*
