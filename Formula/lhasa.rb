@@ -6,6 +6,12 @@ class Lhasa < Formula
   license "ISC"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "a97dd6a550e3cb5b8a0816c85930a6ea4fad7261d2ac0e449f66f865cab1c206"
+    sha256 wasm32_kandelo: "a47a80a68740769c0283e53325e76161365d308da25337ba9a73d079e4ce624b"
+  end
+
   head do
     url "https://github.com/fragglet/lhasa.git", branch: "master"
 
