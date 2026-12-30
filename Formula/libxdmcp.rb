@@ -6,6 +6,12 @@ class Libxdmcp < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "f084c6c609573aea84e6f82b221f1468e2d627f9f6f50f70c9a6d8149207841c"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "c0c4146c893ae91d3b64de3aab7037374df204e5f04e7950fefd4560d9babbd8"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "xorgproto"
 
