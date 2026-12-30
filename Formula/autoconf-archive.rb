@@ -7,6 +7,12 @@ class AutoconfArchive < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "f608e2593d2fb725ef46fb5579a1c653e6764118c4c4c70e0d423582edbe8bc4"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "a52b9c446d8619765f3a6eb2f277f8b19dbdd5e04fe895fabcab2d3c61fe08a0"
+  end
+
   depends_on "texinfo" => :build
   # autoconf-archive is useless without autoconf
   depends_on "autoconf"
