@@ -11,6 +11,12 @@ class Xorgproto < Formula
     regex(/href=.*?xorgproto[._-]v?(\d+\.\d+(?:\.([0-8]\d*?)?\d(?:\.\d+)*)?)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "8388fd3f3935311b58329f5e10d32618e57e12307bbf3772ff0acfaf183ff71a"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "cd3cfc6e271e6db57749d77d24f075d91e4dccf6dd4d8c9e842f62a9b5d3c866"
+  end
+
   depends_on "pkgconf" => [:build, :test]
   depends_on "util-macros" => :build
 
