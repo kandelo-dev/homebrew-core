@@ -17,6 +17,12 @@ class Icu4cAT79 < Formula
     end
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "719aa2438d20414c5e0d95b60d1fc76159f400c2287eaba1079480d0e63a6ce9"
+    sha256 wasm32_kandelo: "d15d1e8e5a611ea97e465d8b2474dc3a2d4527f9d54dc71ca7ec535d31737df2"
+  end
+
   keg_only :shadowed_by_macos, "macOS provides libicucore.dylib (but nothing else)"
 
   # Build the data library from one assembly file on Kandelo too; see the patch.
