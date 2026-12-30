@@ -1,0 +1,42 @@
+class Sudo < Formula
+  desc "Run a command as another user"
+  homepage "https://www.sudo.ws/"
+  url "https://www.sudo.ws/dist/sudo-1.9.17p2.tar.gz"
+  version "1.9.17p2"
+  sha256 "4a38a1ab3adb1199257edc2a7c4a2bd714665eb605b04368843b06dada2cfcfb"
+  license "ISC"
+
+  livecheck do
+    url "https://www.sudo.ws/dist/"
+    regex(/href=.*?sudo[._-]v?(\d+(?:\.\d+)+(?:p\d+)?)\.t/i)
+  end
+
+  deny_network_access!
+
+  def install
+    # Kandelo has no PAM. The policy is part of the program, so that a copy of it works alone.
+    system "./configure", "--disable-log-client",
+           "--disable-log-server",
+           "--disable-shared",
+           "--disable-shared-libutil",
+           "--enable-static-sudoers",
+           "--with-iologdir=#{var}/log/sudo-io",
+           "--with-logging=file",
+           "--with-rundir=#{var}/run/sudo",
+           "--with-vardir=#{var}/lib/sudo",
+           "--without-pam",
+           "--without-sendmail",
+           "--sysconfdir=#{etc}",
+           *std_configure_args
+    system "make"
+    system "make", "install", "INSTALL_OWNER=", "sudoers_mode=0640"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{sbin}/visudo --version")
+    # Homebrew installs it without the owner and mode that it needs. An image makes a copy that has them.
+    assert_match "must be owned by uid 0", shell_output("#{bin}/sudo --version 2>&1", 1)
+    (testpath/"sudoers").write "root ALL=(ALL) ALL\n"
+    assert_match "parsed OK", shell_output("#{sbin}/visudo --check --file=#{testpath}/sudoers")
+  end
+end
