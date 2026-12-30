@@ -7,6 +7,12 @@ class Diffutils < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "2634fe14721774cc2898917864c107cea7831cf06651b98fec18c631a6cf2c6a"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "3caa014c95b699ff4a42398accf2cab32d503d5549044a0a23cdfc94f15ae4a8"
+  end
+
   deny_network_access!
 
   def install
