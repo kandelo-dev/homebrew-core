@@ -17,7 +17,13 @@ N=ldc2-1.43.0-kandelo-wasm32
 cd "$KANDELO_TREE"
 cat "$HERE/ldmd2.sh" >> packages/registry/ldc/build-ldc.sh
 bash "$HERE/dev-shell-flags.sh"
-out=$(bash scripts/dev-shell.sh cargo xtask build-deps resolve ldc | tee /dev/stderr | tail -1)
+# The same archive, from GNU's server: the maintainer's sent GitHub a bad copy.
+sed -i 's|https://invisible-mirror.net/archives/ncurses/|https://ftp.gnu.org/gnu/ncurses/|' packages/registry/ncurses*/package.toml
+# Another try goes on after the packages that are built, if a download failed.
+for try in 1 2 3; do
+  out=$(bash scripts/dev-shell.sh cargo xtask build-deps resolve ldc | tee /dev/stderr | tail -1) && break
+  [ $try != 3 ]; sleep 60
+done
 [ -x "$out/bin/ldmd2" ] || { echo "no ldmd2 in $out" >&2; exit 1; }
 
 R=$W/$N; mkdir -p "$R"/{bin,etc/ldc2.conf,import}
