@@ -12,6 +12,12 @@ class Mecab < Formula
     regex(/mecab[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "692edc45aa8aefcbf7598da7139e015da4f226ae486a4c9ead218de0aaa014c6"
+    sha256 wasm32_kandelo: "fbbf7252f039ecef0526a760ad9c39f7ca828c9c19ec0b598cf58538f06e5f9c"
+  end
+
   # Give MeCab's configure Kandelo's shared library rules. It checks the
   # system again for C++, so it needs both; see the patches.
   patch do
