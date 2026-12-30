@@ -16,6 +16,12 @@ class MecabIpadic < Formula
     regex(/href=.*?mecab-ipadic[._-]v?(\d+(?:\.\d+)+(?:-\d+)?)(?:\+main)?\.orig\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "a2fe6630b042bea63f87213e2b74ba83be1a50f62850645efd15d703e4be742e"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "fb5fd9c0ba46fa3a32c535e219e8c694fc99995e766be9c881418e12e1954ad5"
+  end
+
   depends_on "mecab"
 
   link_overwrite "lib/mecab/dic"
