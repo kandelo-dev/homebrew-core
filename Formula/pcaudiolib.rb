@@ -6,6 +6,12 @@ class Pcaudiolib < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "bb8805ce77c5f1a1920982114b30f67d90d80b619a1379f1822ccf6eeb14bc7d"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "3740bf07978099f9be9267e0e729ce513cac10eba0c37273d495ae75e2e6863e"
+  end
+
   head do
     url "https://github.com/espeak-ng/pcaudiolib.git", branch: "master"
 
