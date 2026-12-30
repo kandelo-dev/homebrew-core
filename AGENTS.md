@@ -211,6 +211,10 @@ patch commits, so `brew update` works as it does upstream.
 - **Temporary, to be revisited:** leave out gmp's `head`. It is a Mercurial
   repository, and homebrew/core's formulae need the `mercurial` formula to
   fetch one, which this tap doesn't have. Restore it once it does.
+- **Temporary, to be revisited:** leave out libidn2's `head` until gettext,
+  help2man and coreutils are formulae here. test-bot's audit of the tap
+  wants the formulae a `head` build needs to exist, and these three need
+  libidn2 first, through curl.
 - **Temporary, to be revisited:** set the autoconf cache variable
   `ac_cv_build` to the machine's GNU type (`wasm32-unknown-kandelo-musl`)
   in the build environment on Kandelo (`extend/ENV/shared.rb`). The type
