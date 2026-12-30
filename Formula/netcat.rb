@@ -6,6 +6,12 @@ class Netcat < Formula
   license "GPL-2.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "a675768fa0d862b275d713e4688771c34f0eb56ec3829b1a6a27f21b0b91d779"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "0d79ae39d584f4ddacd7a7a571cfb6b102e41a7c0ab1b6dd97b4888c3a7ac614"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
 
