@@ -6,6 +6,12 @@ class Findutils < Formula
   sha256 "bfd19cb06cc71f3352d567e90284d8cdac02ac89774bbeadf0b533b0c11432fd"
   license "GPL-3.0-or-later"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "ed1f22db629039b80319cf9307a5b6260fd4af6c69e978ea6b2ead6a4315cc03"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "927023c3f228ad21eb38257ac5c71f07c45c632940be0e663f1185b65ca73634"
+  end
+
   # Let gnulib find musl's locale names on Kandelo; see the patch.
   patch do
     file "Patches/findutils/getlocalename_l-unsafe.patch"
