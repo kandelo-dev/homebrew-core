@@ -12,6 +12,12 @@ class Opus < Formula
     regex(%r{href=(?:["']?|.*?/)opus[._-]v?(\d+(?:\.\d+)+)\.t}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "963f7918b70d07edf59859fff8ec0515a16797ea17bac54bfaeec94e4edb350f"
+    sha256 wasm32_kandelo: "5e8ef981ea84d2c3887f5f024186b5b1f11dfbe04c61ec6cefdf3008d85282a1"
+  end
+
   head do
     url "https://gitlab.xiph.org/xiph/opus.git", branch: "main"
 
