@@ -12,6 +12,12 @@ class Zip < Formula
     regex(%r{url=.*?/v?(\d+(?:\.\d+)+)/zip\d+\.(?:t|zip)}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "1e9a5fc15cf717b3dfdc8f2bbd75148ccb7bc3b88a4ea3cf0078e9d2a6bfab7c"
+    sha256 wasm32_kandelo: "f6550a455391c5999c169a2853c31983e36caf59220f11151caa571423f610bf"
+  end
+
   keg_only :provided_by_macos
 
   uses_from_macos "bzip2"
