@@ -8,6 +8,12 @@ class Libpsl < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "3ced8c92aa616397e06d5ea75e7bb259987c22f238a32c684536c239b599379c"
+    sha256 wasm32_kandelo: "9d3b52d565b9201908ce45d29bba56d906020830a5cec661d258dd4bcf66156a"
+  end
+
   depends_on "pkgconf" => :build
 
   on_system :linux, macos: :monterey_or_older do
