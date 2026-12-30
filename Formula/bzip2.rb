@@ -14,8 +14,8 @@ class Bzip2 < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "7b94ff6a6f65b1ad23aad1f01431c35347975f7ddd0c44bc0a160cb40ccf95ac"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "16c897f72892f06a65582f0a400f5a93eaa9101f3c73552cc89d3ed16f5a4f0b"
+    manifest_sha256 "669e18f9a83e41ad7b74a2055ba4318a3f49b9bafa3f43d91ea051ba2585b95a"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "7ce7d837627b87d0ec977e082859f66ea3b65c1c161684de07a0bcc5c8133383"
   end
 
   keg_only :provided_by_macos
