@@ -11,6 +11,12 @@ class Libgcrypt < Formula
     regex(/href=.*?libgcrypt[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "77a970ad18dcfa1be7ce84247f8e67c940df29d513aa8904ac2ded399fde96a5"
+    sha256 wasm32_kandelo: "004540b3fa23c66ba0a10046e612ddf67fa8790fa40a8ddc5c0a36e800b3b3e0"
+  end
+
   depends_on "libgpg-error"
 
   # Give libgcrypt's configure Kandelo's shared library rules; see the patch.
