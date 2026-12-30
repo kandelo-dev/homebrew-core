@@ -1,0 +1,105 @@
+# Purpose: declare the handlers of toybox's sigatexit() with the argument
+# that they are called with, and have the compiler check it.
+#
+# Reason: xexit() calls each handler with a signal number, but four handlers
+# take no argument (in dmesg, top, netcat and lib/lib.c). C leaves such a
+# call undefined. WebAssembly checks a function's type when it is called
+# through a pointer and stops the program, so dmesg ended with "Illegal
+# instruction" on a terminal after it had printed everything.
+#
+# Justification: this is a fault in toybox on every system; on other
+# processors the extra argument goes unnoticed. With the type declared, a
+# handler of another type doesn't compile.
+#
+# @suggest-upstream
+#
+# Exit: drop it once a toybox release declares the handlers' argument.
+--- a/lib/lib.c
++++ b/lib/lib.c
+@@ -769,7 +769,7 @@ int wfchmodat(int fd, char *name, mode_t mode)
+ }
+ 
+ static char *tempfile2zap;
+-static void tempfile_handler(void)
++static void tempfile_handler(int signo)
+ {
+   if (1 < (long)tempfile2zap) unlink(tempfile2zap);
+ }
+@@ -905,7 +905,7 @@ void exit_signal(int sig)
+ // that defaults to killing the process, calling the handler on the way out.
+ // Calling multiple times adds the handlers to a list, to be called in LIFO
+ // order.
+-void sigatexit(void *handler)
++void sigatexit(void (*handler)(int))
+ {
+   struct arg_list *al = 0;
+ 
+@@ -913,7 +913,10 @@ void sigatexit(void *handler)
+   if (handler) {
+     al = xmalloc(sizeof(struct arg_list));
+     al->next = toys.xexit;
+-    al->arg = handler;
++    // The list stores char *, and xexit() casts this back to the same type
++    // the parameter declares. The conversion already happened implicitly when
++    // the parameter was void *; naming it keeps that in one visible place.
++    al->arg = (char *)handler;
+   } else llist_traverse(toys.xexit, free);
+   toys.xexit = al;
+ }
+--- a/lib/lib.h
++++ b/lib/lib.h
+@@ -405,7 +405,7 @@ struct mtab_list *xgetmountlist(char *path);
+ 
+ void generic_signal(int signal);
+ void exit_signal(int signal);
+-void sigatexit(void *handler);
++void sigatexit(void (*handler)(int));
+ void list_signals(void);
+ 
+ unsigned string_to_mode(char *mode_str, unsigned base);
+--- a/toys/lsb/dmesg.c
++++ b/toys/lsb/dmesg.c
+@@ -110,7 +110,7 @@ static int xklogctl(int type, char *buf, int len)
+   return rc;
+ }
+ 
+-static void dmesg_cleanup(void)
++static void dmesg_cleanup(int signo)
+ {
+   color(0);
+ }
+--- a/toys/net/netcat.c
++++ b/toys/net/netcat.c
+@@ -99,6 +99,12 @@ void oflush(void)
+   TT.opos = 0;
+ }
+ 
++// sigatexit() handlers take the signal number; see sigatexit() in lib/lib.c.
++static void oflush_handler(int signo)
++{
++  oflush();
++}
++
+ // Write data to output, and hex dump to -o if enabled.
+ void ohexwrite(int fd, void *buf, size_t len)
+ {
+@@ -137,7 +143,7 @@ void netcat_main(void)
+   if (TT.o) {
+     if (!strcmp(TT.o, "-")) TT.ofd = 1;
+     else TT.ofd = xcreate(TT.o, O_CREAT|O_TRUNC|O_WRONLY, 0666);
+-    sigatexit(oflush);
++    sigatexit(oflush_handler);
+   }
+ 
+   // Adjust idle and quit_delay to ms or -1 for no timeout
+--- a/toys/posix/ps.c
++++ b/toys/posix/ps.c
+@@ -1493,7 +1493,7 @@ static int header_line(int line, int rev)
+   return line-1;
+ }
+ 
+-static void top_cursor_cleanup(void)
++static void top_cursor_cleanup(int signo)
+ {
+   xputsn("\e[?25h");
+ }
