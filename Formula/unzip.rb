@@ -12,6 +12,12 @@ class Unzip < Formula
     regex(%r{url=.*?(?:%20)?v?(\d+(?:\.\d+)+)/unzip\d+\.t}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "3ee91f70ea8bf4f67245c8a0dbd3b79079a7970652f0fbffc34cc827ea709664"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "f6bbcd9645094301749ab0fdbff81bda4b7298e03ede4541ad2322fe2f339566"
+  end
+
   keg_only :provided_by_macos
 
   uses_from_macos "zip" => :test
