@@ -8,6 +8,12 @@ class GnuWhich < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "3aa88eaa13dd19df5ce9ca437f0e4e12f8af1730430efa5d240854d863e7ef95"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "a02e5562569275ed49568af07fd3bd2c5436e29ed1e5c547fb4a8a6705804ee7"
+  end
+
   deny_network_access!
 
   def install
