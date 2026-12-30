@@ -11,6 +11,12 @@ class Libffi < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "7f38ee8dbaf5ccd8d4c683c9086add0fdc8494071c75df1d2ca24a06ff798826"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "cc6c52757f31d154e2f1f411d5732893a4b4c3f79f040a52dcecc47f3bfe1afb"
+  end
+
   head do
     url "https://github.com/libffi/libffi.git", branch: "master"
     depends_on "autoconf" => :build
