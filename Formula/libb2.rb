@@ -6,6 +6,12 @@ class Libb2 < Formula
   license "CC0-1.0"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "55ca75361221d5a2e0be08f11f5ce492a66132ce81116530ba37ea7d0c938642"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "9d85182d6dba58423713814a13ff813742d1dd52bfb4655c316eab84e5e329c5"
+  end
+
   # Fix -flat_namespace being used on Big Sur and later.
   patch do
     file "Patches/libtool/configure-big_sur.diff"
