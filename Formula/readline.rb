@@ -77,8 +77,8 @@ class Readline < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "e2edcbc6907b8cb201d5cc3ee58a69d8809eaae300cded673531ca5936272b40"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "23026607127b0588008fa0fbaa29718592542580eb6d4a498d7cd2b8176b62ea"
+    manifest_sha256 "620b81472d98326c937198a5d0af9f4a63d6ea746d81d2a4502240bf061d6c7b"
+    sha256 wasm32_kandelo: "cb84dd956bf4f90210cade9b7306dda922c4824a4c1d51f9e4cfd4a13d8e6b72"
   end
 
   keg_only :shadowed_by_macos, "macOS provides BSD libedit"
