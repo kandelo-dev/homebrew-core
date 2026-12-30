@@ -94,6 +94,12 @@ class Bash < Formula
 
   no_autobump! because: :incompatible_version_format
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "07d554a70eca41bb961f224b25b1c36571e0a338a317da19b801b01b7402e7e4"
+    sha256 wasm32_kandelo: "bc4d147dc876fa8dad6373bdcfbe90467adfcf1e514738b3128f94a7deccdaca"
+  end
+
   # System ncurses lacks functionality
   # https://github.com/Homebrew/homebrew-core/issues/158667
   depends_on "ncurses"
