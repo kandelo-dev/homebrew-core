@@ -6,6 +6,12 @@ class Scdoc < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "ac1170d9d5496f2629e89b70f89de4a6344bc880c4827f9de3e84949db3eb083"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "9a116b0c7a39bc207c37483674e6551473c9139d2d7fbeb0081546fd22f4ae48"
+  end
+
   deny_network_access!
 
   def install
