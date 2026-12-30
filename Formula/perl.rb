@@ -16,8 +16,8 @@ class Perl < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "d37f011a68814143a086e0fe7b9b856c26b29ec9f4f8180e501cafc54faa11df"
-    sha256 wasm32_kandelo: "439347bf87a45c348002fb778bd3ca9dc8e7921edae81c038987d5d72ecbd7f6"
+    manifest_sha256 "ccf2330ba2cedb435e9528bf38ae05e2b7d68bb5b191ce57d23ec168c631c062"
+    sha256 wasm32_kandelo: "546f3958d399b3bbd18976ca003499caa3eb78939c58a7ed6b648a5e38a7a890"
   end
 
   depends_on "gdbm"
