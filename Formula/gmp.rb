@@ -15,6 +15,12 @@ class Gmp < Formula
     regex(/href=.*?gmp[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c0ef6743999e9d25caea293f3b69386f2c1a9da6e64470c32b80be754e56116f"
+    sha256 wasm32_kandelo: "9bda02e34fb22a35e95822a2cfb3d7cb5ecc5cec27f84d9222b1739af4dc3937"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "libtool" => :build
