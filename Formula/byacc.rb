@@ -11,6 +11,12 @@ class Byacc < Formula
     regex(/href=.*?byacc[._-]v?(\d{6,8})\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "f06d0f2a96b9e20d1a5b82a72ee7dfc1e16001281ee8f646443696f8cdd2bb7f"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "bcc7f923f35952fae4c2ebd06085381a0243dd3ef4df8250aa3829d4d9f42ca8"
+  end
+
   deny_network_access!
 
   def install
