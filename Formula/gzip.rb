@@ -7,6 +7,12 @@ class Gzip < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "298ce36120d8be0704c911463b774262faac513625ee21ae65c59ffe4e0e46a0"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "1bba83d93e40a8f7397e0a9c648b2d7e0483c525158fa09290c4b36f75ae0d21"
+  end
+
   # Fix compile error on aarch64 Linux
   # gzip.h:120:21: error: expected ')' before '+' token
   patch do
