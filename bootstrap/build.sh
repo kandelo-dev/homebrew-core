@@ -16,7 +16,8 @@ mkdir -p "$1/dist"; W=$(cd "$1" && pwd)
 N=ldc2-1.43.0-kandelo-wasm32
 cd "$KANDELO_TREE"
 cat "$HERE/ldmd2.sh" >> packages/registry/ldc/build-ldc.sh
-out=$(bash scripts/dev-shell.sh cargo xtask build-deps resolve ldc | tail -1)
+bash "$HERE/dev-shell-flags.sh"
+out=$(bash scripts/dev-shell.sh cargo xtask build-deps resolve ldc | tee /dev/stderr | tail -1)
 [ -x "$out/bin/ldmd2" ] || { echo "no ldmd2 in $out" >&2; exit 1; }
 
 R=$W/$N; mkdir -p "$R"/{bin,etc/ldc2.conf,import}
