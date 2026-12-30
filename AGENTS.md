@@ -193,6 +193,11 @@ patch commits, so `brew update` works as it does upstream.
   dependencies first in `PATH`, and its compiler wrapper runs the first
   clang there, but only Kandelo's clang links programs for Kandelo. macOS
   runs Apple's clang through `xcrun` in the same place.
+- Let formulae find the libdrm and gbm that Kandelo's C library brings:
+  superenv adds `/usr/lib/pkgconfig` to `PKG_CONFIG_LIBDIR`, and the
+  compiler wrapper keeps directories below `/usr/include`. macOS's superenv
+  does the same for the libraries macOS ships. Linux's doesn't, because
+  such paths hold a distribution's libraries there.
 - Give this repository's `tests.yml` homebrew-core's label
   `CI-skip-new-formulae` (`brew test-bot --skip-new`), which `brew
   tap-new`'s workflow lacks. It is for a pull request whose only failure is
