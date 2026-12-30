@@ -204,6 +204,9 @@ patch commits, so `brew update` works as it does upstream.
   the audit of new formulae, which asks for things that homebrew-core's
   long-standing formulae no longer meet either, such as enough stars on
   GitHub or a homepage that answers.
+  Its label `CI-skip-online-checks` is there too, for one that fails only
+  the audits that look online, such as a formula homebrew-core keeps
+  although its project is archived (oniguruma).
 - Accept versioned shared library names (`libz.so.1`) in a keg's `lib` on
   Kandelo. `brew audit --new` rejects files there that aren't libraries,
   and Homebrew knows `.so.1` as a library name only in its Linux

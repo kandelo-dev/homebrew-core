@@ -66,7 +66,7 @@ jobs:
           brew test-bot --only-formulae --root-url=https://ghcr.io/v2/kandelo-dev/homebrew-core \
             --testing-formulae="$TESTING_FORMULAE" \
             --added-formulae="$ADDED_FORMULAE" \
-            --deleted-formulae="$DELETED_FORMULAE" $SKIP_NEW
+            --deleted-formulae="$DELETED_FORMULAE" $SKIP_NEW $SKIP_ONLINE
         if: steps.packages-detect.outputs.testing_formulae || steps.packages-detect.outputs.deleted_formulae
         env:
           TESTING_FORMULAE: ${{ steps.packages-detect.outputs.testing_formulae }}
@@ -76,6 +76,9 @@ jobs:
           # homebrew-core's label of the same name, for a formula that fails
           # only the audit of new formulae.
           SKIP_NEW: ${{ contains(github.event.pull_request.labels.*.name, 'CI-skip-new-formulae') && '--skip-new' || '' }}
+          # Also homebrew-core's, for a formula that fails only the audits that
+          # look online, such as one whose project is archived.
+          SKIP_ONLINE: ${{ contains(github.event.pull_request.labels.*.name, 'CI-skip-online-checks') && '--skip-online-checks' || '' }}
 
       - run: |
           brew test-bot --only-casks \
