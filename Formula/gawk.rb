@@ -8,6 +8,12 @@ class Gawk < Formula
   compatibility_version 1
   head "https://git.savannah.gnu.org/git/gawk.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "434b2c07a21a1b74331afbfb3d6463a51fb9b74f2146082a39d769ec9ddccbd1"
+    sha256 wasm32_kandelo: "714c5c1ef3e6ee05c0587c5bd02c8578cc3c17df55ad641372b92570881b1cc8"
+  end
+
   depends_on "gmp"
   depends_on "mpfr"
   depends_on "readline"
