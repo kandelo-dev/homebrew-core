@@ -8,6 +8,12 @@ class EspeakNg < Formula
   compatibility_version 1
   head "https://github.com/espeak-ng/espeak-ng.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "f1199de9aa5b864e3e7ee7983452350639191f301ba6a27dc6eabd8b4d6cec49"
+    sha256 wasm32_kandelo: "0a6af29e1d246c2da5b27dfef91bacc9272dfa043d5034553f2ef70d55bcdb4a"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "libtool" => :build
