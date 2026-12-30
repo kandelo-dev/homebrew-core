@@ -7,6 +7,12 @@ class Argon2 < Formula
   compatibility_version 1
   head "https://github.com/P-H-C/phc-winner-argon2.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c7a1ebc393b9d3af1e027877d57db7e08a69f52b556ec36d1cfccc010f06ef41"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "889f8d37ee15d5ebb7606a1ef5c5c0e186950c3503c6ba737b8aa5aa00befcfc"
+  end
+
   deny_network_access!
 
   def install
