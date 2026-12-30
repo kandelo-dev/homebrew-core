@@ -11,6 +11,12 @@ class Lame < Formula
     regex(%r{url=.*?/lame[._-]v?(\d+(?:\.\d+)+)\.t}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "549a3bf7be8c03aefc039540ec11b62dae93361df540a4379f854b4b3ec40808"
+    sha256 wasm32_kandelo: "53c79c884bedeb00c9bcbdeb3760399a5694d9fab481255dbf3caeacc684336b"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "mpg123"
 
