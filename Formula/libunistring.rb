@@ -11,8 +11,8 @@ class Libunistring < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "71da31d78536d77c45a07d0e6f2f616fe1a182506f2a56550f8572d74a8456e4"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "2b9cdf43dc02f2c8d18f7991ef689843ee6a61f5a3422f057bf4d69faf0fd9b0"
+    manifest_sha256 "8baad00fc46f24f32c0e33469ccffca4c02dd58dd8a1d20e496c81a9c8bb3c2d"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "a5cb030f13362d4ba0758c41ecf81c9021d5fc1059bc54d3887d83fe9023f10f"
   end
 
   # Give libunistring's configure Kandelo's shared library rules; see the patch.
