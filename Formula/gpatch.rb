@@ -7,6 +7,12 @@ class Gpatch < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "af6ba12be34066dfa89f66e27774b3a8bc19e5ced11cc2f8d828c790c1451c2a"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "968461264fce3bb81f52b19cf3a77a785d187d2269d6b82bf08f7170c502e9ac"
+  end
+
   deny_network_access!
 
   def install
