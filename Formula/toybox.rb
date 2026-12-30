@@ -10,6 +10,12 @@ class Toybox < Formula
     regex(/href=.*?toybox[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "315e75f24788f85b48018dabf58060184c9622d2c040520bbcdbc43f4e8d8943"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "4dcee432aa7fc57c839754549a2875455b6022decefefb196966ea8bebebd38d"
+  end
+
   deny_network_access!
 
   # Ask for the interfaces that toybox needs, not for Linux; see the patch.
