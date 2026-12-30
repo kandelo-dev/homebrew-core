@@ -12,6 +12,12 @@ class Mpg123 < Formula
     regex(/href=.*?mpg123[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "079b38ed9bfe24a708c9ba4f720d1f0f4bcc6d7328bd087c02183e8aacf2a204"
+    sha256 wasm32_kandelo: "cab40537ec3b0cb3892de770721ef16286bffa9659fa55948f6de22dd71c3a14"
+  end
+
   # Give mpg123's configure Kandelo's shared library rules; see the patch.
   patch do
     file "Patches/libtool/configure-kandelo.patch"
