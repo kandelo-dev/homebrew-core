@@ -24,6 +24,7 @@ devshell() {
   (cd "$KANDELO_TREE" && bash scripts/dev-shell.sh bash -euo pipefail -c \
     "$(printf 'export RB=%q KANDELO_TREE=%q HERE=%q JOBS=%q; ' "$RB" "$KANDELO_TREE" "$HERE" "$JOBS")$1")
 }
+(cd "$KANDELO_TREE" && bash "$HERE/dev-shell-flags.sh")
 mkdir -p "$RB"/{dl,opt/opt,sysroot/usr,dist}; cd "$RB"
 
 step "source"
