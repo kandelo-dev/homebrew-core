@@ -15,6 +15,12 @@ class Unixodbc < Formula
     regex(/href=.*?unixODBC[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "53be2f2dc8367a5f8a1f1de77f1c217e033e8749ee5a501803b751490c173032"
+    sha256 wasm32_kandelo: "9ba599224c5678c20f545b03ebb6623067b66cad56816a3d02eea92f5e1d8bec"
+  end
+
   head do
     url "https://github.com/lurcher/unixODBC.git", branch: "master"
 
