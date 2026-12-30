@@ -11,6 +11,12 @@ class Libyaml < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "cdf129099979bbad05c7981f4dc94ec0c385b6d660e64364aca94127efa0165f"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "6ab5bf9d1bbbe307800dd9b68dd3370c68b744d71ecee64bc00fce9675403661"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "libtool" => :build
