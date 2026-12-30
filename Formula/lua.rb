@@ -11,6 +11,12 @@ class Lua < Formula
     regex(/href=.*?lua[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "6363d2e32ba3a48cff1de0636198f25c1f4c88edbd533fa2275c18f6cd0ba6f1"
+    sha256 wasm32_kandelo: "06b560a93cb7889dc9302e71220863090c281c6f8ce8f1f6dd535ab827b3f7b1"
+  end
+
   # Be sure to build a dylib, or else runtime modules will pull in another static copy of liblua = crashy
   # See: https://github.com/Homebrew/legacy-homebrew/pull/5043
   patch do
