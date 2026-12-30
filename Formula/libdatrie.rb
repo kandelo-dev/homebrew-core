@@ -6,6 +6,12 @@ class Libdatrie < Formula
   license "LGPL-2.1-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c53b7b4395eae7ccd731841603f9353bebc6aeffb83290f09c84d404359f0628"
+    sha256 wasm32_kandelo: "02a3f6a852652ac4dd0329f62eb5b8047703c95dfa1c9230680e900eda598b28"
+  end
+
   depends_on "pkgconf" => :build
 
   # Give libdatrie's configure Kandelo's shared library rules; see the patch.
