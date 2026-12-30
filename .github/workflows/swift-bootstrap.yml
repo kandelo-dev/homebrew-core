@@ -38,10 +38,27 @@ jobs:
 
       - uses: ./kandelo/.github/actions/setup-nix
 
+      # The build takes over two hours. After a failure, the next run goes on
+      # from where it stopped.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/swift
+          key: swift-host-${{ github.run_id }}
+          restore-keys: swift-host-
+
       - name: Build
         env:
           KANDELO_TREE: ${{ github.workspace }}/kandelo
         run: bash bootstrap/build.sh host "$RUNNER_TEMP/swift"
+
+      - if: failure()
+        run: rm -f "$RUNNER_TEMP/swift/swift-nix"; du -sh "$RUNNER_TEMP/swift"
+
+      - if: failure()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/swift
+          key: swift-host-${{ github.run_id }}
 
       # What the next job runs of it, at the same path.
       - run: tar -C "$RUNNER_TEMP/swift" --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles -cf - host | zstd -T0 > "$RUNNER_TEMP/host.tar.zst"

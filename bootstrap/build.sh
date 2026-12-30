@@ -35,6 +35,20 @@ if [ ! -d "$W/src" ]; then
   patch -s -p1 -d "$W/src/llvm-project" < "$KANDELO_TREE/sdk/swift/llvm-project-swift-6.4.2-kandelo-spawn.patch"
   patch -s -p1 -d "$KANDELO_TREE" < "$HERE/patches/build-guest.patch"
 fi
+if [ $step = host ]; then
+  # The compiler's own Swift modules read LLVM's headers. LLVM's source tree
+  # has Clang module maps for them, and those modules clash with GCC 16's C++
+  # library ("missing '#include <bits/stl_set.h>'"). Nixpkgs builds the same
+  # Swift with the same GCC against installed LLVM headers, which have no maps.
+  # Leave them out here too, with the includes nixpkgs adds for that
+  # (0004-sil-missing-headers.patch).
+  rm -f "$W/src/llvm-project/llvm/include/module.modulemap" "$W/src/llvm-project/clang/include/module.modulemap"
+  : > "$W/src/llvm-project/llvm/include/module.modulemap.build"
+  bridging=$W/src/swift/include/swift/AST/ASTBridging.h
+  grep -q DeclLookups.h "$bridging" ||
+    sed -i.orig 's|^#include "swift/AST/Decl.h"$|&\n#include "clang/AST/DeclLookups.h"\n#include "clang/AST/DependentDiagnostic.h"|' "$bridging"
+  grep -q DeclLookups.h "$bridging"
+fi
 (cd "$KANDELO_TREE" && bash "$HERE/dev-shell-flags.sh")
 # The Swift that builds the first of the two, prebuilt by Nix. The compiler
 # made with it needs its libraries.
