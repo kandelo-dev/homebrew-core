@@ -11,6 +11,12 @@ class Giflib < Formula
     regex(%r{url=.*?/giflib[._-]v?(\d+(?:\.\d+)+)\.t}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "ee1851d4709b4c33317be54fbfa06bdbf107047dfcb7785fda7233c8b64ff095"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "3c0e8ca34836b595d54ea2768daddadabc6cd1cca714445098c51b0d2a03dc13"
+  end
+
   deny_network_access!
 
   def install
