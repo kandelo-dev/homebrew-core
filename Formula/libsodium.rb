@@ -11,6 +11,12 @@ class Libsodium < Formula
     regex(/href=.*?libsodium[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "d1cf91cd2ca3cb39db25b8b1d5e20cff40213b14b0703f9da61a2f122989c4ad"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "1a2ca98571e72b05c0ca1945de3474663caa07873fe0eae15fc61a0bf0a84e31"
+  end
+
   head do
     url "https://github.com/jedisct1/libsodium.git", branch: "master"
 
