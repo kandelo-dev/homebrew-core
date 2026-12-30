@@ -1,0 +1,48 @@
+# Purpose: let the clang inside Swift read C and C++ headers as Kandelo's cc
+# does.
+# - clang/lib/Basic/Targets/WebAssembly.cpp: define __unix__ and __unix.
+# - clang/lib/Driver/ToolChains/CommonArgs.cpp: compile for a shared memory.
+#
+# Reason: Swift takes the C declarations a program imports, and the
+# WebAssembly features it is compiled for, from the clang that is part of it.
+# LLVM doesn't know Kandelo, so without the features no Swift program links:
+# "--shared-memory is disallowed by ... because it was not compiled with
+# 'atomics' or 'bulk-memory' features". Without __unix__, headers take the
+# system for one without files or processes.
+#
+# Justification: every swiftc command could pass these with -Xcc, but people
+# run "swiftc hello.swift". This is part of the llvm formula's
+# kandelo-driver.patch. The rest of that one is for clang's own command,
+# which this formula doesn't build. The formula's test links and runs
+# programs.
+#
+# Exit: drop this once LLVM itself knows Kandelo as a target. That is the
+# long-term fix; this patch is a stand-in, not meant for LLVM as it is.
+--- a/clang/lib/Basic/Targets/WebAssembly.cpp
++++ b/clang/lib/Basic/Targets/WebAssembly.cpp
+@@ -84,6 +84,11 @@ void WebAssemblyTargetInfo::fillValidCPUList(
+ void WebAssemblyTargetInfo::getTargetDefines(const LangOptions &Opts,
+                                              MacroBuilder &Builder) const {
+   defineCPUMacros(Builder, "wasm", /*Tuning=*/false);
++  // As Kandelo's cc does.
++  if (getTriple().getOSName() == "kandelo") {
++    Builder.defineMacro("__unix");
++    Builder.defineMacro("__unix__");
++  }
+   if (HasAtomics)
+     Builder.defineMacro("__wasm_atomics__");
+   if (HasBulkMemory)
+--- a/clang/lib/Driver/ToolChains/CommonArgs.cpp
++++ b/clang/lib/Driver/ToolChains/CommonArgs.cpp
+@@ -808,6 +808,11 @@ static void getWebAssemblyTargetFeatures(const Driver &D,
+                                          const llvm::Triple &Triple,
+                                          const ArgList &Args,
+                                          std::vector<StringRef> &Features) {
++  // Every Kandelo process has a shared memory, also one without threads, and
++  // the linker accepts only objects built for that.
++  if (Triple.getOSName() == "kandelo")
++    Features.insert(Features.end(), {"+atomics", "+bulk-memory",
++                                     "+mutable-globals", "+sign-ext"});
+   handleTargetFeaturesGroup(D, Triple, Args, Features,
+                             options::OPT_m_wasm_Features_Group);
+ }
