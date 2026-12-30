@@ -1,0 +1,30 @@
+#!/bin/bash
+# Build LDC 1.43.0, a D compiler, to run inside Kandelo.
+#
+# LDC is written in D, and has no compiler for Kandelo to download. The ldc
+# formula builds itself with this one, once.
+#
+#   build.sh <new work directory>
+#
+# Kandelo's own ldc package does the work, with ldmd2 added, which LDC's build
+# runs in place of dmd. Leaves ldc2-1.43.0-kandelo-wasm32.tar.xz and its sha256
+# in <work directory>/dist, laid out like LDC's releases.
+# Needs KANDELO_TREE, a checkout of Kandelo; its dev shell runs the build.
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+mkdir -p "$1/dist"; W=$(cd "$1" && pwd)
+N=ldc2-1.43.0-kandelo-wasm32
+cd "$KANDELO_TREE"
+cat "$HERE/ldmd2.sh" >> packages/registry/ldc/build-ldc.sh
+out=$(bash scripts/dev-shell.sh cargo xtask build-deps resolve ldc | tail -1)
+[ -x "$out/bin/ldmd2" ] || { echo "no ldmd2 in $out" >&2; exit 1; }
+
+R=$W/$N; mkdir -p "$R"/{bin,etc/ldc2.conf,import}
+cp "$out/ldc2.wasm" "$R/bin/ldc2"; cp "$out/bin/ldmd2" "$R/bin/"; chmod 755 "$R"/bin/*
+cp "$out/share/licenses/ldc/LICENSE" "$R/"
+cp "$HERE/50-kandelo.conf" "$R/etc/ldc2.conf/"
+cp -R "$out/lib/d" "$R/lib"
+cp -R "$out/include/d/druntime/." "$out/include/d/phobos/std" "$out/include/d/phobos/etc" "$out/include/d/ldc/." "$R/import/"
+cd "$W"
+tar -cJf "dist/$N.tar.xz" --owner=0 --group=0 "$N"
+(cd dist && sha256sum ./*.tar.xz | sed 's|\./||' | tee SHA256SUMS)
