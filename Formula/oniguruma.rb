@@ -11,6 +11,12 @@ class Oniguruma < Formula
     skip "No longer developed or maintained"
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "ca7089c16ba399bec1927089f3cec60058d0220ad28041996fbe1352e4ab41e3"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "405b54252fc1306500d0c018faf895647f6e1290bb9ce753756165dd462acec0"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "libtool" => :build
