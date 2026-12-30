@@ -6,6 +6,12 @@ class Libxshmfence < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "5cf9a022ad11eecd3d00d4088a65023307305e50fac3c93b7d93382823fcc818"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "8a302025887bd51a95e0baaa91ef4d54d7ad3620030851a048f4da1a10324d9e"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "xorgproto" => [:build, :test]
 
