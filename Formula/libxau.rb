@@ -6,6 +6,12 @@ class Libxau < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "179e751962b6d04f3c3b5ca1ecfabe0af13601c63782709647cb55ef3ac4d960"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "5d1b531b8a05dce3723f25aa2a9ac4717bcf5d6e762309aeece13cea6183f963"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "util-macros" => :build
   depends_on "xorgproto"
