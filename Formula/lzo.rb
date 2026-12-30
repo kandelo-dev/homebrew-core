@@ -11,6 +11,12 @@ class Lzo < Formula
     regex(/href=.*?lzo[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b1aea4df47bcb0a3bed1861942787bd86f9c2b44e5a277d4bcecde888f16e6b9"
+    sha256 wasm32_kandelo: "ddc75407b6ff9735ccd0658407c6da2c57011781769bbb8ae261383a8404d8ed"
+  end
+
   # Give lzo's configure Kandelo's shared library rules; see the patch.
   patch do
     file "Patches/libtool/configure-kandelo.patch"
