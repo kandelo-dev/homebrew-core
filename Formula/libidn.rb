@@ -7,6 +7,12 @@ class Libidn < Formula
   license any_of: ["GPL-2.0-or-later", "LGPL-3.0-or-later"]
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "6f6f1f32f5ea2f2b1d8c9c87d50d2c67b0d4609b26080489f9d0ba0e4d477fd0"
+    sha256 wasm32_kandelo: "7d1697e4ab865a55ef59cdce4d9bd6ee1a43b3a5d647051618090ccf38d5ff43"
+  end
+
   depends_on "pkgconf" => :build
 
   # Give libidn's configure Kandelo's shared library rules; see the patch.
