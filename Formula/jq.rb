@@ -11,6 +11,12 @@ class Jq < Formula
     regex(/^(?:jq[._-])?v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "7a3108fb08cacc247a878d7a3ea66c5eb70c21ae221e91367b365194eec4f940"
+    sha256 wasm32_kandelo: "34da8cbdbefa0638d2f7e1cf3c5b832b390bb1c4d82cb39513f260512a6fd5bb"
+  end
+
   head do
     url "https://github.com/jqlang/jq.git", branch: "master"
 
