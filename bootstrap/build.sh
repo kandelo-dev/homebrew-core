@@ -35,6 +35,7 @@ if [ ! -d "$W/src" ]; then
   patch -s -p1 -d "$W/src/llvm-project" < "$KANDELO_TREE/sdk/swift/llvm-project-swift-6.4.2-kandelo-spawn.patch"
   patch -s -p1 -d "$KANDELO_TREE" < "$HERE/patches/build-guest.patch"
 fi
+(cd "$KANDELO_TREE" && bash "$HERE/dev-shell-flags.sh")
 # The Swift that builds the first of the two, prebuilt by Nix. The compiler
 # made with it needs its libraries.
 devshell '"$KANDELO_NIX_BIN" build --accept-flake-config --out-link "$W/swift-nix" "$PWD#swift-bootstrap"'
