@@ -6,6 +6,12 @@ class Xtrans < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "18ba5443f0783c1d76217390655500737e8a260b765b813a9aecd19918adb5e0"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "f042268f459c5fb32f443bbaf5ee656c862ff8c3f335e95069c33612023672d0"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "util-macros" => :build
   depends_on "xorgproto" => :test
