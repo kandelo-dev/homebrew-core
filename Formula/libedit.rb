@@ -12,6 +12,12 @@ class Libedit < Formula
     regex(/href=.*?libedit[._-]v?(\d{4,}-\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "81da32c19ccf6aa79937e9c145b5b6545e847ba27ca36290460dc878adf6264f"
+    sha256 wasm32_kandelo: "08503d1f3521416b4644d77d047bfdbd3f85fa78e8284ff0b75ce40803610129"
+  end
+
   keg_only :provided_by_macos
 
   uses_from_macos "ncurses"
