@@ -25,6 +25,12 @@ class Mpfr < Formula
     end
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "9c9972d3efb3305592975fef919142bb711663443db58e0ce12c36cc6fd9d9ce"
+    sha256 wasm32_kandelo: "ae40d712b236df1051415afe2c0b63bb37605477142ca9f8d1d588a1e2bb082f"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "libtool" => :build
