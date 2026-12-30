@@ -12,6 +12,12 @@ class Onigmo < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "768660b799932b2dcfe94119877cf571918c8b045061359b1f53183f6129ce64"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "a7cb72f32fc77b50b1381ad254173d9267460e4684f27359a76f52b91d1fbe76"
+  end
+
   # Give Onigmo's configure Kandelo's shared library rules; see the patch.
   patch do
     file "Patches/libtool/configure-kandelo.patch"
