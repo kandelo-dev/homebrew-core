@@ -7,6 +7,12 @@ class Ed < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "47b358550eb4048e460fbe3219e7e4972fdfc6fa287caf8daf721a909e414038"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "ca57641ce7d4f1478352933708b72f21ef181a78564c9e31ad87fb7d7a76b429"
+  end
+
   keg_only :provided_by_macos
 
   deny_network_access!
