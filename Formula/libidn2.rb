@@ -21,6 +21,12 @@ class Libidn2 < Formula
     regex(/href=.*?libidn2[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "204bab9fc30d3a19d3f3406a4134c7ec40d2980facb7a9509dee30642314aa1d"
+    sha256 wasm32_kandelo: "d12cf2133decd577d6dc8772e67fc300f48741f4b4d6b6d98a36cc7dc6cbbf5c"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "libunistring"
 
