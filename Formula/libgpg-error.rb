@@ -11,6 +11,12 @@ class LibgpgError < Formula
     regex(/href=.*?libgpg-error[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "36514742991032a3f6173ccf46407546619d912c13b92798b17942241e947674"
+    sha256 wasm32_kandelo: "2aa8844b15252850b1a6a4f04be31c4ee241cdc33488084e5ac5834334b1f8c9"
+  end
+
   on_macos do
     depends_on "gettext"
   end
