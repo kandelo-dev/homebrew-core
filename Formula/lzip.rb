@@ -12,6 +12,12 @@ class Lzip < Formula
     regex(/href=.*?lzip[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "8dd48371642f3e41a4c7e55f2c73cc5d5768c489d2fc807961ded0c6716ac7c8"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "10a887091fce2e82457e796d4169fc8ed26174a34d63f5e5f7a0891ff92a2449"
+  end
+
   deny_network_access!
 
   def install
