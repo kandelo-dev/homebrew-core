@@ -6,6 +6,12 @@ class UtilMacros < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "419c4a18b1f8c9276891f4686e8a10cda0926a97f65c01c8e42ee389af6355db"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "f021bb18889fd6c7808c45a93a9a3419bc3c74ee89d042376efc1d7c333be9f8"
+  end
+
   depends_on "pkgconf" => :test
 
   deny_network_access!
