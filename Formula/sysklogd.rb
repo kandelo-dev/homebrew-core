@@ -6,6 +6,12 @@ class Sysklogd < Formula
   license "BSD-3-Clause"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "1cdfa7f1615827dc88ba19077b07b3969f5050ca6df4a0d4cead9c77bd81035e"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "0b408a73c6c716d4f1b2de1990bbca9bbf1fd64dfb821635af446325e3bf8811"
+  end
+
   # Let libtool build shared libraries on Kandelo; see the patch.
   patch do
     file "Patches/libtool/configure-kandelo.patch"
