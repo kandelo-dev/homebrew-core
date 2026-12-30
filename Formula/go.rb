@@ -22,6 +22,12 @@ class Go < Formula
     end
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "2f387a635b37b695731874dc6af494906e697ed28ed4ae8e900c2dbc8dcdfdf8"
+    sha256 wasm32_kandelo: "09d165d66cdd51119207c65e760c75d8e747d089ab4174050f2ce24eb7b7e8c3"
+  end
+
   # Don't update this unless this version cannot bootstrap the new version.
   resource "gobootstrap" do
     # Go has no compiler for Kandelo to download, so this one was built from the
