@@ -11,6 +11,12 @@ class Libthai < Formula
     regex(/href=["']?libthai[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "3a63345862b0b7cc59f9d7932dc937b31279e539a21a2e153abb48c43cc0464c"
+    sha256 wasm32_kandelo: "7602710f03fd10a37009e58884103d79072ab46c8cd7917f5b4651874e5a15da"
+  end
+
   depends_on "pkgconf" => [:build, :test]
   depends_on "libdatrie"
 
