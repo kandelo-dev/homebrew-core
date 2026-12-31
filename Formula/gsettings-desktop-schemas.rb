@@ -6,6 +6,12 @@ class GsettingsDesktopSchemas < Formula
   license "LGPL-2.1-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "87718cbbfedcb2a623a7be5a1da381c040d70ed64a58ee16ad353b4bba740988"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "f010a6d5431779a779f8530c3974264c1f42fe84fbbe5223030a84429161321a"
+  end
+
   depends_on "gettext" => :build
   depends_on "gobject-introspection" => :build
   depends_on "meson" => :build
