@@ -9,8 +9,8 @@ class Simdjson < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "6435220b3e371adb2916248add7328e5d2723fd05ac7ce430674cac76fba0503"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "90c4376ce395179ab90d0946a1237d87099dcd93d198a2765470758dab0f3af5"
+    manifest_sha256 "3e78a9b49d9dca1a2676edb232e81b71ab106274f29f9772f04907bce2d55147"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo56: "eacb6c99a84705aec2f343c8d9c8d1e5f8c0f4ef166d3f68ba952ffd41b86343"
   end
 
   depends_on "cmake" => :build
