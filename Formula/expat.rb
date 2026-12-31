@@ -14,6 +14,12 @@ class Expat < Formula
     end
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "275f9f8f1e7d59e1d06c275f20d0caba3bf41b481c2e0cdb35ab60624f04c1f5"
+    sha256 wasm32_kandelo: "6d315e9c105cc0581a8023d336a3c51a430192884989f3d3950b039e77ff03c9"
+  end
+
   head do
     url "https://github.com/libexpat/libexpat.git", branch: "master"
 
