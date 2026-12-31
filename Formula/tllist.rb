@@ -6,6 +6,12 @@ class Tllist < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "19307d0d48ed169c5c46538fbd0d82899800d596b6e1cda686308ab73321da9e"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "8c299f48d8ce25cb0ff9034285fa5877877d2b5944352a02fdf8d12ffba844ab"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
 
