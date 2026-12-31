@@ -1,8 +1,8 @@
 class Libsodium < Formula
   desc "NaCl networking and cryptography library"
   homepage "https://libsodium.org/"
-  url "https://download.libsodium.org/libsodium/releases/libsodium-1.0.22.tar.gz"
-  sha256 "adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349"
+  url "https://download.libsodium.org/libsodium/releases/libsodium-1.0.23.tar.gz"
+  sha256 "7a43b97568d3a6b6dbfe1ccef8f13a7a0a04d8ec06499c0353014d5bfe47adf4"
   license "ISC"
   compatibility_version 1
 
@@ -23,6 +23,12 @@ class Libsodium < Formula
     depends_on "autoconf" => :build
     depends_on "automake" => :build
     depends_on "libtool" => :build
+  end
+
+  # Read random numbers from /dev/urandom on Kandelo; see the patch.
+  patch do
+    file "Patches/libsodium/arc4random.patch"
+    type :unofficial
   end
 
   # Give libsodium's configure Kandelo's shared library rules; see the patch.

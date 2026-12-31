@@ -1,0 +1,44 @@
+# Purpose: read random numbers from /dev/urandom on Kandelo, as 1.0.22 did.
+#
+# Reason: 1.0.23 added a build for WebAssembly without an operating system and
+# takes every WebAssembly compiler but Emscripten's for it. That build brings
+# its own arc4random(). Kandelo has an operating system with /dev/urandom,
+# and its C library, musl, has no arc4random(), so two files fail to
+# compile: "use of undeclared identifier 'arc4random'". The second one also
+# assumes that no WebAssembly system has /dev/urandom.
+#
+# Justification: no configure option changes the choice. __unix__ is what
+# tells a WebAssembly system with an operating system from one without. This
+# belongs in libsodium, next to its exception for Emscripten. libsodium's own
+# tests (`make check`, run by the formula) cover its random numbers.
+#
+# @suggest-upstream
+#
+# Exit: drop it once a libsodium release checks for arc4random() or
+# excludes WebAssembly systems that define __unix__.
+--- a/src/libsodium/randombytes/sysrandom/randombytes_sysrandom.c
++++ b/src/libsodium/randombytes/sysrandom/randombytes_sysrandom.c
+@@ -92,7 +92,7 @@
+ 
+ #if defined(__OpenBSD__) || defined(__CloudABI__) || \
+     defined(HAVE_SAFE_APPLE_ARC4RANDOM) ||             \
+-    (defined(__wasm__) && !defined(__EMSCRIPTEN__))
++    (defined(__wasm__) && !defined(__EMSCRIPTEN__) && !defined(__unix__))
+ # define HAVE_SAFE_ARC4RANDOM 1
+ #endif
+ 
+--- a/src/libsodium/randombytes/internal/randombytes_internal_random.c
++++ b/src/libsodium/randombytes/internal/randombytes_internal_random.c
+@@ -76,10 +76,10 @@
+ #define INTERNAL_RANDOM_BLOCK_SIZE crypto_core_hchacha20_OUTPUTBYTES
+ 
+ #if defined(__OpenBSD__) || defined(__CloudABI__) || \
+-    (defined(__wasm__) && !defined(__EMSCRIPTEN__))
++    (defined(__wasm__) && !defined(__EMSCRIPTEN__) && !defined(__unix__))
+ # define HAVE_SAFE_ARC4RANDOM 1
+ #endif
+-#if defined(__CloudABI__) || defined(__wasm__)
++#if defined(__CloudABI__) || (defined(__wasm__) && !defined(__unix__))
+ # define NONEXISTENT_DEV_RANDOM 1
+ #endif
+ 
