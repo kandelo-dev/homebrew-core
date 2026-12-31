@@ -6,6 +6,12 @@ class Libvmaf < Formula
   license "BSD-2-Clause-Patent"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "97388618eb8cbb962dd5f93faac2d22aa43b422c23539956ce8e7a44fffd5a7d"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "4cb56f7b7b5e03a0a8e65c59c6353a1ad933e2c6427873779f5687afbf82ad47"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
   uses_from_macos "vim" => :build # needed for xxd
