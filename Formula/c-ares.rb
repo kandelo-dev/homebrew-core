@@ -12,6 +12,12 @@ class CAres < Formula
     regex(/href=.*?c-ares[._-](\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b1c7317d3eaffe2c31a6f48cf2ba45a892868d06cf5ccd8af82c112dde7916eb"
+    sha256 wasm32_kandelo: "43fa83e2b98d2edd9b0084dc2161f6ad4bde4cb39c9afc93fc0e62ca2fb9ff8d"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
