@@ -8,6 +8,12 @@ class Netpbm < Formula
   version_scheme 2
   compatibility_version 2
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "d2f1ed86b2350cde894b165d32573b9c892949891da8dffdeec689c165f95228"
+    sha256 wasm32_kandelo: "43a37b9cfb5a2151adc89f63c8aa0f65e11350160e7df9c1f2483e0a5e4ed4d0"
+  end
+
   # KANDELO-REVISIT: restore `head`, as upstream's formula has it, once
   # subversion, which fetches it, is a formula here.
 
