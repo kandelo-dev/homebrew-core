@@ -8,8 +8,8 @@ class Flex < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "39febd39b7c69f46aa49e1c2a48f1f1ab8fba018dd9e454e69c5382b48f0ab17"
-    sha256 wasm32_kandelo: "8ff0dfa88d30b31b26e91dde53facff5005cf112a4fc8af467bb0e6f1e109664"
+    manifest_sha256 "590340f0d86d04231b28ed6cdc79884c948b8b6ad685aaf021f0475c437edf0d"
+    sha256 wasm32_kandelo56: "9cf97d833c336703a5bbfd0fa03cf030c41ee82a5f20e5ebdf3978e0345d6614"
   end
 
   head do
