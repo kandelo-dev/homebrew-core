@@ -8,6 +8,12 @@ class Docutils < Formula
   license all_of: [:public_domain, "BSD-2-Clause", "GPL-3.0-or-later", "Python-2.0"]
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b78453af130a85cb32e97fdb894f9806f437949f7bc0bd550ba7bd441989683b"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "e24b3d3ceebc196d09add3885fc20c2077cce5893b6b9baeb169cf813d1f6d0e"
+  end
+
   depends_on "python@3.15"
 
   allow_network_access! :build
