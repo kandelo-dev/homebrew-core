@@ -12,6 +12,12 @@ class Tesseract < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "3c70325046dc86a196aabb971d9748ac4a3686b8339e566b1b32e34b9c217f12"
+    sha256 wasm32_kandelo: "2ad33f30b9ac9cfa9b6c0554eba686d5aacaf088cffff1f645153b6dde962608"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "libtool" => :build
