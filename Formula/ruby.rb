@@ -28,6 +28,12 @@ class Ruby < Formula
     regex(/href=.*?ruby[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "30d5a9f5fe3ea2d75db7b2f33eed991a8c02f845e79299d27851ce33ce7cf6f4"
+    sha256 wasm32_kandelo: "4cb55bd4a04d4eaf509386abf1bbdfe8d8731bd4a267c9c8e3ba7643a0434b48"
+  end
+
   head do
     url "https://github.com/ruby/ruby.git", branch: "master"
 
