@@ -7,6 +7,12 @@ class Apr < Formula
   license "Apache-2.0"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "059c30dce1218ea6736c0afd4a14dd0322ae4ff20c985521a38cb69c18e799a4"
+    sha256 wasm32_kandelo: "2ba9ffe8702dcbe9bc14438bb8003b040c8a75d8d936e00028621dd045eb7826"
+  end
+
   keg_only :provided_by_macos, "Apple's CLT provides apr"
 
   uses_from_macos "libxcrypt"
