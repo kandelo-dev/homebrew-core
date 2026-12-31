@@ -11,6 +11,12 @@ class Libpng < Formula
     regex(%r{url=.*?/libpng[._-]v?(\d+(?:\.\d+)+)\.t}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "2960bcb0057a6cc31735aaa5f3523c47ee3814b5d6363fdf88f2de30433f26f4"
+    sha256 wasm32_kandelo: "008e1f8fda6483be726823f09ddf66715b30c3ccd6e2ed3513d8b5c3501882a8"
+  end
+
   head do
     url "https://github.com/pnggroup/libpng.git", branch: "libpng16"
 
