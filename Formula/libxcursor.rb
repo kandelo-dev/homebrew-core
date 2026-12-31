@@ -6,6 +6,12 @@ class Libxcursor < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "3be3fc0718b144b6fa0e25e16c18e83df8da3c477e8a24d96fcdaf57700a8dba"
+    sha256 wasm32_kandelo: "37714cfeb7725e271ad7182136349e80bd03a684b67e8b3777a06702084e292d"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "util-macros" => :build
   depends_on "libx11"
