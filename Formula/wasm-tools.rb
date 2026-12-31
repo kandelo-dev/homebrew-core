@@ -16,6 +16,12 @@ class WasmTools < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "32558d1babcab4309f14927b3c1684aec1308def9504c0b348dee9a27e858daa"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "24c1af2ca8a2ac0cd7aa1f3d843f802f2202795369069248b1f19b1b4d90658a"
+  end
+
   depends_on "rust" => :build
 
   deny_network_access!
