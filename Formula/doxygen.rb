@@ -15,8 +15,8 @@ class Doxygen < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "17884972435ccf1bc04a3fa478f043234f226dfb8203d5534150d833d1cb8b2d"
-    sha256 wasm32_kandelo: "18533aaf54e65d5b37950dc2cac8197686e4ea08d9ded34216b0c1fff2979e97"
+    manifest_sha256 "3bd3014c82bd534175ee140ebf1ccb6779551e2e44a681a246866cec397fa055"
+    sha256 wasm32_kandelo56: "c3d12c68c3c33a958f2bdcb635fa868d877b1ce01e69d3a87aee88720869cc7c"
   end
 
   depends_on "bison" => :build
