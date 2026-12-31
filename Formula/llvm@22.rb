@@ -12,6 +12,12 @@ class LlvmAT22 < Formula
     regex(/^llvmorg[._-]v?(22(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "4ac2caf60295f10492e350b65ecc5fed5a509a6e8659d3871736f2e4b643a9b7"
+    sha256 wasm32_kandelo: "2221a9855df8cb4a0fd593040f46eef949d8b32f1cf52fcb77f73ad0d19004f3"
+  end
+
   keg_only :versioned_formula
 
   # https://llvm.org/docs/GettingStarted.html#requirement
