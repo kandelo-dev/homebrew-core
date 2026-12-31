@@ -6,6 +6,12 @@ class Libxext < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "48ecaf3f642f680d133807b99d6d8280ccdb59cadb77d9f3d27fe6e1d3ef9631"
+    sha256 wasm32_kandelo: "6fc478085615d33cc58030c8a8d334fe9e70cb20fa88eb70fd7a744eee988aa3"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "libx11"
   depends_on "xorgproto"
