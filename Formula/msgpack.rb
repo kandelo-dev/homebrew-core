@@ -12,6 +12,12 @@ class Msgpack < Formula
     regex(/^c[._-]v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "ca3afa6e0c8d9904cb0f2d4f47741cf52fa8a0c278d96f015cfec878494a2162"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "889d1542709114497d1f5c953d4a450fe73f881c78ca1f2f5b06284935e150f7"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
