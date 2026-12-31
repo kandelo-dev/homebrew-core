@@ -18,6 +18,12 @@ class Fontconfig < Formula
     regex(/v?(\d+\.\d+\.(?:\d|[0-8]\d+))/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "3c6b816658e80720a1564aeec7b5f85eaa3748f1a8bfd2af4404fc037f32e66c"
+    sha256 wasm32_kandelo: "bdeaecbcebe51a8b479262ad42e2b20693cf606c00785fd6afc171ddb7fd3634"
+  end
+
   depends_on "gettext" => :build
   depends_on "meson" => :build
   depends_on "ninja" => :build
