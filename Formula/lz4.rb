@@ -14,6 +14,12 @@ class Lz4 < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "a194c809ae0980b308098b63c221d1c15b229bb58209364360cff5a33f8a2445"
+    sha256 wasm32_kandelo: "107efe3ccbaa007f93d50d0a5134630a19a46f64d5af84bd9f0f59b43d86fa59"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
