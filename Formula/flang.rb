@@ -22,6 +22,12 @@ class Flang < Formula
     formula "llvm"
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "3560051270a2840d0833f982a6c7faaac6890ebaf075b2c0b0b7d9f8011274f3"
+    sha256 wasm32_kandelo: "65ff8ba9fdd2c9e86c6f7395aa65d31a4a4f756241cc75e71897a42cac9d9b2c"
+  end
+
   depends_on "cmake" => :build
   depends_on "ninja" => :build
   depends_on "llvm"
