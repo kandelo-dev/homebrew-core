@@ -12,6 +12,12 @@ class SpirvHeaders < Formula
     regex(/^(?:vulkan[._-])?sdk[._-]v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "41801b286c1028029938e7f2ced611b842f73c4483c71cedf19dced46b64cfaf"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "962c3d34992401c7c6a63ca01b558c6bac3a6128409e0a1cbc07f4719df7a9b3"
+  end
+
   depends_on "cmake" => [:build, :test]
 
   deny_network_access!
