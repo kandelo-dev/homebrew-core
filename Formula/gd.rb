@@ -6,6 +6,12 @@ class Gd < Formula
   license "GD"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c8cb2b6b0d38f5ba84f2340443cd902064b9c003c628cfcf1d36b245ba5eb7d6"
+    sha256 wasm32_kandelo: "fb9693775d88f3dbbbe0cbc2cfcd2e93c0ab096720f876a97b79285e00a8c45c"
+  end
+
   head do
     url "https://github.com/libgd/libgd.git", branch: "master"
 
