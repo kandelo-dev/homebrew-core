@@ -12,6 +12,12 @@ class Freetype < Formula
     regex(/url=.*?freetype[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "43321848a8a1890fd3b72a1cb1cdf6559ae6b0d0a405422099fe704a5886c2c8"
+    sha256 wasm32_kandelo: "dbe2fbfd1984445db5b0b5c2a3942bb17cc28bef45cf50d62d44e3623a5a85e6"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "brotli"
   depends_on "libpng"
