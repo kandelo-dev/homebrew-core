@@ -6,6 +6,12 @@ class Libxscrnsaver < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "e4b291fe90394fee3ba238b7388fe13fbbd53eb314140a0c7f2011e481f259b2"
+    sha256 wasm32_kandelo: "ada220432ee454adb2eab308135bd825d9e9fbea4295fde6d736b5506c76f6b6"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "libx11"
   depends_on "libxext"
