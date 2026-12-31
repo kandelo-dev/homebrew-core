@@ -7,6 +7,12 @@ class Meson < Formula
   compatibility_version 1
   head "https://github.com/mesonbuild/meson.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "d035320ec0ff14e3ab92fda69d5f804bd776e0280c94bdf5311ef59408ad360f"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "8aa7352ba2cec5d25c21d536606cfef83f46a1dd63369ca8a72427998ceda326"
+  end
+
   depends_on "ninja"
   depends_on "python@3.15"
 
