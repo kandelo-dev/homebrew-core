@@ -6,6 +6,12 @@ class Libxxf86vm < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "7aae98e4772a06f2547d44966e2cded93d2bb9869f37452d6e0e7bcb6bf346d4"
+    sha256 wasm32_kandelo: "1e987b424162a35ffb216ec23b37792998763eaa8efb2422214e6047ba4aa7b6"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "libx11"
   depends_on "libxext"
