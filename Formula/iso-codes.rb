@@ -12,6 +12,12 @@ class IsoCodes < Formula
     regex(/href=.*?iso-codes[._-]v?(\d+(?:\.\d+)+)\.orig\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "9b0f744f0aad8d79b1b6177992d9b60ef88304f1f6f2fddbcb7ec07bd15e1e08"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "f1d3b68e6a239ae886b6b327cb8042f13979f9a4c822385016f5d9f7af1512ab"
+  end
+
   depends_on "gettext" => :build
   depends_on "meson" => :build
   depends_on "ninja" => :build
