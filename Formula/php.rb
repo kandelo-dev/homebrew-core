@@ -36,6 +36,12 @@ class Php < Formula
     regex(/href=.*?php[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "008e4a8eec04c1d7d51d0718fea0aa89f131dc0ea55c8e6bec85484a781029a7"
+    sha256 wasm32_kandelo: "1f6aadf3c9d2caf2831774dc6e55f0867133194e9f4995dca7216d0634f051fa"
+  end
+
   head do
     url "https://github.com/php/php-src.git", branch: "master"
 
