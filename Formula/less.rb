@@ -11,6 +11,12 @@ class Less < Formula
     regex(/less[._-]v?(\d+(?:\.\d+)*).+?released.+?general use/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "2f04aed386d882f3c7fc038e5ebf4480a1b76a9d61547974526d35c9bf718db3"
+    sha256 wasm32_kandelo: "4802f634cac591672b194dec58ad8ec82ad5d12b0cd38ad386cc8b54a1a60458"
+  end
+
   # KANDELO-REVISIT: restore `head`, as upstream's formula has it, once groff,
   # which it builds the documentation with, is a formula here.
 
