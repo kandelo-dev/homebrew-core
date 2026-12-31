@@ -16,6 +16,12 @@ class Cmake < Formula
     regex(/href=.*?cmake[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b8e18d2798c2cf749ec2840bd38f7a287765f379d965c50b3b88d33e36b3d754"
+    sha256 wasm32_kandelo: "3aa328d902aa9be0d1fcd10cb692caea3bb61e5864298d0f47ef150da4d2f680"
+  end
+
   uses_from_macos "ncurses"
 
   on_linux do
