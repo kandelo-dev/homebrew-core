@@ -13,6 +13,12 @@ class Z3 < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "37bf4beb3e30284a981f29ef19291db867565bb8a19ad77ab6dc055f29fb42f9"
+    sha256 wasm32_kandelo: "1c530e48f0f9ac521344ddabd89dbfe718788484044a09b0d0a9d3e1c25cbf39"
+  end
+
   depends_on "cmake" => :build
   # Has Python bindings but are supplementary to the main library
   # which does not need Python.
