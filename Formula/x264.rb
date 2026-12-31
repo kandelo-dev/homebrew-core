@@ -41,6 +41,12 @@ class X264 < Formula
 
   no_autobump! because: :incompatible_version_format
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "74e01ad6645552ec68f41030239bfa13c6f87b5c31ccf739d11667712387e9f0"
+    sha256 wasm32_kandelo: "0773c89ee383619e89b0f91e8dbecdefc6499088b9e732b9fa3ad8e32e863b1f"
+  end
+
   on_intel do
     depends_on "nasm" => :build
   end
