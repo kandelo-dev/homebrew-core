@@ -7,6 +7,12 @@ class AprUtil < Formula
   license "Apache-2.0"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "e857c4ce394e39daa5994ed2f40c5a30250d8c87c8a777407f69b6675cbf58c6"
+    sha256 wasm32_kandelo: "6cab23e53611c62d64417d6c43d68224ee3547b3e284aa578a3d8bc0ea52a39c"
+  end
+
   keg_only :shadowed_by_macos, "Apple's CLT provides apr (but not apr-util)"
 
   depends_on "apr"
