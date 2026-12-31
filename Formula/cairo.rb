@@ -12,6 +12,12 @@ class Cairo < Formula
     regex(%r{href=(?:["']?|.*?/)cairo[._-]v?(\d+\.\d*[02468](?:\.\d+)*)\.t}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b4d479e76513b08ff91118c9a5265eb2edccdb5ec2e54ba730aa1a2dc7620744"
+    sha256 wasm32_kandelo: "839495191496b470600cdaa4dea1135b9d1b3f14d58bd846c45ee65247af12e4"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
   depends_on "pkgconf" => [:build, :test]
