@@ -12,6 +12,12 @@ class NetSnmp < Formula
     regex(%r{url=.*?/net-snmp[._-]v?(\d+(?:\.\d+)+)\.t}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "5d4888dbb9d42cdedb464c66fb430025fd7ce0de9ea82e25ce529611cb012739"
+    sha256 wasm32_kandelo: "dc6fcda67a7eb6ed866e78c118f369f72da307adc1ab331d51c18045b659738b"
+  end
+
   keg_only :provided_by_macos
 
   depends_on "openssl@4"
