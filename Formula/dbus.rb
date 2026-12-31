@@ -14,6 +14,12 @@ class Dbus < Formula
     regex(/href=.*?dbus[._-]v?(\d+\.\d*?[02468](?:\.\d+)*)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "2e411926b0950a375b1e1f096524e11a431998eea4dfceb89848b03bc20eeba7"
+    sha256 wasm32_kandelo: "d8a8b04b6c8dd5a1ea179a6f1b458e9faaa745e6e6353cd325e5474db75d711b"
+  end
+
   depends_on "docbook" => :build
   depends_on "docbook-xsl" => :build
   depends_on "meson" => :build
