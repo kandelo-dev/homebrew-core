@@ -65,7 +65,10 @@ ln -sf "$RB/opt/zlib-pic/lib/libz.a" "$RB/opt/opt/zstd/lib/libzstd.a" opt/opt/ll
 
 step "x.py dist"
 ln -sfn "$HERE/files" files
-devshell '. "$RB/files/env.sh"; export PATH=$RB/files:$KANDELO_TREE/sdk/bin:$PATH; cd "$RB"
+# The runner's gcc looks for these in PATH. The dev shell's ld makes a program
+# load the dev shell's C library, which the runner's loader can't run.
+mkdir -p runner-bin; ln -sf /usr/bin/ld /usr/bin/as runner-bin/
+devshell '. "$RB/files/env.sh"; export PATH=$RB/runner-bin:$RB/files:$KANDELO_TREE/sdk/bin:$PATH; cd "$RB"
   exec python3 src/x.py dist rustc rust-std cargo --jobs $JOBS --host '$T' --target '$T' --config files/bootstrap.toml'
 
 step "archives"
