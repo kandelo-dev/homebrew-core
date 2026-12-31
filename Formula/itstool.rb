@@ -11,6 +11,12 @@ class Itstool < Formula
     regex(/href=.*?itstool[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "57c08405433c998c414ebabd68028bb3ae4e47acf466d84114604888e2303d8e"
+    sha256 wasm32_kandelo: "b93aafb8e100155eeb43d21d97311db0b9ff111cf2e940d5c8c2f4497d9d026d"
+  end
+
   head do
     url "https://github.com/itstool/itstool.git", branch: "master"
 
