@@ -28,10 +28,17 @@ echo "a6a380bb9c357fe0fef0dd79552c26e0eba2a845aa839f7246417d69bf618dd2  $image/k
 sed -i '/^  "kandelo-build-image@/d' packages/registry/ldc/package.toml
 sed -i "s|^set -euo pipefail\$|&\nexport WASM_POSIX_DEP_KANDELO_BUILD_IMAGE_DIR=$image|" packages/registry/ldc/build-ldc.sh
 grep -q "^export WASM_POSIX_DEP_KANDELO_BUILD_IMAGE_DIR=/" packages/registry/ldc/build-ldc.sh
-# Another try goes on after the packages that are built, if a download failed.
+# A build script calls the xtask that runs it by its path. Cargo replaces the
+# one `cargo xtask` runs when a script builds with other flags, and Linux then
+# calls the running one's path "(deleted)". Run a copy.
+cp "$(bash scripts/prepare-xtask.sh | tail -1)" "$W/xtask"
+# After a failed download, another try goes on from the packages that are
+# built. LDC itself takes hours and starts over, so give up on it.
 for try in 1 2 3; do
-  out=$(bash scripts/dev-shell.sh cargo xtask build-deps resolve ldc | tee /dev/stderr | tail -1) && break
-  [ $try != 3 ]; sleep 60
+  start=$SECONDS
+  out=$(bash scripts/dev-shell.sh "$W/xtask" build-deps resolve ldc | tee /dev/stderr | tail -1) && break
+  if [ $try = 3 ] || [ $((SECONDS - start)) -ge 2400 ]; then exit 1; fi
+  sleep 60
 done
 [ -x "$out/bin/ldmd2" ] || { echo "no ldmd2 in $out" >&2; exit 1; }
 
