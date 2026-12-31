@@ -13,6 +13,12 @@ class Libssh2 < Formula
     regex(/href=.*?libssh2[._-]v?(\d+(?:\.\d+)+)\./i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "ac615a977617698ef38d36864179fe3a71a60a16a5472807fde20b4ec0b3e1a2"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "7ee5cb438f7315f1c5dba93ee3f5911996fe57a253885ef6b02b01fa26c2aa55"
+  end
+
   head do
     url "https://github.com/libssh2/libssh2.git", branch: "master"
 
