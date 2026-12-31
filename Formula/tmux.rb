@@ -14,8 +14,8 @@ class Tmux < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "80eed638afabc98e42feb5660cfeb794982f339d94691f197e0a71cb40f14891"
-    sha256 wasm32_kandelo: "e619afa98a5f7b7aade50e602c041f1e08fb89df544bfbd88959c060944d9f1e"
+    manifest_sha256 "0485cee8899acd88345794e32a4072fb5b5f99d6e8f9f9ce6f83c84f84dfc966"
+    sha256 wasm32_kandelo56: "c40b21ab57580de6c09a28869963cc3217f835a5d2291018793713d51b363c0d"
   end
 
   head do
