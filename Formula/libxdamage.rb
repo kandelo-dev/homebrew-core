@@ -6,6 +6,12 @@ class Libxdamage < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "8fb2faeef10365b9005e6487634db9acdbd0e21d638c1dece9eed24f93f2cae5"
+    sha256 wasm32_kandelo: "890b147a8d070f8254416f24c3dd27c2661da5fc5d6a808d723af74cfa932512"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "libx11"
   depends_on "libxfixes"
