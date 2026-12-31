@@ -6,6 +6,12 @@ class KandeloGl < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "5b48fe0a449ff7afcb127a25c5c872d9e886384182e21eb10bbba3fb8a93bbb8"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "9c39cbccd073f9fc2bee34dcf77cff9db0e80909349f59a236fe751dffbbf574"
+  end
+
   depends_on "rust" => :build
 
   deny_network_access!
