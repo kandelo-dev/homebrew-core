@@ -12,6 +12,12 @@ class JsonC < Formula
     regex(/^json-c[._-](\d+(?:\.\d+)+)(?:[._-]\d{6,8})?$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "7828c472106640caa7c41f5e56031bc53869f8bdefced97deae4e15306a34fa9"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "4718ff875614a968f964db32b072259a66fd680abbdbf0d318658a43fbcd868c"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
