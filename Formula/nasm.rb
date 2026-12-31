@@ -11,6 +11,12 @@ class Nasm < Formula
     regex(%r{href=.*?v?(\d+(?:\.\d+)+)/?["' >]}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "e5aba302f0a9553895ebebee1568af54435f2ed1868b09defd5b287aebec05ae"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "9c0a690dca1f2f65d717a78b47fa6a384d531829fa9178042b23a2204134c34a"
+  end
+
   head do
     url "https://github.com/netwide-assembler/nasm.git", branch: "master"
 
