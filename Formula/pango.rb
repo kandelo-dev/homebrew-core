@@ -15,6 +15,12 @@ class Pango < Formula
     regex(/pango[._-]v?(\d+(?:(?!\.9\d)\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c153a4a50f79e4651d185d0985bcccdcae3da459059a3c4e4b5554a118e1a6af"
+    sha256 wasm32_kandelo: "59304da663b0559e70aef00d355443004b981dce4956be36779c66f8125d3448"
+  end
+
   depends_on "gobject-introspection" => :build
   depends_on "meson" => :build
   depends_on "ninja" => :build
