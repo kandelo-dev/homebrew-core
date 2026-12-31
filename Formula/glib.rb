@@ -16,6 +16,12 @@ class Glib < Formula
     regex(/glib[._-]v?(\d+\.\d*[02468](?:\.\d+)*)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c1dbea2f72d8380837af8e7be10abb10048c398a47069c668f66a42c13dc60de"
+    sha256 wasm32_kandelo: "e0aa8c0bc34241c6070100dcbc8922c1d787fb61884f979bafbd29d3361f94e7"
+  end
+
   depends_on "bison" => :build # for gobject-introspection
   depends_on "gettext" => :build
   depends_on "meson" => :build
