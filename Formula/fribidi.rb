@@ -6,6 +6,12 @@ class Fribidi < Formula
   license all_of: ["GPL-2.0-or-later", "LGPL-2.1-or-later"]
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "d0db56fbfdb98b4412f55adf04777d9a779f0b8c4a58507734920241a592ff97"
+    sha256 wasm32_kandelo: "16e980412eba48f1ae4000b900ed5a2f05287c7f073c40c7414be905e37a9f6d"
+  end
+
   depends_on "help2man" => :build
   depends_on "pkgconf" => :build
 
