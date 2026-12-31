@@ -7,6 +7,12 @@ class Help2man < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "50bebbef5ea5a72c2872982205dba094cc029e5a5825577e0ab5dfe639868b4c"
+    sha256 wasm32_kandelo: "977c3739f70f99138c301c50fc43dc8abb5fe3ea2f042e77acdc1bf96fe44c20"
+  end
+
   depends_on "gettext"
   uses_from_macos "perl"
 
