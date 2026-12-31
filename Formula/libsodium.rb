@@ -13,8 +13,8 @@ class Libsodium < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "d1cf91cd2ca3cb39db25b8b1d5e20cff40213b14b0703f9da61a2f122989c4ad"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "1a2ca98571e72b05c0ca1945de3474663caa07873fe0eae15fc61a0bf0a84e31"
+    manifest_sha256 "e8e2ce314788516a12714c03fd6e34aae789ad67a401550a92f39471bc09cc17"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo56: "86deb3629addf8e0bcd82818a332a0e5a73943a74fc73f576879ee37e7e80e81"
   end
 
   head do
