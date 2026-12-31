@@ -6,6 +6,12 @@ class Libxrender < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "6a8855e6a483bf0160facb6d2c2cf951b5f8c056fab982096d347d46dc8f66a5"
+    sha256 wasm32_kandelo: "f7b472ac8a44b34b43c202607fbdfa9f64bea9fd77d0e750f2e3d7480da0123a"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "libx11"
   depends_on "xorgproto"
