@@ -16,6 +16,12 @@ class Cvs < Formula
     regex(%r{href=["']?v?(\d+(?:\.\d+)+)/?["' >]}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "806aefa35400465e1b823eb9485323854d6ad4ec33d19f5a1c53356c637ab45c"
+    sha256 wasm32_kandelo: "71072eb31e73432476cf62d83f16c721af4c39bf1e3bb18db6b4fb29dc2f0a53"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "gettext" => :build
