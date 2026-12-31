@@ -7,6 +7,12 @@ class Spdlog < Formula
   compatibility_version 1
   head "https://github.com/gabime/spdlog.git", branch: "v1.x"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "0eb7e28c4eded2c54c5d5fd970bc18a2ae7113c18306617a1f8bfb499fb968d3"
+    sha256 wasm32_kandelo: "91d228a10c3a663ed3fe729fe01b9da0bb9e3129c02a70736a409c9bd5ab49b2"
+  end
+
   depends_on "cmake" => :build
   depends_on "fmt"
 
