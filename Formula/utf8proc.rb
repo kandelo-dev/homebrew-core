@@ -7,6 +7,12 @@ class Utf8proc < Formula
   compatibility_version 1
   head "https://github.com/JuliaStrings/utf8proc.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c47a9f1e521d8a8a435145adaa47eac6225429698e1ce7fa5ceccbdd6df99355"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "fd06e9360316e121030a779b38ae606e491fc878cbfb2d6a5ff577ad3e0504db"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
