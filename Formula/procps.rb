@@ -7,6 +7,12 @@ class Procps < Formula
   compatibility_version 1
   head "https://gitlab.com/procps-ng/procps.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "45d18e4a9c73b48c069f01b2173049670ebb9f33108008e7601ae6e199e1a95b"
+    sha256 wasm32_kandelo: "c649508b7f1f5dc42a7d7744579fc9d26f826981a6fa2162fd3089fe8b214a7a"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "gettext" => :build
