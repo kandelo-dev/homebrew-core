@@ -6,6 +6,12 @@ class Libxi < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "541f0d07aeeef7f61ea0d43370098b594f4dede9c252bbcf6b3660b66e1434b6"
+    sha256 wasm32_kandelo: "d294ed91637e2092f9a7fa6118364bf83d7bfbeec3ef53a9dec56f9d101a9bcd"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "libx11"
   depends_on "libxext"
