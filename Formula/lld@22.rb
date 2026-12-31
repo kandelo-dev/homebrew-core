@@ -11,6 +11,12 @@ class LldAT22 < Formula
     formula "llvm@22"
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b9a1dcdc27526cefc0ccc9cf89ec00a4edcd338948788588e5dd0d5ee6e4a0a0"
+    sha256 wasm32_kandelo: "9c3b385e9dadf3e635dc77fc50d9b2ec78e29e0feb64a8d7be521533142dd287"
+  end
+
   keg_only :versioned_formula
 
   depends_on "cmake" => :build
