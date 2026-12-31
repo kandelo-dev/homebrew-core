@@ -6,6 +6,12 @@ class PythonSetuptools < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "57aa022f0fc6658fa6ff5aa8dfdabc9f227f3cd17bef98bc8c4e7351ca5af0d6"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "f5c6227a3ac5ea51590ccb60e0a0448066279d2d4a189f961140a913f2143772"
+  end
+
   depends_on "python@3.15" => [:build, :test]
 
   deny_network_access!
