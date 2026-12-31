@@ -24,6 +24,12 @@ class UtilLinux < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b1b668ee47a2de4d688d79490508de2dbef242009ff226212ec373c988792eab"
+    sha256 wasm32_kandelo: "fe07f70826ae898ec93bae884c94580727c05c2f543ef8fddfcbcd8584a6f4cd"
+  end
+
   keg_only :shadowed_by_macos, "macOS provides the uuid.h header"
 
   depends_on "pkgconf" => :build
