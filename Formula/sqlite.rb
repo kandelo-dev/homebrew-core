@@ -17,6 +17,12 @@ class Sqlite < Formula
 
   no_autobump! because: :incompatible_version_format
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "f030aaaef90fe87e1366e3c61096576da284e307d6fe4523e6dc9c2e12fe8a3a"
+    sha256 wasm32_kandelo: "7732f551c5ff7ca81f3042af5e640baa3ecb56100e6d051fe75d1a1097cf5081"
+  end
+
   keg_only :provided_by_macos
 
   depends_on "readline"
