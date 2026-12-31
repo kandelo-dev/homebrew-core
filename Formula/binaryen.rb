@@ -12,6 +12,12 @@ class Binaryen < Formula
     regex(/^version[._-](\d+(?:\.\d+)*)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "df98002689792f9a7b8b8b2dfc5ac86c55894f656385c3e840dcdc855c35adf5"
+    sha256 wasm32_kandelo: "6647c04d213cf82b5ae6b176c4ff4a12c104c291986e599dcc2f312b1a83eb63"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
