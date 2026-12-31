@@ -10,6 +10,12 @@ class Gettext < Formula
   ]
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "248d00e35d65d60b95bebb5b75079b6af19ce09119a4e36b91e396c99453deb1"
+    sha256 wasm32_kandelo: "cc82a0b4a158906087a9eb2c57c0c721615c5aa3c2b3184f42736b478c424c05"
+  end
+
   depends_on "json-c" # for spit
   depends_on "libunistring"
 
