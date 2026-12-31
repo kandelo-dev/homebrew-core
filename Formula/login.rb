@@ -5,6 +5,12 @@ class Login < Formula
   sha256 "a37dd0780a3f895aad6bdb1d1b94142d272b385507c757303616358f511ab354"
   license "GPL-2.0-or-later"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "88b129139e937beb77bd1126161cabb27f382f2887fcbaa9c737bc142b952e98"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "5a4e331ac688621e1f56d5d72e64ddd5572c543fad70e989de494e6445deaa95"
+  end
+
   depends_on "help2man" => :build
 
   deny_network_access!
