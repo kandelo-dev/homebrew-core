@@ -22,8 +22,8 @@ class Fontconfig < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "3c6b816658e80720a1564aeec7b5f85eaa3748f1a8bfd2af4404fc037f32e66c"
-    sha256 wasm32_kandelo: "bdeaecbcebe51a8b479262ad42e2b20693cf606c00785fd6afc171ddb7fd3634"
+    manifest_sha256 "da5389cf741635ebea3fdd67512dd263d7dd274956c430efefd2f7aea8be97b7"
+    sha256 wasm32_kandelo56: "51b5145ece1299da7845eaaa59a2327454a1558cb7c828412deefdc3115af4c6"
   end
 
   depends_on "gettext" => :build
