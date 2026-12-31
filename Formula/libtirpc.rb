@@ -6,6 +6,12 @@ class Libtirpc < Formula
   license "BSD-3-Clause"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "a2520818634d41e83b62fe668ec428aa9edd1dfe78ace4ed7e3ff55142999662"
+    sha256 wasm32_kandelo: "cd180a597c35b53112b8d75b227746e0937f06402bee2d85e629b53f658d3781"
+  end
+
   depends_on "krb5"
 
   # Give libtirpc's configure Kandelo's shared library rules; see the patch.
