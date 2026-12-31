@@ -1,10 +1,10 @@
 class Jasper < Formula
   desc "Library for manipulating JPEG-2000 images"
   homepage "https://ece.engr.uvic.ca/~frodo/jasper/"
-  url "https://github.com/jasper-software/jasper/releases/download/version-4.2.9/jasper-4.2.9.tar.gz"
-  sha256 "f71cf643937a5fcaedcfeb30a22ba406912948ad4413148214df280afc425454"
+  url "https://github.com/jasper-software/jasper/releases/download/version-4.3.1/jasper-4.3.1.tar.gz"
+  sha256 "db46f2dd921728a445ecbe278b4e7e4781fd05fded093744474aadb02835f2ec"
   license "JasPer-2.0"
-  compatibility_version 1
+  compatibility_version 2
 
   livecheck do
     url :stable
