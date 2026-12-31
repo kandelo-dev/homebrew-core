@@ -6,6 +6,12 @@ class Libavif < Formula
   license "BSD-2-Clause"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "191e51a61ab9348c8c1d89a1da7e28f82e5dcf2231bb6150705b74c2dd1a5476"
+    sha256 wasm32_kandelo: "0011aac1efa43c173722bbe3a53da52849b2878da636ed0c992d17c7bd2f2ef0"
+  end
+
   depends_on "cmake" => :build
   depends_on "aom"
   depends_on "dav1d"
