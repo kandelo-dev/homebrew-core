@@ -6,6 +6,12 @@ class Libice < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "ba7251c85159b019f574e39673db6f1526b16a9fb5d5462877d74db8469ec57e"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "0abda8c021dcc85205073212c22449221d4c5a96de00388182bc71191139a238"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "xtrans" => :build
   depends_on "libx11"=> :test
