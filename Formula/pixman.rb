@@ -11,6 +11,12 @@ class Pixman < Formula
     regex(/href=.*?pixman[._-]v?(\d+\.\d*[02468](?:\.\d+)*)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "92da42f7444a0d16a7c6b41022fa159a29cfc3e432c2cc295bc75d512ee42466"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "3300cb96dd6bf990bb8b659224621a873a7075ed926f1ed6811329e646b1c30f"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
   depends_on "pkgconf" => :test
