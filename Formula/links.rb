@@ -10,6 +10,12 @@ class Links < Formula
     regex(/Current version is v?(\d+(?:\.\d+)+)\. /i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "9de04b7dd2e76b37438d01fa2c8136ca5c09593cc1e412a2c40eaaa13aed85ca"
+    sha256 wasm32_kandelo: "11284d6d5b1688c52fec508e2e4d964fa6e966d896dcc56f598b8217baeaae8b"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "openssl@4"
 
