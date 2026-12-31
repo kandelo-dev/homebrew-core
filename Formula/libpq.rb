@@ -11,6 +11,12 @@ class Libpq < Formula
     regex(%r{href=["']?v?(\d+(?:\.\d+)+)/?["' >]}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "5f89b64803df5192f35c87d784be8dbc65c0c2250e26b1949f795465f1abb7bc"
+    sha256 wasm32_kandelo: "acf315c4423268726cb2b847e6b4c8e06da1669717f17889874e2fc97a5176b4"
+  end
+
   keg_only "it conflicts with PostgreSQL"
 
   depends_on "docbook" => :build
