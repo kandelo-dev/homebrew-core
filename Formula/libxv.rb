@@ -6,6 +6,12 @@ class Libxv < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "a5421ae6b7315e03a5adcc1de64c69f9234a216c71385c91efb586b3bfd4941b"
+    sha256 wasm32_kandelo: "ba439554165e1722a1c41f3b0ac7b686d6dcd91e5219a93cd84d581b1c708e7a"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "util-macros" => :build
   depends_on "libx11"
