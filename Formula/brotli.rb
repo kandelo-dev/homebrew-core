@@ -13,6 +13,12 @@ class Brotli < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "e67be1ad474f20d559bb923dab844d768516f61ccd2e2c470b994d2d11491dc0"
+    sha256 wasm32_kandelo: "e390b742f6dd0264401e24e045364e70e24da644a6e30bb106fd77f2e06c5f3d"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
