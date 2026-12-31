@@ -11,6 +11,12 @@ class Pcre2 < Formula
     regex(/^pcre2[._-]v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "9cdc8322db399d3fd5599d0430e7b2fa3f44a49441de1ac0ec66255b6ce9ad86"
+    sha256 wasm32_kandelo: "5a56d786b0c9df0ea4f7574369517ad0812b2eae6cd4117940296871929d72b4"
+  end
+
   head do
     url "https://github.com/PCRE2Project/pcre2.git", branch: "main"
 
