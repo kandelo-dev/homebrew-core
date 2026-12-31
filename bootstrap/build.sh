@@ -27,6 +27,10 @@ devshell() {
 (cd "$KANDELO_TREE" && bash "$HERE/dev-shell-flags.sh")
 mkdir -p "$RB"/{dl,opt/opt,sysroot/usr,dist}; cd "$RB"
 
+# Before files/env.sh, which points the build of its SQLite at Kandelo's.
+step "Kandelo's compiler driver"
+devshell 'bash "$KANDELO_TREE/scripts/build-kandelo-cc.sh" --if-stale; "$KANDELO_TREE/sdk/bin/wasm32posix-cc" --version'
+
 step "source"
 tarball=dl/rustc-$V-src.tar.xz
 curl -fsSL --retry 5 -o $tarball https://static.rust-lang.org/dist/rustc-$V-src.tar.xz
