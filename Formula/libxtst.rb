@@ -6,6 +6,12 @@ class Libxtst < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c9edfe9c57d1d5e543f74f6dd9fca3bbde488b9113d5b816e66f556506f2724a"
+    sha256 wasm32_kandelo: "d14401103a58bef8b1d653da1a4688fa6303ee68572088b1da777f4a74ccfc1d"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "util-macros" => :build
 
