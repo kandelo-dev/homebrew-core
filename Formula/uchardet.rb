@@ -7,6 +7,12 @@ class Uchardet < Formula
   compatibility_version 1
   head "https://gitlab.freedesktop.org/uchardet/uchardet.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "eb42f4981f189ae0e3d1b4528c462f0299051f2c2041d95beb08ebc2f0d93337"
+    sha256 wasm32_kandelo: "0f915d12b7c6f8470dc7e92f998ddbf0deca5bf95eb3e181b3b2a5f026a39789"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
