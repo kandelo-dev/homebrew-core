@@ -18,6 +18,12 @@ class LittleCms2 < Formula
     regex(/Little\s*CMS\s+v?(\d+(?:\.\d+)+)\s+released/im)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "86265b1fb710650f026254eefe89d07144cbbdd088489a98ac81a4a5af87c8ca"
+    sha256 wasm32_kandelo: "11f01f6337164deb32401f62285bba951f1c333c0b400e957627966dd55dd98d"
+  end
+
   depends_on "jpeg-turbo"
   depends_on "libtiff"
 
