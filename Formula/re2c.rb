@@ -6,6 +6,12 @@ class Re2c < Formula
   license :public_domain
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "152c6080f0293b348232b03f69573c4e5b079604098a724ab201b032f5ed71d7"
+    sha256 wasm32_kandelo: "7fd362aa95ae6810527446c476e00bdb09b5bdd4049670873d216be50c1d8734"
+  end
+
   uses_from_macos "python" => :build
 
   deny_network_access!
