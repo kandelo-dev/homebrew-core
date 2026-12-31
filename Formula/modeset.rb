@@ -6,6 +6,12 @@ class Modeset < Formula
   license "GPL-2.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "e5ab69e42997d76f07abe14c8cbe9c2bffb84bf943e3c5d9506df05fa3fafdea"
+    sha256 wasm32_kandelo: "12e6815de4579b9f5d70929a94385e892a4cb41f7f414c548bcae15c9395c7f2"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "kandelo-gl"
 
