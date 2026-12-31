@@ -78,7 +78,13 @@ with upstream. Its `main` is upstream `main` plus our patch commits. For each
 upstream release `X.Y.Z`, the fork's `X.Y.Z` tag is that release plus the same
 patch commits, so `brew update` works as it does upstream.
 
-- Add the `wasm32` arch so the `wasm32_kandelo` bottle tag is recognised.
+- Add the `wasm32` arch, and name the program ABI in bottle tags:
+  `wasm32_kandelo56`. A program runs only on a Kandelo of the ABI it was
+  built for, so the ABI takes the place that the macOS version has in
+  macOS's tags. A formula can list a bottle for each ABI, and each Kandelo
+  takes the one for its own (the first number in `uname -r`) or builds from
+  source. **Temporary, to be revisited:** a bottle with the older tag
+  `wasm32_kandelo` counts as one for ABI 56, until no formula lists one.
 - Label Kandelo bottles in GitHub Packages with the OCI platform
   `kandelo/wasm32`.
 - Keep the `homebrew-` prefix in the GitHub Packages namespace
