@@ -16,6 +16,12 @@ class JpegTurbo < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "50b999df4946ccf175887cd69bf015771865bc575e176aa758a0fa7fb429cc0b"
+    sha256 wasm32_kandelo: "b372039df1020216d3fef536a3d652ea8f1ad98e7097300391334eae162110b6"
+  end
+
   depends_on "cmake" => :build
 
   on_intel do
