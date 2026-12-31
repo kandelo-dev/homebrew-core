@@ -13,6 +13,12 @@ class Wayland < Formula
     regex(/href=.*?wayland[._-]v?(\d+\.\d+(?:\.(?:\d|[1-8]\d+)(?:\.\d+)*)?)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "81f0c81be55d76f5f3a65d0c4585d25cbbdcf250b69e7d9482ed211b3c175e9a"
+    sha256 wasm32_kandelo: "ebb37f536cd6153725ff4bb3aae63d2d089b895b273a0f02dfbb41dbb174b0f8"
+  end
+
   # homebrew-core limits this to Linux, because macOS lacks the epoll, timerfd
   # and signalfd interfaces Wayland uses. Kandelo has them.
   depends_on "meson" => :build
