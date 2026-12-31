@@ -7,6 +7,12 @@ class Harfbuzz < Formula
   compatibility_version 1
   head "https://github.com/harfbuzz/harfbuzz.git", branch: "main"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "80d3068b964b1e2ff2baf1cdade82f3db353f8fb574fe02e006e71c806a4f8cd"
+    sha256 wasm32_kandelo: "dd51cddd1acc8c6d421551332e7fdad3e40ecd73d7a1c6d2d9d6709d9c8aacce"
+  end
+
   depends_on "gobject-introspection" => :build
   depends_on "meson" => :build
   depends_on "ninja" => :build
