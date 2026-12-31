@@ -12,6 +12,12 @@ class Webp < Formula
     regex(/libwebp[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "2ef315d7adc54143b9d77e9881d9358c4cb21b159a73f09fc71e8af3ba08d667"
+    sha256 wasm32_kandelo: "633b881644b9f5882118479ac84d5ef420c96341356f28ab24c49414b01b8065"
+  end
+
   depends_on "cmake" => :build
   depends_on "giflib"
   depends_on "jpeg-turbo"
