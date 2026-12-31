@@ -11,6 +11,12 @@ class Docbook2x < Formula
     regex(%r{url=.*?/docbook2X[._-]v?(\d+(?:\.\d+)+)\.t}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "0bd28262770fd9827ba76e8fc6dc86a18b69f4536e38772183342c546186515d"
+    sha256 wasm32_kandelo: "cf2f78d757a157675e1438857a10913591cabce3987ac88736b2a7f58a925e71"
+  end
+
   depends_on "docbook"
 
   uses_from_macos "expat"
