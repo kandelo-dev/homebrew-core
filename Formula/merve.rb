@@ -6,6 +6,12 @@ class Merve < Formula
   license "Apache-2.0"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "2205a3e8e52af81b9267ed7390797a4597589b3e80f8c6b33058f737cb786643"
+    sha256 wasm32_kandelo: "0040af10979f78387f9cd0d09631805c3fcc58e0e124b22e10942d5f400b4f7d"
+  end
+
   depends_on "cmake" => :build
   depends_on "simdutf"
 
