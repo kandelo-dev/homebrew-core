@@ -14,6 +14,12 @@ class Mandoc < Formula
     regex(/href=.*?mandoc[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "821f9701e3a622c8a12c0c3ab799b880683aefe331ef2315d58715fa74cee4dc"
+    sha256 wasm32_kandelo: "7d8dc979ddef7d6161adfa36ffb3a67fcf5434ab70557a92c72a84815f841387"
+  end
+
   on_linux do
     depends_on "zlib-ng-compat"
   end
