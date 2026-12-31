@@ -11,6 +11,12 @@ class Jasper < Formula
     regex(/^version[._-]v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "3a5bf7d23b83101eb70cbd51d27d2ea61f82d31fdedc0284d39a2e0e7e2a557d"
+    sha256 wasm32_kandelo: "2555bc247c498f291b3ea7eae640fbb61fab7a66cb2d8129b7d96762090bb99b"
+  end
+
   depends_on "cmake" => :build
   depends_on "jpeg-turbo"
 
