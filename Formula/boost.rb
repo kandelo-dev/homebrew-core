@@ -15,6 +15,12 @@ class Boost < Formula
     end
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b5c5d8d399e85ebb2035a773f660ed55f8a0f108191c6a37f489845d05f3a197"
+    sha256 wasm32_kandelo: "3ac57342ec98f2e15c957ec942b424bbd5851d9e6761c1f429879f226bf60e29"
+  end
+
   depends_on "icu4c@79"
   depends_on "xz"
   depends_on "zstd"
