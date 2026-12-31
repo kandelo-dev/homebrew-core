@@ -6,6 +6,12 @@ class Libsm < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "76a6435fc60edd416a66e1a542be6c9b6a31c86aade1392d0be02f84e8e34fbd"
+    sha256 wasm32_kandelo: "9239cf7bf818d1460a66837d48f15c68bc3bb8c46e7016905fde9477ca09968c"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "xtrans" => :build
   depends_on "libice"
