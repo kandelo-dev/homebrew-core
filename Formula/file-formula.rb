@@ -13,6 +13,12 @@ class FileFormula < Formula
     regex(/href=.*?file[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "76a4a15221dc60214b92e3f34322cb54bc29d1cca3f8711352b77a145da7122a"
+    sha256 wasm32_kandelo: "4ae80e63a4c9226001cee863f9fcc20a99546579405c894571864d5a2f179085"
+  end
+
   keg_only :provided_by_macos
 
   depends_on "libmagic"
