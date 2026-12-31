@@ -6,6 +6,12 @@ class Flex < Formula
   license "BSD-2-Clause"
   compatibility_version 2
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "39febd39b7c69f46aa49e1c2a48f1f1ab8fba018dd9e454e69c5382b48f0ab17"
+    sha256 wasm32_kandelo: "8ff0dfa88d30b31b26e91dde53facff5005cf112a4fc8af467bb0e6f1e109664"
+  end
+
   head do
     url "https://github.com/westes/flex.git", branch: "master"
 
