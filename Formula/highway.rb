@@ -7,6 +7,12 @@ class Highway < Formula
   compatibility_version 1
   head "https://github.com/google/highway.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "0b9d3c0118ece7d8e14f541a8dab487a66174114fdead09a5f8bf5032b58a6e4"
+    sha256 wasm32_kandelo: "9f56fca341f171ed1512ad19c36e513e7a83c7c83cb3ff8810448ec89a559d2e"
+  end
+
   depends_on "cmake" => :build
 
   # Call Emscripten's functions only where Emscripten compiles; see the patch.
