@@ -13,6 +13,12 @@ class SpirvTools < Formula
     regex(/^(?:vulkan[._-])?sdk[._-]v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "2a12c494584b3ce822995483567a880308c59a93cd6c041c6b0ee50db61eefb1"
+    sha256 wasm32_kandelo: "e3f470a27f631590f535dee20d105f638e658eb01559ce7781c32c2c00fa81d1"
+  end
+
   depends_on "cmake" => :build
   depends_on "spirv-headers" => :build
 
