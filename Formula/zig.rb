@@ -11,6 +11,12 @@ class Zig < Formula
     regex(/href=.*?zig[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "4feed3cfa0d05653e8983b7a8fd931df0c7985d499e1ce7c8dc3873e02eb6eda"
+    sha256 wasm32_kandelo: "ef0c090dc5d44782c8ff67345464bb4c1827e8973ac5f3911b2796c45aa85aba"
+  end
+
   depends_on "cmake" => :build
   depends_on "lld@22"
   depends_on "llvm@22"
