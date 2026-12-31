@@ -9,6 +9,12 @@ class Asciidoc < Formula
   compatibility_version 1
   head "https://github.com/asciidoc-py/asciidoc-py.git", branch: "main"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "fa604732cc6d2403e30c99a3c83febe9f0aa9b6f3e13d8bd9a521422cf43ea61"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "afc008cf47bb17cdf1500433ff3397aa1075bd1834e5b78bf4cb4891acb868c8"
+  end
+
   depends_on "docbook"
   depends_on "python@3.15"
   depends_on "source-highlight"
