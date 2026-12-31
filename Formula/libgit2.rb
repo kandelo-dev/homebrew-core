@@ -12,6 +12,12 @@ class Libgit2 < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c4099eca5678cb4d6ff8bc81d8380c86e840e85355e76d21e82bf65f533d09b6"
+    sha256 wasm32_kandelo: "4a243fbc1437dfa4ca75545422ca30bfe3c78bc312826b1f91cab5724d52d442"
+  end
+
   depends_on "cmake" => :build
   depends_on "pkgconf" => :build
   depends_on "libssh2"
