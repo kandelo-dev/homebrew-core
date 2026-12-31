@@ -15,8 +15,8 @@ class Groonga < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "4520f1c9bfba677c919112b1e21d93f10ff77de052694b9c74ef5d74c881e8c8"
-    sha256 wasm32_kandelo: "e5488968355daaf2fe1421724289bc7578383db3f0c5148d68d9b4f0033c4505"
+    manifest_sha256 "5ac6ac53b7ce9d7cc6bca108cd4d3a9e2d08f07ebdfebaa9aed8b3d46f53b479"
+    sha256 wasm32_kandelo56: "6a6e2d0c6ff9b077b16d15892b8d206558de86b8ec9a41ab64f9cd7e3e6f8dbf"
   end
 
   depends_on "cmake" => :build
