@@ -11,6 +11,12 @@ class Composer < Formula
     regex(%r{href=.*?/v?(\d+(?:\.\d+)+)/composer\.phar}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "5c57afb19ad33d5dc320d837b20346710aaade6ea7adcbaa4b40f011d4e34737"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "b435ec02c797172f993380c33b2112236679537fd81445a3bc1f81f5583824ef"
+  end
+
   depends_on "php"
 
   # Keg-relocation breaks the formula when it replaces the prefix with a non-default value
