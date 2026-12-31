@@ -10,6 +10,12 @@ class Libmagic < Formula
     formula "file-formula"
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "614199b1da9c846ac5da26eed29b19ca8f651c78a84e787a3243e4d33142c10f"
+    sha256 wasm32_kandelo: "eec8dfacaefb00962022edbc16e494793a6c0b328fdf29ac5d06c85b07e25f40"
+  end
+
   depends_on "pkgconf" => :test
 
   on_linux do
