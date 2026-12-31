@@ -6,6 +6,12 @@ class Lsof < Formula
   license "lsof"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "fd4a553d472bb844cfdbf9cfa1899d583c393d9c664730b4a3ee9d84e99d6699"
+    sha256 wasm32_kandelo: "e4e43ffcc1192bc3f6f7e1883bf966dd5ebaec0039e4e329767eb7b375f4fb45"
+  end
+
   keg_only :provided_by_macos
 
   on_linux do
