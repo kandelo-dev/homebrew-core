@@ -12,6 +12,12 @@ class SourceHighlight < Formula
     regex(/href=.*?source-highlight[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "57ea3d04f858d9d29664ce861e1016115f1d37e353b6e4a61a479e7d6ee4c40d"
+    sha256 wasm32_kandelo: "0c42bdd7d9b6db6c57e5aae5bca876bc0d27befc2204920b325dcba895b2f891"
+  end
+
   depends_on "boost" => :no_linkage
 
   # Fix -flat_namespace being used on Big Sur and later.
