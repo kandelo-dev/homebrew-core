@@ -7,6 +7,12 @@ class Httpd < Formula
   license "Apache-2.0"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b8f1e13001409accf73f16e9f4934423fab1b9e0a598e1fd84b2b3ec844fbadf"
+    sha256 wasm32_kandelo: "3dd362401bd7e038c03e217686d2775dc832008bf7a21afcbb4e66413733e569"
+  end
+
   depends_on "apr"
   depends_on "apr-util"
   depends_on "brotli"
