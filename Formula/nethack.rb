@@ -19,6 +19,12 @@ class Nethack < Formula
 
   no_autobump! because: :incompatible_version_format
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b76910fd969a3ec1d99eb74ee59c5eab46dfd4c7d97867f9b23ec9985536b295"
+    sha256 wasm32_kandelo: "23e83e70eb1cc44c30e00fb43ee7f36c14c266838e4c893e4a7377bff819c2b9"
+  end
+
   depends_on "groff" => :build
   depends_on "ncurses"
 
