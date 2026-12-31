@@ -33,11 +33,9 @@
 # Exit: drop once a Ruby release builds on Kandelo.
 #
 # @suggest-upstream
-diff --git a/configure.ac b/configure.ac
-index b4dc31c..17459f3 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -3176,6 +3176,12 @@ AC_SUBST(EXTOBJS)
+@@ -3196,6 +3196,12 @@ AC_SUBST(PROGRAM_EXTS, [${EXTSTATIC:+exts}])
  			    LDFLAGS="$LDFLAGS -Wl,-export-dynamic"
  			])
  			rb_cv_dlopen=yes],
@@ -47,23 +45,21 @@ index b4dc31c..17459f3 100644
 +			: ${LDSHARED='$(CC) -shared -fkandelo-conservative-roots'}
 +			XLDFLAGS="$XLDFLAGS -fkandelo-conservative-roots"
 +			rb_cv_dlopen=yes],
- 	[interix*], [	: ${LDSHARED='$(CC) -shared'}
- 			XLDFLAGS="$XLDFLAGS -Wl,-E"
- 			rb_cv_dlopen=yes],
-@@ -3632,7 +3638,7 @@ AS_CASE("$enable_shared", [yes], [
-     [sunos4*], [
- 	LIBRUBY_ALIASES='$(LIBRUBY_SONAME) lib$(RUBY_SO_NAME).$(SOEXT)'
- 	],
--    [linux* | gnu* | k*bsd*-gnu | atheos* | kopensolaris*-gnu | haiku*], [
-+    [linux* | gnu* | k*bsd*-gnu | atheos* | kopensolaris*-gnu | haiku* | kandelo*], [
+ 	[freebsd*|dragonfly*], [
+ 			: ${LDSHARED='$(CC) -shared'}
+ 			LDFLAGS="$LDFLAGS -rdynamic"
+@@ -3635,7 +3641,7 @@ AS_CASE("$enable_shared", [yes], [
+ 
+   relative_libprefix="/../${multiarch+../}${libdir_basename}"
+   AS_CASE(["$target_os"],
+-    [linux* | gnu* | haiku*], [
++    [linux* | gnu* | haiku* | kandelo*], [
  	RUBY_APPEND_OPTIONS(LIBRUBY_DLDFLAGS, ['-Wl,-soname,$(LIBRUBY_SONAME)' "$LDFLAGS_OPTDIR"])
  	LIBRUBY_ALIASES='$(LIBRUBY_SONAME) lib$(RUBY_SO_NAME).$(SOEXT)'
  	AS_IF([test "$load_relative" = yes], [
-diff --git a/configure b/configure
-index 4fb36e5..8084956 100755
 --- a/configure
 +++ b/configure
-@@ -31892,6 +31892,13 @@ then :
+@@ -31975,6 +31975,13 @@ then :
  
  fi
  			rb_cv_dlopen=yes ;; #(
@@ -74,23 +70,21 @@ index 4fb36e5..8084956 100755
 +			: ${LDSHARED='$(CC) -shared -fkandelo-conservative-roots'}
 +			XLDFLAGS="$XLDFLAGS -fkandelo-conservative-roots"
 +			rb_cv_dlopen=yes ;; #(
-   interix*) :
-     	: ${LDSHARED='$(CC) -shared'}
- 			XLDFLAGS="$XLDFLAGS -Wl,-E"
-@@ -33133,7 +33140,7 @@ esac
+   freebsd*|dragonfly*) :
  
- 	LIBRUBY_ALIASES='$(LIBRUBY_SONAME) lib$(RUBY_SO_NAME).$(SOEXT)'
- 	 ;; #(
--  linux* | gnu* | k*bsd*-gnu | atheos* | kopensolaris*-gnu | haiku*) :
-+  linux* | gnu* | k*bsd*-gnu | atheos* | kopensolaris*-gnu | haiku* | kandelo*) :
+ 			: ${LDSHARED='$(CC) -shared'}
+@@ -33196,7 +33203,7 @@ esac
+ 
+   relative_libprefix="/../${multiarch+../}${libdir_basename}"
+   case "$target_os" in #(
+-  linux* | gnu* | haiku*) :
++  linux* | gnu* | haiku* | kandelo*) :
  
  	# RUBY_APPEND_OPTIONS(LIBRUBY_DLDFLAGS)
  	for rb_opt in '-Wl,-soname,$(LIBRUBY_SONAME)' "$LDFLAGS_OPTDIR"; do
-diff --git a/cont.c b/cont.c
-index 0cce78a..05998c5 100644
 --- a/cont.c
 +++ b/cont.c
-@@ -565,8 +565,8 @@ fiber_pool_expand(struct fiber_pool * fiber_pool, size_t count)
+@@ -723,8 +723,8 @@ fiber_pool_expand(struct fiber_pool * fiber_pool, size_t count, bool needs_lock,
              errno = error;
              return NULL;
          }
@@ -101,7 +95,7 @@ index 0cce78a..05998c5 100644
          (void)page;
  #else
          if (mprotect(page, RB_PAGE_SIZE, PROT_NONE) < 0) {
-@@ -1595,7 +1595,7 @@ cont_restore_thread(rb_context_t *cont)
+@@ -1814,7 +1814,7 @@ cont_restore_thread(rb_context_t *cont)
              rb_raise(rb_eRuntimeError, "can't call across trace_func");
          }
  
@@ -110,11 +104,9 @@ index 0cce78a..05998c5 100644
          if (th->ec->tag != sec->tag) {
              /* find the lowest common ancestor tag of the current EC and the saved EC */
  
-diff --git a/eval_intern.h b/eval_intern.h
-index 91808f1..804100b 100644
 --- a/eval_intern.h
 +++ b/eval_intern.h
-@@ -33,7 +33,7 @@ pass_passed_block_handler(rb_execution_context_t *ec)
+@@ -35,7 +35,7 @@ pass_passed_block_handler(rb_execution_context_t *ec)
  #endif
  
  #include <stdio.h>
@@ -123,11 +115,9 @@ index 91808f1..804100b 100644
  # include "wasm/setjmp.h"
  #else
  # include <setjmp.h>
-diff --git a/gc.c b/gc.c
-index 8b67d5f..a480c60 100644
 --- a/gc.c
 +++ b/gc.c
-@@ -19,7 +19,7 @@
+@@ -16,7 +16,7 @@
  # include "ruby/ruby.h"
  #endif
  
@@ -136,16 +126,16 @@ index 8b67d5f..a480c60 100644
  # include "wasm/setjmp.h"
  # include "wasm/machine.h"
  #else
-@@ -2884,7 +2884,7 @@ rb_gc_location(VALUE value)
-     return gc_location_internal(rb_gc_get_objspace(), value);
- }
+@@ -3495,7 +3495,7 @@ rb_gc_update_moved_ctx(const struct rb_gc_mark_ctx *ctx, VALUE *ptr)
+ 
+ static void gc_mark_machine_context(const struct rb_gc_mark_ctx *ctx, const rb_execution_context_t *ec);
  
 -#if defined(__wasm__)
 +#if defined(__wasi__) || defined(__EMSCRIPTEN__)
  
  
  static VALUE *rb_stack_range_tmp[2];
-@@ -2929,7 +2929,7 @@ mark_current_machine_context(rb_execution_context_t *ec)
+@@ -3540,7 +3540,7 @@ mark_current_machine_context(const struct rb_gc_mark_ctx *ctx, rb_execution_cont
  
  # endif
  
@@ -154,11 +144,9 @@ index 8b67d5f..a480c60 100644
  
  void
  rb_gc_save_machine_context(void)
-diff --git a/gc/default/default.c b/gc/default/default.c
-index 0ea63f4..6058563 100644
 --- a/gc/default/default.c
 +++ b/gc/default/default.c
-@@ -170,7 +170,7 @@ static RB_THREAD_LOCAL_SPECIFIER int malloc_increase_local;
+@@ -244,7 +244,7 @@ static RB_THREAD_LOCAL_SPECIFIER int malloc_increase_local;
  #endif
  
  #ifndef GC_CAN_COMPILE_COMPACTION
@@ -167,7 +155,7 @@ index 0ea63f4..6058563 100644
  # define GC_CAN_COMPILE_COMPACTION 0
  #else
  # define GC_CAN_COMPILE_COMPACTION 1
-@@ -3170,8 +3170,8 @@ protect_page_body(struct heap_page_body *body, DWORD protect)
+@@ -4699,8 +4699,8 @@ protect_page_body(struct heap_page_body *body, DWORD protect)
      DWORD old_protect;
      return VirtualProtect(body, HEAP_PAGE_SIZE, protect, &old_protect) != 0;
  }
@@ -178,12 +166,10 @@ index 0ea63f4..6058563 100644
  enum {HEAP_PAGE_LOCK, HEAP_PAGE_UNLOCK};
  #define protect_page_body(body, protect) 1
  #else
-diff --git a/include/ruby/ruby.h b/include/ruby/ruby.h
-index ca794bc..eb6cb1b 100644
 --- a/include/ruby/ruby.h
 +++ b/include/ruby/ruby.h
-@@ -434,7 +434,7 @@ __extension__({ \
-     RUBY__ASAN_DEFAULT_OPTIONS \
+@@ -441,7 +441,7 @@ __extension__({ \
+     RUBY__UBSAN_DEFAULT_OPTIONS \
      /* RUBY_GLOBAL_SETUP end */
  
 -#if defined(__wasm__) && !defined(__EMSCRIPTEN__)
@@ -191,8 +177,6 @@ index ca794bc..eb6cb1b 100644
  int rb_wasm_rt_start(int (*)(int, char **), int, char **);
  # define ruby_start_main rb_wasm_rt_start
  #else
-diff --git a/signal.c b/signal.c
-index 5e482d5..938be12 100644
 --- a/signal.c
 +++ b/signal.c
 @@ -585,6 +585,15 @@ rb_register_sigaltstack(void *altstack)
@@ -222,7 +206,7 @@ index 5e482d5..938be12 100644
          sigact.sa_handler = handler;
          sigact.sa_flags = 0;
      }
-@@ -979,6 +988,26 @@ sigill(int sig SIGINFO_ARG)
+@@ -1020,6 +1029,26 @@ sigill(int sig SIGINFO_ARG)
  }
  #endif
  
@@ -249,8 +233,6 @@ index 5e482d5..938be12 100644
  #ifndef __sun
  NORETURN(static void ruby_abort(void));
  #endif
-diff --git a/thread_none.c b/thread_none.c
-index 23d5c42..cd376c5 100644
 --- a/thread_none.c
 +++ b/thread_none.c
 @@ -15,7 +15,7 @@
@@ -262,7 +244,7 @@ index 23d5c42..cd376c5 100644
  # include "wasm/machine.h"
  #endif
  
-@@ -146,7 +146,7 @@ native_thread_destroy_atfork(struct rb_native_thread *nt)
+@@ -144,7 +144,7 @@ native_thread_destroy_atfork(struct rb_native_thread *nt)
  static int
  native_thread_init_stack(rb_thread_t *th, void *local_in_parent_frame)
  {
@@ -271,11 +253,9 @@ index 23d5c42..cd376c5 100644
      th->ec->machine.stack_start = (VALUE *)rb_wasm_stack_get_base();
  #endif
      return 0; // success
-diff --git a/vm.c b/vm.c
-index 7521bd4..4794ff2 100644
 --- a/vm.c
 +++ b/vm.c
-@@ -2766,7 +2766,7 @@ static inline VALUE
+@@ -3082,7 +3082,7 @@ static inline VALUE
  vm_exec_loop(rb_execution_context_t *ec, enum ruby_tag_type state, struct rb_vm_tag *tag, VALUE result);
  
  // for non-Emscripten Wasm build, use vm_exec with optimized setjmp for runtime performance
@@ -284,7 +264,7 @@ index 7521bd4..4794ff2 100644
  
  struct rb_vm_exec_context {
      rb_execution_context_t *const ec;
-@@ -2803,7 +2803,7 @@ vm_exec(rb_execution_context_t *ec)
+@@ -3119,7 +3119,7 @@ vm_exec(rb_execution_context_t *ec)
  
      _tag.retval = Qnil;
  
@@ -293,11 +273,9 @@ index 7521bd4..4794ff2 100644
      struct rb_vm_exec_context ctx = {
          .ec = ec,
          .tag = &_tag,
-diff --git a/vm_core.h b/vm_core.h
-index 3b30ad9..d76c219 100644
 --- a/vm_core.h
 +++ b/vm_core.h
-@@ -102,7 +102,7 @@ extern int ruby_assert_critical_section_entered;
+@@ -101,7 +101,7 @@ If `rb_vm_check_ints()` is called between the `RUBY_ASSERT_CRITICAL_SECTION_ENTE
  #define RUBY_ASSERT_CRITICAL_SECTION_LEAVE()
  #endif
  
@@ -306,7 +284,7 @@ index 3b30ad9..d76c219 100644
  # include "wasm/setjmp.h"
  #else
  # include <setjmp.h>
-@@ -959,7 +959,7 @@ typedef void *rb_jmpbuf_t[5];
+@@ -1356,7 +1356,7 @@ typedef void *rb_jmpbuf_t[5];
    `RB_VM_TAG_JMPBUF_GET` transforms a `rb_vm_tag_jmpbuf_t` into a
    `rb_jmpbuf_t` to be passed to `rb_setjmp/rb_longjmp`.
  */
