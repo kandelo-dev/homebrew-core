@@ -12,6 +12,12 @@ class SvtAv1 < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "41becf67e00b398be633d6ff54411f2127cd0ec7363ce6d0a5fb96715000ec93"
+    sha256 wasm32_kandelo: "4520edd3c358093c18ed38c2087780a7d94db1bd3a22e067841451c9ff7232c7"
+  end
+
   depends_on "cmake" => :build
 
   on_intel do
