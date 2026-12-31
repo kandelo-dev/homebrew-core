@@ -15,6 +15,12 @@ class Swift < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "dbe1996be171f6dbd41b6ab5768b92e6684b3edb0a27cb1bf86acd4e4923dfc1"
+    sha256 wasm32_kandelo: "605e7c0d7e814fe1dab2903ba2534a0fce3950acc0e15069bbfe9180271bce82"
+  end
+
   keg_only :provided_by_macos
 
   depends_on "cmake" => :build
