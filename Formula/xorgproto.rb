@@ -13,8 +13,8 @@ class Xorgproto < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "8388fd3f3935311b58329f5e10d32618e57e12307bbf3772ff0acfaf183ff71a"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "cd3cfc6e271e6db57749d77d24f075d91e4dccf6dd4d8c9e842f62a9b5d3c866"
+    manifest_sha256 "86ae5752655299ac6076a797a57ec5480f7ba545973caa4b7a854172f25ee3ff"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo56: "3bf4d467487cdf454594da9c26c3b0e9299a7b6372c5348eb03eaa6e1b497113"
   end
 
   depends_on "pkgconf" => [:build, :test]
