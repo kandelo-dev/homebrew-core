@@ -6,6 +6,12 @@ class AtSpi2Core < Formula
   license "LGPL-2.1-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "566dd12da81252bf244658064ddfdd3c237eab0c09774a58d6087c8187d243bd"
+    sha256 wasm32_kandelo: "a9e84ef4725be95050127b8bfbc7c90f9c1faba0eb041542b1c897cdb245ab3a"
+  end
+
   depends_on "gettext" => :build
   depends_on "gobject-introspection" => :build
   depends_on "meson" => :build
