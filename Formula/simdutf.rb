@@ -12,6 +12,12 @@ class Simdutf < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "1d73bc5aa804c9b6e3a7e257b81e507ff635e8ed0f421093e1400e94e5329d31"
+    sha256 wasm32_kandelo: "8cdafda057431191ea220116dc4f20bb852dc782966fdd1dc96de606b3a81fe4"
+  end
+
   depends_on "aklomp-base64" => :build
   depends_on "cmake" => :build
   depends_on "icu4c@79"
