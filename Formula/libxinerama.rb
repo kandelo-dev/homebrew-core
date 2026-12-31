@@ -6,6 +6,12 @@ class Libxinerama < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "71f6e30bb8e5acb256ed5a9016669f6e4fe738445102f0349138fe1c4e148209"
+    sha256 wasm32_kandelo: "369963c63e8f67d352411d684fcc96167a7bf72b55d5239e65bc32097a917c7e"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "libx11"
   depends_on "libxext"
