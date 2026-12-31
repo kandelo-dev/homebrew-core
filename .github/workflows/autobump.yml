@@ -20,6 +20,9 @@ defaults:
 jobs:
   autobump:
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/kandelo-dev/brew:main # zizmor: ignore[unpinned-images]
+      options: --privileged
     permissions:
       contents: write
       pull-requests: write
@@ -34,8 +37,9 @@ jobs:
 
       - name: Bump formulae and casks
         env:
-          HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Pull requests opened with `GITHUB_TOKEN` don't run the tests.
+          HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.HOMEBREW_CORE_REPO_WORKFLOW_TOKEN }}
           HOMEBREW_GIT_COMMITTER_NAME: ${{ steps.git_setup.outputs.name }}
           HOMEBREW_GIT_COMMITTER_EMAIL: ${{ steps.git_setup.outputs.email }}
-          TAP_NAME: ${{ steps.set-up-homebrew.outputs.tap-name }}
-        run: brew bump --no-fork --open-pr --bump-synced --tap="$TAP_NAME"
+          HOMEBREW_TEST_BOT_AUTOBUMP: 1
+        run: brew bump --no-fork --open-pr --bump-synced --formulae
