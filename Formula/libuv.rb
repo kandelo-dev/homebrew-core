@@ -14,6 +14,12 @@ class Libuv < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b0e4ed956bca24d97484cc6f395b94034d3817c75c95950ebf8e78e47d7db18b"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "51ad098f7695ebebe964c1e99301657783476d4f3fec6069064f9462ffbe936d"
+  end
+
   depends_on "cmake" => :build
   depends_on "python-setuptools" => :build # for sphinx-copybutton
   depends_on "sphinx-doc" => :build
