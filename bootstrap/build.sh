@@ -27,9 +27,11 @@ devshell() {
 (cd "$KANDELO_TREE" && bash "$HERE/dev-shell-flags.sh")
 mkdir -p "$RB"/{dl,opt/opt,sysroot/usr,dist}; cd "$RB"
 
-# Before files/env.sh, which points the build of its SQLite at Kandelo's.
-step "Kandelo's compiler driver"
-devshell 'bash "$KANDELO_TREE/scripts/build-kandelo-cc.sh" --if-stale'
+# Kandelo builds these on first use, but files/env.sh points their SQLite at
+# Kandelo's, and Cargo inside Rust's source has only the crates Rust carries.
+step "Kandelo's compiler driver and fork instrumenter"
+devshell 'bash "$KANDELO_TREE/scripts/build-kandelo-cc.sh" --if-stale
+  bash "$KANDELO_TREE/scripts/build-fork-instrument-tool.sh" --if-stale'
 
 step "source"
 tarball=dl/rustc-$V-src.tar.xz
