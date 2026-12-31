@@ -13,6 +13,12 @@ class Libepoxy < Formula
     regex(/libepoxy[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "7fc9ac05d3b55369d318b1aecd2e2ad56f781ba4e270eec09f62ca1e8fda97c1"
+    sha256 wasm32_kandelo: "076f1dd3049d2348762d1a619f3eed88e3091c889c658dc3967f2008deab2594"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
   depends_on "pkgconf" => :build
