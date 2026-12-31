@@ -7,6 +7,12 @@ class Grep < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "50b7bb40ad6f1fc732d5d465b1b2758af18c64ae97c35c966257860c849078b3"
+    sha256 wasm32_kandelo: "61cac3bd9befb0a062dc7a0e690375f30ba214131a4dd18fada980cff7f392b3"
+  end
+
   head do
     url "https://git.savannah.gnu.org/git/grep.git", branch: "master"
 
