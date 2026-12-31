@@ -6,6 +6,12 @@ class Llhttp < Formula
   license "MIT"
   compatibility_version 3
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "cbca3553719a6976f67aab9c78d761817b852b05633bcae19de657e33ce3a746"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "ccb6062489df38939182919e37190c2fb314d05a501243d2759dfdb071ecb88a"
+  end
+
   depends_on "cmake" => :build
 
   # Build the library, not the browser module, on Kandelo; see the patch.
