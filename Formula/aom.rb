@@ -8,6 +8,12 @@ class Aom < Formula
   compatibility_version 1
   head "https://aomedia.googlesource.com/aom.git", branch: "main"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "f55ccf3d4d411de86db8eac9832293cdbd0852e9cf6fe06049c488e369be20db"
+    sha256 wasm32_kandelo: "9b10a545c8bddd28768bc1fc4bc422af7d8adb43425eca3970f060daaf1e83b3"
+  end
+
   depends_on "cmake" => :build
   depends_on "pkgconf" => :build
   depends_on "libvmaf"
