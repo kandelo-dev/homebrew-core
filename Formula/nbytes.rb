@@ -6,6 +6,12 @@ class Nbytes < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "7d5e4f3cded589190367e88485050c0a3da4e35f4cfb4df3a74c9d3df5dd5df0"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "4cb55ae859083b0dce253121cad35d88860143b35bf6b13dd30d3baead08461d"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
