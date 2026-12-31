@@ -19,6 +19,12 @@ class Ghostscript < Formula
 
   no_autobump! because: :incompatible_version_format
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b7c86317e58656b18ed56944b7eaac5abd566fc2dd05230e68470c6a409c6f08"
+    sha256 wasm32_kandelo: "3b0aec18d18cc183d8a9686a0261fe865b9f400e68b3001bef92d9d067fa8cbb"
+  end
+
   head do
     url "https://github.com/ArtifexSoftware/ghostpdl.git", branch: "master"
 
