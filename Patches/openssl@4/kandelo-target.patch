@@ -2,9 +2,8 @@
 #
 # Purpose:
 #   Configurations/50-kandelo.conf adds the target kandelo-wasm32: a
-#   32-bit Unix target with pthreads and dlfcn and no shared library
-#   scheme, so OpenSSL builds static libraries only. The target turns
-#   off the secure heap (secure-memory).
+#   32-bit Unix target with pthreads, dlfcn and shared libraries. The
+#   target turns off the secure heap (secure-memory).
 #   util/perl/OpenSSL/config.pm guesses wasm32-whatever-kandelo from
 #   uname's "Kandelo" and maps it to that target, as it does for Haiku.
 #
@@ -24,11 +23,10 @@
 #   OpenSSL supports an operating system through a target of its own;
 #   no Configure option names an unknown system. The generic "cc"
 #   target configures but turns off threads, which Kandelo has, and
-#   "linux-generic32" names Linux and builds shared libraries, which
-#   Kandelo programs don't link. A new target changes nothing on any
-#   other system. Kandelo programs link statically, as its executables
-#   are single WebAssembly modules, so the target defines no shared
-#   library scheme, and Configure turns off shared, pic and module.
+#   "linux-generic32" names Linux. A new target changes nothing on any
+#   other system. Kandelo's linker takes the options OpenSSL uses with
+#   GNU ld and LLVM's lld, so the target shares linux-shared's rules, as
+#   OpenSSL's BSD targets do.
 #   A target turns off what its platform lacks with "disable", as the
 #   HP NonStop targets turn off secure-memory; without the secure heap,
 #   OPENSSL_secure_malloc() uses the ordinary heap, as on other
@@ -49,10 +47,9 @@ new file mode 100644
 index 0000000..8968b53
 --- /dev/null
 +++ b/Configurations/50-kandelo.conf
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,29 @@
 +## -*- mode: perl; -*-
-+## Kandelo runs POSIX programs compiled to 32-bit WebAssembly.  Its
-+## programs link statically, so this target builds static libraries only.
++## Kandelo runs POSIX programs compiled to 32-bit WebAssembly.
 +
 +my %targets = (
 +    "kandelo-wasm32" => {
@@ -71,6 +68,9 @@ index 0000000..8968b53
 +        bn_ops           => "BN_LLONG RC4_CHAR",
 +        thread_scheme    => "pthreads",
 +        dso_scheme       => "dlfcn",
++        shared_target    => "linux-shared",
++        shared_cflag     => "-fPIC",
++        shared_ldflag    => sub { $disabled{pinshared} ? () : "-Wl,-znodelete" },
 +        # WebAssembly memory has no page protection, so the secure heap's
 +        # PROT_NONE guard pages can't exist and Kandelo's C library has no
 +        # mprotect().
