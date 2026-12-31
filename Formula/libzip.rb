@@ -11,6 +11,12 @@ class Libzip < Formula
     regex(/href=.*?libzip[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "041bc09532b52cd197286b08059c4ad6c78c0b8251b3e834101ac55756dd47ae"
+    sha256 wasm32_kandelo: "a8b2e87f14f068279e5885c3f557a5227030d32e1a9f0e4186e6234028b2889c"
+  end
+
   depends_on "cmake" => :build
   depends_on "xz"
   depends_on "zstd"
