@@ -9,6 +9,12 @@ class GobjectIntrospection < Formula
   license all_of: ["GPL-2.0-or-later", "LGPL-2.0-or-later", "MIT"]
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "12764f4f3f697da39ea2c391994997090e1e0a03dd03d96509e7ce76c718d9a7"
+    sha256 wasm32_kandelo: "e2de1658d798f9afa3b53944b43d55e65af6a80104b69766ada1af38df58d47e"
+  end
+
   depends_on "bison" => :build
   depends_on "meson" => :build
   depends_on "ninja" => :build
