@@ -14,6 +14,12 @@ class Cbindgen < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "9988195ea3fc0e24916b982b4260b51fa4b8d3dabeac762985f4d961acdde6c4"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "0525adfff85b4c67f7d01bd99f7141f5aa1d9c519a8b8d4dfaf88064f89b34c0"
+  end
+
   depends_on "rust" => :build
 
   deny_network_access!
