@@ -12,6 +12,12 @@ class Groonga < Formula
     regex(%r{>v?(\d+(?:\.\d+)+)</a> is the latest release}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "4520f1c9bfba677c919112b1e21d93f10ff77de052694b9c74ef5d74c881e8c8"
+    sha256 wasm32_kandelo: "e5488968355daaf2fe1421724289bc7578383db3f0c5148d68d9b4f0033c4505"
+  end
+
   depends_on "cmake" => :build
   depends_on "pkgconf" => :build
   depends_on "lz4"
