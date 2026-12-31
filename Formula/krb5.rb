@@ -32,6 +32,12 @@ class Krb5 < Formula
     regex(/Current release: .*?>krb5[._-]v?(\d+(?:\.\d+)+)</i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b28e25157b9a961f8fc4db405440450204aa60ffd7b9323dcdc48d91b48d92c7"
+    sha256 wasm32_kandelo: "c264820c9d5bdbac0a4521ea6215d896e60a629f9571381fa9b69497a51c7c0b"
+  end
+
   keg_only :provided_by_macos
 
   depends_on "openssl@4"
