@@ -11,6 +11,12 @@ class Leptonica < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "ce6ae6fa7a9aa7f61d91e0751bfbe2bebbd80270efddc464104af6cacbb2a048"
+    sha256 wasm32_kandelo: "5a71b5fdad485c531e403850ca5df0bbf3b5e65dad9ca27cf7afeae94820a5dc"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "giflib"
   depends_on "jpeg-turbo"
