@@ -15,6 +15,12 @@ class SharedMimeInfo < Formula
     end
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "64919ce58f51fe7b765c06eeb2b695950164f0bfb644a0043396d4376e69a282"
+    sha256 wasm32_kandelo: "ca8d34da418120d73df99bf3686c598a409b61fbc9a62fdaefdcb27cd38d204b"
+  end
+
   depends_on "gettext" => :build
   depends_on "itstool" => :build
   depends_on "meson" => :build
