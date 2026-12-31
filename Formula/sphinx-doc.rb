@@ -9,6 +9,12 @@ class SphinxDoc < Formula
   compatibility_version 1
   head "https://github.com/sphinx-doc/sphinx.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "d982bb6cebf87ddb8d289cff8c545f284b822ebcbd23a7dafa30c87af0b17d41"
+    sha256 wasm32_kandelo: "28d2e04fe7507665cac86e8ae9c16102e759cc08af8e45b6f49348eef6dca633"
+  end
+
   depends_on "certifi"
   depends_on "python@3.15"
 
