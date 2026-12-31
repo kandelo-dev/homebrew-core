@@ -6,6 +6,12 @@ class Libxcb < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "59d6885bb43c52a786414cfd4a12fc8cf74042a66e5c3b599f028dbc4ef7ad6b"
+    sha256 wasm32_kandelo: "7446ad5a5a33eba5ae6102108a0f0c18f09807759e189464c434a193a074369b"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "python@3.15" => :build # match version in `xcb-proto`
   depends_on "xcb-proto" => :build
