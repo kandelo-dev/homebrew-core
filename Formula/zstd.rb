@@ -19,6 +19,12 @@ class Zstd < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "4b4247eb800de2300eca59acfa0cc7470217d7ee51801ea93c896115be5bc18e"
+    sha256 wasm32_kandelo: "6a554aea014e65fbd04cf59753deec8ede8b2986634dc7691823cf57edafcb8d"
+  end
+
   depends_on "cmake" => :build
   depends_on "lz4"
   depends_on "xz"
