@@ -6,6 +6,12 @@ class GdkPixbuf < Formula
   license "LGPL-2.1-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "0012877265af18c3e7b6941932625b2bc4ebbfbee2a569765778508e2b7e85cf"
+    sha256 wasm32_kandelo: "5f53328c81fccc537e31ee519b489176fb76c2532db4ce41ebac6702e2bb461e"
+  end
+
   depends_on "docutils" => :build # for rst2man
   depends_on "gettext" => :build
   depends_on "gobject-introspection" => :build
