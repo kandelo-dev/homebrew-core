@@ -11,8 +11,8 @@ class Netpbm < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "d2f1ed86b2350cde894b165d32573b9c892949891da8dffdeec689c165f95228"
-    sha256 wasm32_kandelo: "43a37b9cfb5a2151adc89f63c8aa0f65e11350160e7df9c1f2483e0a5e4ed4d0"
+    manifest_sha256 "d1534d3dcee362a9e439c6518cffaf9207bb03c428c55f9c6dca7341291f09db"
+    sha256 wasm32_kandelo56: "2d8f21d423361a519d77a5a58e9207eec4a6044ec36a42b86033672a4998febd"
   end
 
   # KANDELO-REVISIT: restore `head`, as upstream's formula has it, once
