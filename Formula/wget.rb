@@ -17,6 +17,12 @@ class Wget < Formula
     end
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c098e87d272e886b346000f599809cc54eb3e499cbf0a32d54df634f42bd1a97"
+    sha256 wasm32_kandelo: "6702eb8ced860c0e0dcc9ca02af801732c0f7a40734884d416b362fe264eb37d"
+  end
+
   head do
     url "https://git.savannah.gnu.org/git/wget.git", branch: "master"
 
