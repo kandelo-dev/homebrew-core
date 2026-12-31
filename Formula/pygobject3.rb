@@ -6,6 +6,12 @@ class Pygobject3 < Formula
   license "LGPL-2.1-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "e45406ede0227edc74a7d064191e70d84a8c87622c47f11822b1c1bd1c716492"
+    sha256 wasm32_kandelo: "7e15dbe183e8d7e7d3ebdd90bbb4541aedbaa8187185eae7d884325911ecb069"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
   depends_on "pkgconf" => :build
