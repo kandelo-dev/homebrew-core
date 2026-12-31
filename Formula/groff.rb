@@ -7,6 +7,12 @@ class Groff < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "15cbb007f1079b85dde02fa0a00135b3ac0e8a76585fa28e9706ca28dfd4b329"
+    sha256 wasm32_kandelo: "81c46006dc166e5b58007cd58cbf407e333197e5b110f26161caa46ca274e9f9"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "ghostscript"
   depends_on "netpbm"
