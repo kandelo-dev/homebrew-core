@@ -12,6 +12,12 @@ class Ninja < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b6c015dab9b695c4915d3b1b32b5d89acf917348bee34a6c0043b80dd5bcee23"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "b09e51a32454d7f06ded088e17d831acdd6f03375da8f585262448ac5c401e66"
+  end
+
   uses_from_macos "python" => [:build, :test]
 
   # runs a server in the test
