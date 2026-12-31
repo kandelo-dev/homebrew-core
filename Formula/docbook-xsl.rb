@@ -13,6 +13,12 @@ class DocbookXsl < Formula
     regex(%r{^(?:release/)?(\d+(?:\.\d+)+)$}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "4e32c16956b0b059db2e68aa5f00a875a50f489d2c2df0d95cab5209ce811109"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "1907cafd13a1ac49700eaf49e60df7c1d62dc25c93c7ab301c6d31230055cd9f"
+  end
+
   depends_on "docbook"
 
   resource "ns" do
