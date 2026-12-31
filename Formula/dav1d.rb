@@ -8,8 +8,8 @@ class Dav1d < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "99cdbc7b831f49c6c5ebac8cad0d795ecdc0576a769065681230afaf3d81e190"
-    sha256 wasm32_kandelo: "725e804c1f27c49d986e9c213ff72f68eb941b60f3fe096d7b749a5dfc30811e"
+    manifest_sha256 "f9137443cf8f26deeec5b15eed5027849d6fbc843efd07205732fbb3eaf31fe1"
+    sha256 wasm32_kandelo56: "b9fa92da655e1986ed49f12e0741ac46d3bebccb8a9677f93ddc303f3459997e"
   end
 
   depends_on "meson" => :build
