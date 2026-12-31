@@ -11,6 +11,12 @@ class WaylandProtocols < Formula
     regex(/href=.*?wayland-protocols[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "f701838d8a3df50a506b09db57854628e0a605e6f8cdf326f5a88edb0223257b"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "06d7a1560dc860ca8c05a4ded617e2ed6c780a9d6658519d98ae5aab81cca29a"
+  end
+
   # homebrew-core limits this to Linux, as it does wayland. Kandelo has both.
   depends_on "meson" => :build
   depends_on "ninja" => :build
