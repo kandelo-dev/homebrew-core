@@ -7,6 +7,12 @@ class Abseil < Formula
   compatibility_version 3
   head "https://github.com/abseil/abseil-cpp.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "96da7a1c65c228312c77c6c80ab2b6392526c61df7dbea7f92199a681c964a11"
+    sha256 wasm32_kandelo: "225b25825aec7558ed8f894da53a7962b0047838a173ece83be3c4eaffc19968"
+  end
+
   depends_on "cmake" => [:build, :test]
   depends_on "googletest" => :build # For test helpers
 
