@@ -8,6 +8,12 @@ class Psutils < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "234904b9df3501c3f2c940743f98392ca7a0935e8f44194176649dafd8404486"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "410d8b2292ed457b6e760150381a31d3d4d37ab0e209aae2f8f72351d9136aa5"
+  end
+
   depends_on "libpaper"
   depends_on "python@3.15"
 
