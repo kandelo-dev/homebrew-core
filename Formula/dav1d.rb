@@ -6,6 +6,12 @@ class Dav1d < Formula
   license "BSD-2-Clause"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "99cdbc7b831f49c6c5ebac8cad0d795ecdc0576a769065681230afaf3d81e190"
+    sha256 wasm32_kandelo: "725e804c1f27c49d986e9c213ff72f68eb941b60f3fe096d7b749a5dfc30811e"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
 
