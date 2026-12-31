@@ -14,8 +14,8 @@ class Harper < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "d31a50a734d00656497869a7aab7d705b144c41470cebce160505e3d8fbc617c"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "a446ed418443550a818f0aaf391cb9137850540cc09008344553b4136cc63f62"
+    manifest_sha256 "a1de0a3088ba525e6f92796a33eaf83c2655b40fffb4e22c98964731ab35e5b6"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo56: "d90293b096ddda1aa37174c03b12bd8013355dd79ea465e6984bae4aa91975c2"
   end
 
   depends_on "rust" => :build
