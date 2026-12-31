@@ -11,6 +11,12 @@ class Libevent < Formula
     regex(/libevent[._-]v?(\d+(?:\.\d+)+)-stable/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "7d24033d480799f9ff351547a1257dcd1599c49027d240b0577251181593c9ba"
+    sha256 wasm32_kandelo: "3e4af9675d77c95c7fdd5c1cdce66cc77500dc542e17893db001d9cb883eec21"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "openssl@4"
 
