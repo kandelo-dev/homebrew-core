@@ -7,6 +7,12 @@ class Make < Formula
   license "GPL-3.0-only"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "178150c256c66dd01f6d35fa7b625622ff07daa505b0055069bb0d1081fe7483"
+    sha256 wasm32_kandelo: "3b41aed36cdccacce56d659a6b4d4d1acd31dcd5dad2494a035d97a873952628"
+  end
+
   head do
     url "https://git.savannah.gnu.org/git/make.git", branch: "master"
 
