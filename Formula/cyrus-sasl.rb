@@ -7,6 +7,12 @@ class CyrusSasl < Formula
   license "BSD-3-Clause-Attribution"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b6730006a9e74c9e670d2b275adba0b4ca7671ca269df1b9696cd7881938aa27"
+    sha256 wasm32_kandelo: "974fd40e61e3e9938df5bfc968b143f3ea13ee85a8620802b22c2786deaf8be2"
+  end
+
   head do
     url "https://github.com/cyrusimap/cyrus-sasl.git", branch: "master"
 
