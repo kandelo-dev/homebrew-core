@@ -11,6 +11,12 @@ class Nano < Formula
     regex(/href=.*?nano[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "f314899f6c3f4f5bea493c66a4e0ef90a5df32857cd966aeea86898681fa11c3"
+    sha256 wasm32_kandelo: "5dbe63990876a03269a1fad0448035f4e5cc8554bdc535362ff88af909530321"
+  end
+
   # KANDELO-REVISIT: restore `head`, as upstream's formula has it, once groff,
   # which it builds the documentation with, is a formula here.
 
