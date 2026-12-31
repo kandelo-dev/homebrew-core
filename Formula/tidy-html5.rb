@@ -12,6 +12,12 @@ class TidyHtml5 < Formula
     regex(/^v?(\d+\.\d*?[02468](?:\.\d+)*)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "fa0250109cb9ca78e503c1bd984e1eabb698021bcd8c79796e0f7623d169c2e5"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "374274a8b3dae0d7702f9eec74a9ffb5532817b138e98d0379044fa3aec2e06a"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
