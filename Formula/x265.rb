@@ -7,6 +7,12 @@ class X265 < Formula
   compatibility_version 3
   head "https://github.com/Multicorewareinc/x265.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "0a06b7faa699d80e3a3f01e0d2b5a34b5a823ed4b80431bf431d3e194c20891a"
+    sha256 wasm32_kandelo: "0319c0b6eb1214b6fb94529a957038ad9b8c0aa2586a5cb4c43c60bd178ad897"
+  end
+
   depends_on "cmake" => :build
 
   on_intel do
