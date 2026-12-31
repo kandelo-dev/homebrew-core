@@ -15,8 +15,8 @@ class Pkgconf < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "e32a38e415ab01a2a115f95c3a3ab64ca328753fddbf6a663a4dfe6ce40bad92"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "9abacabe36a23402fc0c79135812ac0da7fcefeff116d72d652c7d4064c96736"
+    manifest_sha256 "0866ac0d06949486613f8b3554774ec047749f22d23a3b56e9951005997366d2"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo56: "c2f7ed0bacadd56b5618d0b33f406ea26779904652fdc14d2c7f75d4794d86f2"
   end
 
   head do
