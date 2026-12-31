@@ -15,8 +15,8 @@ class OpensslAT4 < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "fe1e7d6c759227a85e3e47f822515de9bd7a6c2661742774b9cb54082631bec5"
-    sha256 wasm32_kandelo: "689ec7dc56a680f7e27ec2309219aa2e1c2cb192210811e893923f593667decf"
+    manifest_sha256 "91518a8ec2287bfc7e75656550d229385d27726933bb782850da59f8de5c7097"
+    sha256 wasm32_kandelo: "5e2e7a286da129c76d54dd9dd2f90edd8b142ef204fef6dd218897d05dead22e"
   end
 
   depends_on "ca-certificates" => :no_linkage
