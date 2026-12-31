@@ -5,6 +5,12 @@ class KandeloExchange < Formula
   sha256 "a37dd0780a3f895aad6bdb1d1b94142d272b385507c757303616358f511ab354"
   license "GPL-2.0-or-later"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "87494d98bbe769b2a1285f363bad293b5da7c2b686943add60406a99495b3d67"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "158557e359453074de55fb8985e4e78c14f19c0e5ae24872f5add34f7e946231"
+  end
+
   depends_on "help2man" => :build
 
   deny_network_access!
