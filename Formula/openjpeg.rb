@@ -26,6 +26,12 @@ class Openjpeg < Formula
     end
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "6aa14af4a1697b9475c0b72e3a511b1cd7ce4505a9977f00c7eb8c4cdb435976"
+    sha256 wasm32_kandelo: "af2dfa1e31c6ead073f698c86f89ed340c3ec0a289b106e01bd55f6e9c96c8ca"
+  end
+
   depends_on "cmake" => :build
   depends_on "doxygen" => :build
   depends_on "libpng"
