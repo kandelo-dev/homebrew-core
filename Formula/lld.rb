@@ -11,6 +11,12 @@ class Lld < Formula
     formula "llvm"
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "7a4b7903a9ce93a7c37871bfc1729969f235fd4de9893593c80a29b179344123"
+    sha256 wasm32_kandelo: "114869bae47afb137aae574733cc0f1099e3ef9ee54685af4100881eb1e8dd75"
+  end
+
   depends_on "cmake" => :build
   depends_on "llvm"
   depends_on "zstd"
