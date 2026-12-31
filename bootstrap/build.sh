@@ -43,11 +43,22 @@ if [ $step = host ]; then
   # Leave them out here too, with the includes nixpkgs adds for that
   # (0004-sil-missing-headers.patch).
   rm -f "$W/src/llvm-project/llvm/include/module.modulemap" "$W/src/llvm-project/clang/include/module.modulemap"
-  : > "$W/src/llvm-project/llvm/include/module.modulemap.build"
+  maps=$W/src/llvm-project/llvm/include/module.modulemap.build
+  [ ! -s "$maps" ] || : > "$maps" # its date counts when a build goes on
   bridging=$W/src/swift/include/swift/AST/ASTBridging.h
   grep -q DeclLookups.h "$bridging" ||
     sed -i.orig 's|^#include "swift/AST/Decl.h"$|&\n#include "clang/AST/DeclLookups.h"\n#include "clang/AST/DependentDiagnostic.h"|' "$bridging"
   grep -q DeclLookups.h "$bridging"
+  # This function is for Swift's new parser, which this build leaves out, and
+  # calls two functions of it. macOS's linker drops the unused function, but
+  # gold wants all it calls. Swift guards the parser's other parts like this.
+  context=$W/src/swift/lib/AST/Bridging/ASTContextBridging.cpp
+  grep -q SWIFT_BUILD_SWIFT_SYNTAX "$context" ||
+    sed -i.orig '/^void \*BridgedASTContext_staticBuildConfiguration(/,/^}/{
+      s/^void /#if SWIFT_BUILD_SWIFT_SYNTAX\n&/
+      s/^}$/&\n#endif/
+    }' "$context"
+  grep -q SWIFT_BUILD_SWIFT_SYNTAX "$context"
 fi
 (cd "$KANDELO_TREE" && bash "$HERE/dev-shell-flags.sh")
 # The Swift that builds the first of the two, prebuilt by Nix. The compiler
