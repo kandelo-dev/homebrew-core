@@ -7,6 +7,12 @@ class Coreutils < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "7621ff30d64b51e16e2d91805fa2540f8c2fddbeaa2452665b6e3528b95cdb3d"
+    sha256 wasm32_kandelo: "b857b8fae1b35fc475bebff2e0c885cc73722b9b1cc540dd2353a2d3dee3da5c"
+  end
+
   head do
     url "https://git.savannah.gnu.org/git/coreutils.git", branch: "master"
 
