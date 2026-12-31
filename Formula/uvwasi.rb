@@ -7,6 +7,12 @@ class Uvwasi < Formula
   compatibility_version 1
   head "https://github.com/nodejs/uvwasi.git", branch: "main"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "dccee6ee00f1ad8a724c47d56fd0d8538f3a074045a27ebd6b841190768ca159"
+    sha256 wasm32_kandelo: "deb30e8044e506849551e9a67a25ef3cb702dd77f7ec6d8230a77619c066ebee"
+  end
+
   depends_on "cmake" => :build
   depends_on "libuv"
 
