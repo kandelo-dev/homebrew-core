@@ -11,6 +11,12 @@ class Libarchive < Formula
     regex(/href=.*?libarchive[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "12262679ed22980e94e5f1303bfbfb8265f8adddf2ffc093b0a4db15f16072fb"
+    sha256 wasm32_kandelo: "5f1f713b8f71e44472b7bdd1f7fdeb14053e2a90be1ce6c6c9e849390fc7910c"
+  end
+
   keg_only :provided_by_macos
 
   depends_on "libb2"
