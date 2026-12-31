@@ -12,6 +12,12 @@ class Tmux < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "80eed638afabc98e42feb5660cfeb794982f339d94691f197e0a71cb40f14891"
+    sha256 wasm32_kandelo: "e619afa98a5f7b7aade50e602c041f1e08fb89df544bfbd88959c060944d9f1e"
+  end
+
   head do
     url "https://github.com/tmux/tmux.git", branch: "master"
 
