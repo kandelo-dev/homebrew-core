@@ -15,6 +15,12 @@ class Curl < Formula
     regex(/href=.*?curl[._-]v?(.*?)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "0f60d368e1bc85d77d15e9af881fe987179e2477b8474cca1272248fc5780c3e"
+    sha256 wasm32_kandelo: "fb291138e5f5888d5e7c96a48df4561fb20b6e4ffeb6c9bb25608cecb15435f3"
+  end
+
   head do
     url "https://github.com/curl/curl.git", branch: "master"
 
