@@ -34,7 +34,7 @@ echo "$SHA  $tarball" | sha256sum -c -
 mkdir src; tar xJf $tarball -C src --strip-components 1; rm $tarball
 for p in compiler library libc crates; do patch -s -d src -p1 --fuzz=0 < "$HERE/patches/$p.patch"; done
 # Cargo checks vendored files against these lists, which the patches change.
-find src/vendor src/library/vendor -maxdepth 2 -name .cargo-checksum.json -exec sed -i 's/"files":{[^}]*}/"files":{}/' {} +
+find src/vendor src/library/vendor -maxdepth 2 -name .cargo-checksum.json -print0 | xargs -0 sed -i 's/"files":{[^}]*}/"files":{}/'
 
 step "libraries, from $IMAGE"
 c=$(docker run -d --privileged "$IMAGE" sleep infinity); trap 'docker rm -f $c >/dev/null' EXIT
