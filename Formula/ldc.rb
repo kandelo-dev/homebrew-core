@@ -12,6 +12,12 @@ class Ldc < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "d4674074baaf5403e04047e0a0d595a37285aaaa39fb4a50999a80853069cd95"
+    sha256 wasm32_kandelo: "f8aa042b721267e9f87893f39da960a9aa8a8350abc78307f668d5d9512e9f7f"
+  end
+
   depends_on "cmake" => :build
   depends_on "pkgconf" => :build
   depends_on "lld" => :test
