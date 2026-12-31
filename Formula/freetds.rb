@@ -11,6 +11,12 @@ class Freetds < Formula
     regex(/href=.*?freetds[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "edce9f144a0f69f687358a78d55dca74e600ee0f65d910523cd67ea6a18d737d"
+    sha256 wasm32_kandelo: "469c6d5daf8871a1400482cd63290e836015637778937e0d537fce615a962e1b"
+  end
+
   head do
     url "https://github.com/FreeTDS/freetds.git", branch: "master"
 
