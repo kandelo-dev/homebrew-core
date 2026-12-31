@@ -12,6 +12,12 @@ class Harper < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "d31a50a734d00656497869a7aab7d705b144c41470cebce160505e3d8fbc617c"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "a446ed418443550a818f0aaf391cb9137850540cc09008344553b4136cc63f62"
+  end
+
   depends_on "rust" => :build
 
   deny_network_access!
