@@ -9,8 +9,8 @@ class AutoconfArchive < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "f608e2593d2fb725ef46fb5579a1c653e6764118c4c4c70e0d423582edbe8bc4"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "a52b9c446d8619765f3a6eb2f277f8b19dbdd5e04fe895fabcab2d3c61fe08a0"
+    manifest_sha256 "1ed076fc2ffce9bc0dca7b0dced847ca1357f40e9bacbc6dd082906787e9e27a"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo56: "40a1138d2eaa86076342525d65c2897ff118cbc0e29409f2f5d94f32edd1eede"
   end
 
   depends_on "texinfo" => :build
