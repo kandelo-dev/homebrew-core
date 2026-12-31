@@ -7,6 +7,12 @@ class Cxxopts < Formula
   compatibility_version 1
   head "https://github.com/jarro2783/cxxopts.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "3d8d0a4b332eecc93d3bf3a6f6a9561d47a63959da1324ea0a2fa65df62b0c74"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "1e3eb378703aa7488a2ed50bf170b74f1aa367585ff9a213fd7eb1991ceef967"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
