@@ -13,6 +13,12 @@ class Erlang < Formula
     regex(/^OTP[._-]v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "053585c729a619b7426b3b8a866baf7de452e19e5cbbc6f8cb0c9e048ae36860"
+    sha256 wasm32_kandelo: "3bab2e2ccef9d8dc2850bb8cad5aaae0a4a4fbd3fee21485e99021feb388076a"
+  end
+
   head do
     url "https://github.com/erlang/otp.git", branch: "master"
 
