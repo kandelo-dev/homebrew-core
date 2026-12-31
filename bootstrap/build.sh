@@ -29,7 +29,7 @@ mkdir -p "$RB"/{dl,opt/opt,sysroot/usr,dist}; cd "$RB"
 
 # Before files/env.sh, which points the build of its SQLite at Kandelo's.
 step "Kandelo's compiler driver"
-devshell 'bash "$KANDELO_TREE/scripts/build-kandelo-cc.sh" --if-stale; "$KANDELO_TREE/sdk/bin/wasm32posix-cc" --version'
+devshell 'bash "$KANDELO_TREE/scripts/build-kandelo-cc.sh" --if-stale'
 
 step "source"
 tarball=dl/rustc-$V-src.tar.xz
