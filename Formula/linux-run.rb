@@ -6,6 +6,12 @@ class LinuxRun < Formula
   license "GPL-2.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "725a65d3dbba119976b613b6476d742fa4d45d33a2849980448ec75d66830752"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "1df13c29fcf6014afea7a78f8e04445e4c7e4f53beab8158b3940d2dcb5e0f71"
+  end
+
   depends_on "help2man" => :build
 
   deny_network_access!
