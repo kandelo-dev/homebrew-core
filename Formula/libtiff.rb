@@ -12,6 +12,12 @@ class Libtiff < Formula
     regex(/href=.*?tiff[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "cb5fbd9d2271f930eeb4b0e0dbdaf26a604d9295c8651d3ebaca8153fb166a5c"
+    sha256 wasm32_kandelo: "d87cac00d5e29f511042cb92050a270fddce51aa3d6cf1be4c7b26b4c1ceedd9"
+  end
+
   depends_on "jpeg-turbo"
   depends_on "webp"
   depends_on "xz"
