@@ -7,6 +7,12 @@ class Bc < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "ad4426362a7a7e585cb9a38ec7cd65bf9cebfe43ef8ae79be3a9e1166230ff84"
+    sha256 wasm32_kandelo: "bd3c4b9a05f9241125f7346ce99a9bae2b02c6638ac9cc662a103fffc46c1617"
+  end
+
   keg_only :provided_by_macos # before Ventura
 
   uses_from_macos "bison" => :build
