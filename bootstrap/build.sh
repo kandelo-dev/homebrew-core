@@ -32,6 +32,9 @@ grep -q "^export WASM_POSIX_DEP_KANDELO_BUILD_IMAGE_DIR=/" packages/registry/ldc
 # one `cargo xtask` runs when a script builds with other flags, and Linux then
 # calls the running one's path "(deleted)". Run a copy.
 cp "$(bash scripts/prepare-xtask.sh | tail -1)" "$W/xtask"
+# The build starts Kandelo after two hours, and makes DUB's manual pages after
+# three. Try both now.
+W=$W IMAGE=$image bash scripts/dev-shell.sh env W="$W" IMAGE="$image" bash "$HERE/try-late-steps.sh"
 # After a failed download, another try goes on from the packages that are
 # built. LDC itself takes hours and starts over, so give up on it.
 for try in 1 2 3; do
