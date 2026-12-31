@@ -17,6 +17,12 @@ class Mariadb < Formula
     end
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "4a6eb9965589b872d8e89947f3c70ff8d35d9239b8357197d9f65e4e3e9db8bb"
+    sha256 wasm32_kandelo: "4363ccb15cee5afa466c0eaec659941eef19d3828724e2af0687af017f65ca59"
+  end
+
   depends_on "bison" => :build
   depends_on "cmake" => :build
   depends_on "fmt" => :build
