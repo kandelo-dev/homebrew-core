@@ -13,6 +13,12 @@ class Libxml2 < Formula
     regex(/libxml2[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "61f7a33e4ef412bfbe3353565c3526dbe37b74a503d5387f8836e1d32448c56c"
+    sha256 wasm32_kandelo: "f235d2f603ecdd228a03e6b34c012b87d8ba76934cf1a0f32fcb068c694e5763"
+  end
+
   head do
     url "https://gitlab.gnome.org/GNOME/libxml2.git", branch: "master"
 
