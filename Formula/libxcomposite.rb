@@ -6,6 +6,12 @@ class Libxcomposite < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "16cf2d08d36d6d81dd46dd24bf4c33edafe3478f0ed724239b23bdd379cc52a5"
+    sha256 wasm32_kandelo: "55fc008d116d646490823801b0864eeb941fe2322901a4b88fdf1a04072d62cf"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "libx11"
   depends_on "libxfixes"
