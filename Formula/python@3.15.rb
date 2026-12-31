@@ -11,6 +11,12 @@ class PythonAT315 < Formula
     regex(%r{href=.*?/Python[._-]v?(3\.15(?:\.\d+)*)\.t}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "d849d546365cb40eadd529a4a8ba8e16f381bc318f3879511592c34352de63c9"
+    sha256 wasm32_kandelo: "38a536f308f5ee8c132006b378f6b7d8d808157f4d29dd651f535b7b540becc4"
+  end
+
   # https://devguide.python.org/versions/#versions
   deprecate! date: "2031-11-01", because: :deprecated_upstream
   disable! date: "2032-11-01", because: :deprecated_upstream
