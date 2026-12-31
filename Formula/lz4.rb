@@ -16,8 +16,8 @@ class Lz4 < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "a194c809ae0980b308098b63c221d1c15b229bb58209364360cff5a33f8a2445"
-    sha256 wasm32_kandelo: "107efe3ccbaa007f93d50d0a5134630a19a46f64d5af84bd9f0f59b43d86fa59"
+    manifest_sha256 "8db69f9ce430837652a7416005f61d1bbf6ba83cd7feb7633427328237d12442"
+    sha256 wasm32_kandelo56: "c300be03ed4953930e5fc2a02e4e9af7e5d2aa76eae1e0b470ccd00b76e07d71"
   end
 
   depends_on "cmake" => :build
