@@ -7,6 +7,12 @@ class Googletest < Formula
   compatibility_version 1
   head "https://github.com/google/googletest.git", branch: "main"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "9f39bb2eda1db950aa76f0626f4ae82c5d757d387cb58b8efe198b21d6633480"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "9eaba428fb69f7cfd3c398f279c65a6bafcc56edbdd7e6ffcfea82d3d243c038"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
