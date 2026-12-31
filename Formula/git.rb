@@ -18,6 +18,12 @@ class Git < Formula
     regex(/href=.*?git[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "f430b849e100930a191c9236852731ca05d9167df2b9c885f609c5cbff0a78ec"
+    sha256 wasm32_kandelo: "79c966c6cb06d179f751ca17bf16ba5a166d4db3e3ecf1701629721a43dc9402"
+  end
+
   depends_on "gettext" => :build
   depends_on "pkgconf" => :build
   depends_on "pcre2"
