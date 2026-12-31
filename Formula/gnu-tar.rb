@@ -7,6 +7,12 @@ class GnuTar < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "9426e4165443aa281cb625ce1033bd4cb7bb2dc515feefb9731c786f6855ae52"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "5bf7cd09c5ef69e39e1f9584719725ac44b784d7be3e958e245caa96a8a27e14"
+  end
+
   head do
     url "https://git.savannah.gnu.org/git/tar.git", branch: "master"
 
