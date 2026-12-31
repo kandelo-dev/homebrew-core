@@ -21,6 +21,12 @@ class Redis < Formula
     regex(/href=.*?redis[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "742cb34c3af02228aa6523237b29dffdbd0a7075c6e7763dfa74598299f49a58"
+    sha256 wasm32_kandelo: "58ed5d1f9bfc679ddae98668faabecfce5538c96c8eacca738c839e5bfd3aeb6"
+  end
+
   depends_on "openssl@4"
   depends_on "zstd"
 
