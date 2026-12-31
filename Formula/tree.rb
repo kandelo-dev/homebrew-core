@@ -6,6 +6,12 @@ class Tree < Formula
   license "GPL-2.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "b57136c2384e1fa3d6c53b6dc676ad86c66c3668f50f69c965bf282d4ccc495d"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "2ac30efacfb838b5acb7d35f54de0b7991d28d76407805f3b4530eeb79466445"
+  end
+
   deny_network_access!
 
   def install
