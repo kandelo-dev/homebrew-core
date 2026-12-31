@@ -33,8 +33,8 @@ if [ ! -d "$W/src" ]; then
   for p in kandelo 32-bit-host wasm-export swift-cross; do patch -s -p1 -d "$W/src/swift" < "$HERE/patches/$p.patch"; done
   for p in llvm-kandelo llvm-kandelo-target; do patch -s -p1 -d "$W/src/llvm-project" < "$HERE/patches/$p.patch"; done
   patch -s -p1 -d "$W/src/llvm-project" < "$KANDELO_TREE/sdk/swift/llvm-project-swift-6.4.2-kandelo-spawn.patch"
-  patch -s -p1 -d "$KANDELO_TREE" < "$HERE/patches/build-guest.patch"
 fi
+[ $step = host ] || patch -s -p1 -d "$KANDELO_TREE" < "$HERE/patches/build-guest.patch"
 if [ $step = host ]; then
   # The compiler's own Swift modules read LLVM's headers. LLVM's source tree
   # has Clang module maps for them, and those modules clash with GCC 16's C++

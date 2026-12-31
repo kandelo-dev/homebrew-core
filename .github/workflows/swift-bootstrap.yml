@@ -102,12 +102,28 @@ jobs:
           name: host
           path: ${{ runner.temp }}
 
-      - run: mkdir "$RUNNER_TEMP/swift" && zstd -dc "$RUNNER_TEMP/host.tar.zst" | tar -C "$RUNNER_TEMP/swift" -xf -
+      # As in the first job: after a failure, the next run goes on from there.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/swift
+          key: swift-guest-${{ github.run_id }}
+          restore-keys: swift-guest-
+
+      - run: mkdir -p "$RUNNER_TEMP/swift" && zstd -dc "$RUNNER_TEMP/host.tar.zst" | tar -C "$RUNNER_TEMP/swift" -xf -
 
       - name: Build
         env:
           KANDELO_TREE: ${{ github.workspace }}/kandelo
         run: bash bootstrap/build.sh guest "$RUNNER_TEMP/swift"
+
+      - if: failure()
+        run: rm -f "$RUNNER_TEMP/swift/swift-nix"; du -sh "$RUNNER_TEMP/swift"
+
+      - if: failure()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/swift
+          key: swift-guest-${{ github.run_id }}
 
       - name: Publish
         env:
