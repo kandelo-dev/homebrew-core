@@ -13,8 +13,8 @@ class Jasper < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "3a5bf7d23b83101eb70cbd51d27d2ea61f82d31fdedc0284d39a2e0e7e2a557d"
-    sha256 wasm32_kandelo: "2555bc247c498f291b3ea7eae640fbb61fab7a66cb2d8129b7d96762090bb99b"
+    manifest_sha256 "48c5c4ae75cbbbc8d35dc92049800546ee0391ce59f02cc15ade8d524d6cb1fd"
+    sha256 wasm32_kandelo56: "59aef1ecd9ee27463ad138ce956be40f680d67d1caa8dd53c0d1a4135bf97af2"
   end
 
   depends_on "cmake" => :build
