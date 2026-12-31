@@ -7,6 +7,12 @@ class XkeyboardConfig < Formula
   compatibility_version 1
   head "https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "a2925db088fc2eaf8f5ed045ebf955a964b73ccc10c11d0746fac4d8619b013f"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "561609a12fecf940a4161026289126e413dd4376fa17392ebebee7a504bf7e31"
+  end
+
   depends_on "gettext" => :build
   depends_on "meson" => :build
   depends_on "ninja" => :build
