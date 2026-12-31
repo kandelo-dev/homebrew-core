@@ -7,6 +7,12 @@ class AdaUrl < Formula
   compatibility_version 2
   head "https://github.com/ada-url/ada.git", branch: "main"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "92b49519c0e0ad9f01a12f8ebcea568dd9e74958b3038e9cf0701f4cea6380a2"
+    sha256 wasm32_kandelo: "b105dc14956b55728f9aa19fb28b3be0d2b48d6b00461cd6969616d646757960"
+  end
+
   depends_on "cmake" => :build
   depends_on "cxxopts" => :build
   depends_on "fmt"
