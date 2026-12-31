@@ -7,6 +7,12 @@ class Graphite2 < Formula
   compatibility_version 1
   head "https://github.com/silnrsi/graphite.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "483af15d7d983775a89f0baad5224533bf67d1ef5654139eb3b9602e666e9a55"
+    sha256 wasm32_kandelo: "5fc94e048765e614840da360e6a2c7fc496dff09ce2107b787ca0884b9bafc5a"
+  end
+
   depends_on "cmake" => :build
 
   on_linux do
