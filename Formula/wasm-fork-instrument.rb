@@ -6,6 +6,12 @@ class WasmForkInstrument < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "f6eebd575f5f313a12d74ac0686fe8ea18e3221f4dd9a826b5856adbe2b7df6a"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "ef3abfa39d0eb950c828fdd430502f8aa77c567b73c696fc6e53bbd7a4d22aa3"
+  end
+
   depends_on "rust" => :build
 
   deny_network_access!
