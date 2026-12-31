@@ -6,6 +6,12 @@ class HdrhistogramC < Formula
   license any_of: ["CC0-1.0", "BSD-2-Clause"]
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "57ed6c6234f3c261bc926f684cf58780649e919514951d94a27b4d75126caffa"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "6f3c90eddd81e4387a46f541a0664d148529cf6e294ddb5f8933a9c240b4b37a"
+  end
+
   depends_on "cmake" => :build
 
   on_linux do
