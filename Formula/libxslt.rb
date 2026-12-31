@@ -13,6 +13,12 @@ class Libxslt < Formula
     regex(/libxslt[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "7407aed15d5b947aa45b94f104adf301f81a7ce5542c6f7f6ef76e1cdf2cd111"
+    sha256 wasm32_kandelo: "763118bb157bf10f2689c4cbb3d7998d74704c37063a03c744b6a9836450060e"
+  end
+
   head do
     url "https://gitlab.gnome.org/GNOME/libxslt.git", branch: "master"
 
