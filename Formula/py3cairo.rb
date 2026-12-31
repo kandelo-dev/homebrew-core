@@ -6,6 +6,12 @@ class Py3cairo < Formula
   license any_of: ["LGPL-2.1-only", "MPL-1.1"]
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "90caf57ecec4aecec2c92cfe48b6f1e2ec960ab9c6789c0142a2515aba8c85cb"
+    sha256 wasm32_kandelo: "a50c366c40daf795bfa1c9b9da7bf737aae2b74bd468684b3194a69331f6c1b4"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
   depends_on "pkgconf" => :build
