@@ -7,6 +7,12 @@ class Simdjson < Formula
   compatibility_version 6
   head "https://github.com/simdjson/simdjson.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "6435220b3e371adb2916248add7328e5d2723fd05ac7ce430674cac76fba0503"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "90c4376ce395179ab90d0946a1237d87099dcd93d198a2765470758dab0f3af5"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
