@@ -13,6 +13,12 @@ class Docbook < Formula
 
   no_autobump! because: "new version should be added as a new resource"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "3ea057212a3234a417a374b85c8a304c58ba4d7b435c25ae2e7ce0138fdc416c"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "0c71aba2bd14145c7c67a643523cb847460634021e3c7825ab84fae57682a4bc"
+  end
+
   uses_from_macos "libxml2"
 
   resource "4.2" do
