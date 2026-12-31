@@ -6,6 +6,12 @@ class Certifi < Formula
   license "MPL-2.0"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "133732c36487541282d2a23d057a83a12f349bfa757783d9f741373f24ce7376"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "a9b7b1b2c8e42e43a3ee93323f9d1851fa4ef25f3cba915d0748e571c5b73d36"
+  end
+
   depends_on "python-setuptools" => :build
   depends_on "python@3.15" => [:build, :test]
   depends_on "ca-certificates" => :no_linkage
