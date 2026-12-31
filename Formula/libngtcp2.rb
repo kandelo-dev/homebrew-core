@@ -8,6 +8,12 @@ class Libngtcp2 < Formula
   compatibility_version 1
   head "https://github.com/ngtcp2/ngtcp2.git", branch: "main"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "477710452aaa81b87a619b2bd8cd32cb75fc15201a361851bce7fcd59b2ee605"
+    sha256 wasm32_kandelo: "5a11ecc1491f30b878ff7079e5e4a7f5e7090246b5abcbff7caccb3e91d56f38"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "openssl@4"
 
