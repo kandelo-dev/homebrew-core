@@ -13,6 +13,12 @@ class Doxygen < Formula
     regex(/href=.*?doxygen[._-]v?(\d+(?:\.\d+)+)[._-]src\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "17884972435ccf1bc04a3fa478f043234f226dfb8203d5534150d833d1cb8b2d"
+    sha256 wasm32_kandelo: "18533aaf54e65d5b37950dc2cac8197686e4ea08d9ded34216b0c1fff2979e97"
+  end
+
   depends_on "bison" => :build
   depends_on "cmake" => :build
   depends_on "fmt"
