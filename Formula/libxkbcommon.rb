@@ -7,6 +7,12 @@ class Libxkbcommon < Formula
   compatibility_version 1
   head "https://github.com/xkbcommon/libxkbcommon.git", branch: "master"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "e674fe1d2fcbfdf4e92d32260389a17bcc7b5531031d0f8553879a8ca12df20b"
+    sha256 wasm32_kandelo: "e992261bbcdb27bc968d15deed8ac3f690f1965ace483efe819f079921ce3429"
+  end
+
   depends_on "bison" => :build
   depends_on "meson" => :build
   depends_on "ninja" => :build
