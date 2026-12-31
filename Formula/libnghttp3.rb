@@ -8,6 +8,12 @@ class Libnghttp3 < Formula
   compatibility_version 1
   head "https://github.com/ngtcp2/nghttp3.git", branch: "main"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "bf1324cde04efe0785946502bd9a9ba3ba497e2816b39bd0869fde7a44e498e4"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "9d1069baf492fb9d451a34e19078be434ea7e11a77db569b1245a6ccb25f0c4c"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
