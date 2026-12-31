@@ -12,6 +12,12 @@ class Glslang < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "824ba9c5d3a77fb42bbd1c8f2f4f5fbba45ea0729502f1ccb6d935282932a4ca"
+    sha256 wasm32_kandelo: "2f6ac61b9921aa152c237bec7bc99753bbdab435226f63ad524a2f67b56782ff"
+  end
+
   depends_on "cmake" => :build
   depends_on "spirv-headers"
   depends_on "spirv-tools"
