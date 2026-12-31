@@ -7,6 +7,12 @@ class Fmt < Formula
   compatibility_version 2
   head "https://github.com/fmtlib/fmt.git", branch: "main"
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c6864ebe3ea28ba66eb33cab30cc9952168f55d7aec105844ceead63e2f6b617"
+    sha256 wasm32_kandelo: "fccf53aa5fbca8165a71d4bfac3b0d154aa7f33c76d82eb29f03fffdd95038fb"
+  end
+
   depends_on "cmake" => :build
 
   # Offer fmt's file functions on Kandelo; see the patch.
