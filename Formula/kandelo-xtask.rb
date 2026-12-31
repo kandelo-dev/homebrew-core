@@ -6,6 +6,12 @@ class KandeloXtask < Formula
   license "GPL-2.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "59e5c368c3bf824e769589e3509f03a766c4d07088f61676420922c233172603"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "46c29893139e31e91915668e78fef7956033a7ca54109e94a578135d01306632"
+  end
+
   depends_on "rust" => :build
   # The bundled SQLite asks for `-lz` but uses nothing from it.
   depends_on "zlib-ng-compat" => :build
