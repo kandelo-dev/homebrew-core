@@ -5,6 +5,7 @@ class OpensslAT4 < Formula
   mirror "http://fresh-center.net/linux/misc/openssl-4.1.1.tar.gz"
   sha256 "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
   license "Apache-2.0"
+  revision 1
   compatibility_version 1
 
   livecheck do
