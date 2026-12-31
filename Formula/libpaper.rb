@@ -13,8 +13,8 @@ class Libpaper < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "d3c361895896931b05fdc375f0ca075ab436ae39761d965ea4e3af517d1d5ed6"
-    sha256 wasm32_kandelo: "89c2d70ff5a46aec87029f59dbb6590c2b5cf73f0735eb9c54e84795734ad366"
+    manifest_sha256 "86bee7180c7c1ae8db7f79087ecab81563170d51f90ca93c20d82e928f63693c"
+    sha256 wasm32_kandelo56: "3071db40e651d60fda99529480b1f08c45ce9690e8db41f2a288f8a9c4f3b543"
   end
 
   depends_on "help2man" => :build
