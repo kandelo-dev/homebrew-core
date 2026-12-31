@@ -14,6 +14,12 @@ class Node < Formula
     regex(%r{href=["']?v?(\d+(?:\.\d+)+)/?["' >]}i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "063184f438bb228993bf4373c75bc59c591aa0855af1faaccced0deed01db9f2"
+    sha256 wasm32_kandelo: "6912c20abd87f5e9faa780c192b7bd240489d15ba9194995b05219d5b5615f55"
+  end
+
   depends_on "cbindgen" => :build
   depends_on "cmake" => :build
   depends_on "pkgconf" => :build
