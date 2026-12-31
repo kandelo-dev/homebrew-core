@@ -11,6 +11,12 @@ class Xmlto < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "c828b136111a9cf2aae4b0da97301a7c20769506f896262d4de3afbd39061d0b"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "3f8d640887922c99af27da9a2c17bfc92cb8da3d72f7578bdbc529ef317f92e9"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
 
