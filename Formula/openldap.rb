@@ -12,6 +12,12 @@ class Openldap < Formula
     regex(/href=.*?openldap[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "ec9c664a0df4f09a482f16ba8c18b9fa4652bed1c88e664d20da182c6ed60e18"
+    sha256 wasm32_kandelo: "e7550d89c990fbc80218373c80688a6f50a7e11ac610b45c54bed73091a981e6"
+  end
+
   keg_only :provided_by_macos
 
   depends_on "openssl@4"
