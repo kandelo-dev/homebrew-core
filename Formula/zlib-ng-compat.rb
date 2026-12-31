@@ -15,6 +15,12 @@ class ZlibNgCompat < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    manifest_sha256 "bac38d9110c76f2bb4f463572beab58bb85ea7bbea3aa54e7e965b64349779d8"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "87244da0a0f76a4fe6be2c7ed43e208b890897e71167e5dd20dde05d9cc00764"
+  end
+
   keg_only :shadowed_by_macos, "macOS provides zlib"
 
   depends_on "cmake" => :build
