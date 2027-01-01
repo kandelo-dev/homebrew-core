@@ -22,8 +22,8 @@ class Vim < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "10ac5e3de11d9ecebb72b44af029d7c6ba7a6c1a19e97145ac6ee5fe6dede2f0"
-    sha256 wasm32_kandelo: "2fe7b11b4826dec0c997ac9ee465a33d736870ad515c56cd136025cd49b82cfd"
+    manifest_sha256 "52c8be061ea8a1d730b645300244cf1f78e66b64c1128614e2c2df4d644297e0"
+    sha256 wasm32_kandelo56: "faa158c0e786a768ecca5abc815776ef7f92adedcc639829382a0241e9948b23"
   end
 
   depends_on "gettext" => :build
