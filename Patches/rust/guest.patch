@@ -1,0 +1,320 @@
+# Let a rustc on the computer itself compile in place of Kandelo's.
+#
+# Purpose:
+#   rustc_session/src/guest.rs, new: a connection to a Kandelo machine, named
+#   by an environment variable, and requests to run a macro or a program there.
+#   rustc_session/src/config.rs: with that connection, take Kandelo as the
+#   system that rustc runs on, so that it finds the machine's macros.
+#   rustc_expand/src/proc_macro.rs, rustc_metadata/src/host_dylib.rs: run
+#   procedural macros in the machine instead of loading their libraries.
+#   rustc_codegen_ssa/src/back/link.rs: run the linker in the machine.
+#   library/proc_macro/src/bridge: make what the new file uses public.
+#   Without the environment variable, rustc works as before.
+#
+# Reason:
+#   Kandelo runs programs as WebAssembly, where rustc takes several times as
+#   long. Kandelo's kandelo-rustc-wrapper can ask the host to run a native
+#   rustc instead. A native one can't load procedural macros, which are
+#   WebAssembly libraries there, and its linker isn't the one that links
+#   programs for Kandelo.
+#
+# Justification:
+#   rustc has no option to run macros or the linker elsewhere. The messages for
+#   macros are those that rustc already exchanges with a macro in its own
+#   process. The native rustc must have the same source as Kandelo's, or the
+#   two refuse each other's crates, so the patch belongs to this formula, which
+#   doesn't use it itself.
+#   Covered by building ripgrep in Kandelo with both compilers, which gave the
+#   same program byte for byte.
+#
+# Exit:
+#   Drop this when Kandelo runs rustc fast enough by itself. It is for Kandelo
+#   alone, so it isn't meant for Rust.
+--- a/compiler/rustc_codegen_ssa/src/back/link.rs
++++ b/compiler/rustc_codegen_ssa/src/back/link.rs
+@@ -2122,7 +2122,17 @@ fn exec_linker(
+     // that contains all the arguments (aka 'response' files).
+     // The theory is that this is then accepted on all linkers and the linker
+     // will read all its options out of there instead of looking at the command line.
+-    if !cmd.very_likely_to_exceed_some_spawn_limit() {
++    #[cfg(unix)]
++    let guest = rustc_session::guest::enabled();
++    #[cfg(not(unix))]
++    let guest = false;
++    if guest {
++        #[cfg(unix)]
++        match rustc_session::guest::output(&cmd.command()) {
++            Err(ref e) if command_line_too_big(e) => {}
++            output => return output,
++        }
++    } else if !cmd.very_likely_to_exceed_some_spawn_limit() {
+         match cmd.command().stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
+             Ok(child) => {
+                 let output = child.wait_with_output();
+@@ -2170,6 +2180,10 @@ fn exec_linker(
+     fs::write(&file, &bytes)?;
+     cmd2.arg(format!("@{}", file.display()));
+     info!("invoking linker {:?}", cmd2);
++    #[cfg(unix)]
++    if guest {
++        return rustc_session::guest::output(&cmd2.command());
++    }
+     let output = cmd2.output();
+     flush_linked_file(&output, out_filename)?;
+     return output;
+--- a/compiler/rustc_expand/src/proc_macro.rs
++++ b/compiler/rustc_expand/src/proc_macro.rs
+@@ -14,9 +14,34 @@ use crate::base::{self, *};
+ use crate::{diagnostics, proc_macro_server};
+ 
+ fn exec_strategy(sess: &Session) -> impl pm::bridge::server::ExecutionStrategy + 'static {
+-    pm::bridge::server::MaybeCrossThread {
++    GuestOrHere(pm::bridge::server::MaybeCrossThread {
+         cross_thread: sess.opts.unstable_opts.proc_macro_execution_strategy
+             == ProcMacroExecutionStrategy::CrossThread,
++    })
++}
++
++/// Runs a Kandelo guest's macros there, and others in this process.
++struct GuestOrHere(pm::bridge::server::MaybeCrossThread);
++
++impl pm::bridge::server::ExecutionStrategy for GuestOrHere {
++    fn run_bridge_and_client(
++        &self,
++        dispatcher: &mut pm::bridge::server::Dispatcher<impl pm::bridge::server::Server>,
++        input: pm::bridge::Buffer,
++        run_client: extern "C" fn(pm::bridge::BridgeConfig<'_>) -> pm::bridge::Buffer,
++        force_show_panics: bool,
++    ) -> pm::bridge::Buffer {
++        #[cfg(unix)]
++        if rustc_session::guest::enabled() {
++            return rustc_session::guest::run(
++                run_client as usize,
++                force_show_panics,
++                &input,
++                |call| dispatcher.dispatch(call.into()).to_vec(),
++            )
++            .into();
++        }
++        self.0.run_bridge_and_client(dispatcher, input, run_client, force_show_panics)
+     }
+ }
+ 
+--- a/compiler/rustc_metadata/src/host_dylib.rs
++++ b/compiler/rustc_metadata/src/host_dylib.rs
+@@ -128,6 +128,15 @@ pub(crate) fn dlsym_proc_macros(
+     stable_crate_id: StableCrateId,
+ ) -> Result<&'static [ProcMacroClient], DylibError> {
+     let sym_name = rustc_session::generate_proc_macro_decls_symbol(stable_crate_id);
++    #[cfg(unix)]
++    if rustc_session::guest::enabled() {
++        let numbers: Vec<usize> = rustc_session::guest::register(path, sym_name).collect();
++        // SAFETY: a `ProcMacroClient` is one function pointer. These hold
++        // numbers, and `rustc_expand` passes them to the guest, never calls them.
++        return Ok(unsafe {
++            std::mem::transmute::<&'static [usize], &'static [ProcMacroClient]>(numbers.leak())
++        });
++    }
+     debug!("trying to dlsym proc_macros {} for symbol `{}`", path.display(), sym_name);
+ 
+     unsafe {
+--- a/compiler/rustc_session/src/config.rs
++++ b/compiler/rustc_session/src/config.rs
+@@ -1433,6 +1433,11 @@ impl Sysroot {
+ /// actually built. We can't just take LLVM's host triple because they
+ /// normalize all ix86 architectures to i386.
+ pub fn host_tuple() -> &'static str {
++    // In place of a Kandelo guest's rustc, this one answers for it.
++    #[cfg(unix)]
++    if crate::guest::enabled() {
++        return "wasm32-unknown-kandelo";
++    }
+     // Instead of grabbing the host triple (for the current host), we grab (at
+     // compile time) the target triple that this rustc is built with and
+     // calling that (at runtime) the host triple.
+--- /dev/null
++++ b/compiler/rustc_session/src/guest.rs
+@@ -0,0 +1,149 @@
++//! Compiling in place of a Kandelo guest's rustc.
++//!
++//! A Kandelo machine may have its host run rustc natively. That compiler then
++//! stands in for the guest's: its host is `wasm32-unknown-kandelo`, and the
++//! two kinds of programs a compiler runs stay in the guest. Procedural macros
++//! are WebAssembly libraries there, and the linker is the guest's. This
++//! compiler sends each as a request to the guest over a stream, whose
++//! descriptor the environment variable names. For macros, the messages are
++//! those that `proc_macro::bridge` already exchanges with a macro in the same
++//! process. Kandelo's `crates/kandelo-cc/src/delegate/rustc.rs` describes
++//! all of them.
++//!
++//! Every message is a type, a little-endian u32 length and that many bytes.
++
++use std::fs::File;
++use std::io::{self, Read, Write};
++use std::mem::ManuallyDrop;
++use std::os::fd::FromRawFd;
++use std::os::unix::process::ExitStatusExt;
++use std::path::{Path, PathBuf};
++use std::process::{Command, ExitStatus, Output};
++use std::sync::{Mutex, OnceLock};
++
++const DESCRIPTOR: &str = "KANDELO_RUSTC_GUEST_FD";
++/// To the guest: run a macro, and the answer to a call.
++const RUN: u8 = 1;
++const REPLY: u8 = 2;
++/// From the guest: a macro's call, its result, and why it could not run.
++const CALL: u8 = 3;
++const DONE: u8 = 4;
++const ERROR: u8 = 5;
++/// To the guest: run a program, and from it: how the program ended.
++const RUN_PROGRAM: u8 = 6;
++const ENDED: u8 = 7;
++
++/// A macro's number is its library's, then its place in the library.
++const INDEX_BITS: u32 = 12;
++pub const MAX_MACROS: usize = 1 << INDEX_BITS;
++
++static LIBRARIES: Mutex<Vec<(PathBuf, String)>> = Mutex::new(Vec::new());
++
++fn stream() -> Option<&'static File> {
++    static STREAM: OnceLock<Option<ManuallyDrop<File>>> = OnceLock::new();
++    STREAM
++        .get_or_init(|| {
++            let fd = std::env::var(DESCRIPTOR).ok()?.parse().ok()?;
++            // The linker must not hold the stream open.
++            unsafe { libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC) };
++            // SAFETY: whoever set the variable passed this descriptor for us.
++            Some(ManuallyDrop::new(unsafe { File::from_raw_fd(fd) }))
++        })
++        .as_deref()
++}
++
++/// Whether this rustc compiles in place of a guest's.
++pub fn enabled() -> bool {
++    stream().is_some()
++}
++
++/// Numbers for the macros of a library, which is loaded when one first runs.
++pub fn register(path: &Path, symbol: String) -> impl Iterator<Item = usize> + use<> {
++    let mut libraries = LIBRARIES.lock().unwrap();
++    libraries.push((path.to_path_buf(), symbol));
++    let first = libraries.len() << INDEX_BITS;
++    first..first + MAX_MACROS
++}
++
++fn send(kind: u8, parts: &[&[u8]]) {
++    let len: usize = parts.iter().map(|p| p.len()).sum();
++    let mut message = Vec::with_capacity(5 + len);
++    message.push(kind);
++    message.extend(u32::try_from(len).unwrap().to_le_bytes());
++    parts.iter().for_each(|p| message.extend_from_slice(p));
++    stream().unwrap().write_all(&message).expect("the guest is gone");
++}
++
++fn receive() -> (u8, Vec<u8>) {
++    let mut stream = stream().unwrap();
++    let mut head = [0; 5];
++    stream.read_exact(&mut head).expect("the guest is gone");
++    let mut body = vec![0; u32::from_le_bytes(head[1..].try_into().unwrap()) as usize];
++    stream.read_exact(&mut body).expect("the guest is gone");
++    (head[0], body)
++}
++
++/// Run a macro in the guest. `dispatch` answers its calls, and may run others.
++pub fn run(
++    number: usize,
++    force_show_panics: bool,
++    input: &[u8],
++    mut dispatch: impl FnMut(Vec<u8>) -> Vec<u8>,
++) -> Vec<u8> {
++    let (path, symbol) = LIBRARIES.lock().unwrap()[(number >> INDEX_BITS) - 1].clone();
++    let index = (number & (MAX_MACROS - 1)) as u32;
++    let path = path.as_os_str().as_encoded_bytes();
++    send(
++        RUN,
++        &[
++            &(path.len() as u32).to_le_bytes(),
++            path,
++            &(symbol.len() as u32).to_le_bytes(),
++            symbol.as_bytes(),
++            &index.to_le_bytes(),
++            &[force_show_panics as u8],
++            input,
++        ],
++    );
++    loop {
++        match receive() {
++            (CALL, body) => send(REPLY, &[&dispatch(body)]),
++            (DONE, body) => return body,
++            (ERROR, body) => panic!("proc macro in the guest: {}", String::from_utf8_lossy(&body)),
++            (kind, _) => panic!("unknown message {kind} from the guest"),
++        }
++    }
++}
++
++/// Run a program in the guest, as `Command::output` would here.
++pub fn output(command: &Command) -> io::Result<Output> {
++    let mut items = Vec::new();
++    let mut item = |tag: u8, parts: &[&[u8]]| {
++        items.push(tag);
++        items.extend((parts.iter().map(|p| p.len()).sum::<usize>() as u32).to_le_bytes());
++        parts.iter().for_each(|p| items.extend_from_slice(p));
++    };
++    item(b'p', &[command.get_program().as_encoded_bytes()]);
++    for arg in command.get_args() {
++        item(b'a', &[arg.as_encoded_bytes()]);
++    }
++    for (name, value) in command.get_envs() {
++        let name = name.as_encoded_bytes();
++        match value {
++            Some(value) => item(b'e', &[name, b"=", value.as_encoded_bytes()]),
++            None => item(b'r', &[name]),
++        }
++    }
++    send(RUN_PROGRAM, &[&items]);
++    let (kind, body) = receive();
++    assert_eq!(kind, ENDED, "the guest's answer to a program request");
++    let number = |at: usize| u32::from_le_bytes(body[at..at + 4].try_into().unwrap());
++    // A wait status has the exit status above the signal.
++    let status = match body[0] {
++        0 => ExitStatus::from_raw((number(1) << 8) as i32),
++        1 => ExitStatus::from_raw(number(1) as i32),
++        _ => return Err(io::Error::from_raw_os_error(number(1) as i32)),
++    };
++    let (stdout, stderr) = body[9..].split_at(number(5) as usize);
++    Ok(Output { status, stdout: stdout.to_vec(), stderr: stderr.to_vec() })
++}
+--- a/compiler/rustc_session/src/lib.rs
++++ b/compiler/rustc_session/src/lib.rs
+@@ -19,6 +19,8 @@ pub use session::*;
+ 
+ pub mod code_stats;
+ pub mod diagnostics;
++#[cfg(unix)]
++pub mod guest;
+ pub mod parse;
+ pub mod utils;
+ #[macro_use]
+--- a/library/proc_macro/src/bridge/mod.rs
++++ b/library/proc_macro/src/bridge/mod.rs
+@@ -107,7 +107,7 @@ pub mod server;
+ #[allow(unsafe_code)]
+ mod symbol;
+ 
+-use buffer::Buffer;
++pub use buffer::Buffer;
+ pub use panic_message::PanicMessage;
+ use rpc::{Decode, Encode};
+ 
+--- a/library/proc_macro/src/bridge/server.rs
++++ b/library/proc_macro/src/bridge/server.rs
+@@ -97,7 +97,8 @@ macro_rules! define_dispatcher {
+         $(fn $method:ident($($arg:ident: $arg_ty:ty),* $(,)?) $(-> $ret_ty:ty)?;)*
+     ) => {
+         impl<S: Server> Dispatcher<S> {
+-            fn dispatch(&mut self, mut buf: Buffer) -> Buffer {
++            /// Answer one call of a macro.
++            pub fn dispatch(&mut self, mut buf: Buffer) -> Buffer {
+                 let Dispatcher { handle_store, server } = self;
+ 
+                 let mut reader = &buf[..];

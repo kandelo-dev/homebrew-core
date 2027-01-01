@@ -2,6 +2,7 @@ class Rust < Formula
   desc "Safe, concurrent, practical language"
   homepage "https://www.rust-lang.org/"
   license any_of: ["Apache-2.0", "MIT"]
+  revision 1
   compatibility_version 1
   head "https://github.com/rust-lang/rust.git", branch: "main"
 
@@ -141,6 +142,20 @@ class Rust < Formula
   # Build the vendored crates for Kandelo; see the patch.
   patch do
     file "Patches/rust/crates.patch"
+    type :unofficial
+  end
+
+  # Write the same metadata whether rustc is a 32-bit or 64-bit program; see
+  # the patch.
+  patch do
+    file "Patches/rust/metadata-order.patch"
+    type :unofficial
+  end
+
+  # Let a rustc on the computer itself compile in place of this one; see the
+  # patch.
+  patch do
+    file "Patches/rust/guest.patch"
     type :unofficial
   end
 
