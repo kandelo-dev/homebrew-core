@@ -94,8 +94,8 @@ class Rust < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "69cf0a4e47b419ac9d0a50c15b0ccb5e2e84cd22124b3be7b840d1e8d3117afd"
-    sha256 wasm32_kandelo: "4b5036aedf4ea5d2a7264970c85fdeebb0eb74e9fa2bb28cdaefa073b6bcc2fe"
+    manifest_sha256 "394dc7fe6a8340158ef85def437016c69fe5152620ffd2a8b079c804b5223aef"
+    sha256 wasm32_kandelo56: "f71653dafb38f23c910dd0383015136866b3c13137afa1960a504f9ef6387596"
   end
 
   depends_on "libgit2"
