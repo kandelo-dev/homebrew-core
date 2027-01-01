@@ -1,0 +1,67 @@
+# Write a crate's metadata in an order that every rustc of the release shares.
+#
+# Purpose:
+#   rustc_metadata/src/rmeta/encoder.rs: sort the map of the associated types
+#   that stand for `impl Trait` in traits before it is written.
+#
+# Reason:
+#   The map was written in the order of a hash map, which depends on whether
+#   rustc itself is a 32-bit or a 64-bit program. Kandelo's rustc is a 32-bit
+#   one. So it and a rustc of the same source on a 64-bit computer wrote
+#   different metadata for the same crate. Procedural macros carry their
+#   metadata in the library that rustc loads, so those differed too.
+#
+# Justification:
+#   Kandelo can have the computer it runs on compile in place of its own rustc
+#   (see guest.patch), and both must give the same files. No option sets the
+#   order. It matters to anyone who wants the same output from rustc on 32-bit
+#   and 64-bit computers, so it belongs in rustc.
+#   Covered by building ripgrep in Kandelo with both compilers.
+#
+# Exit:
+#   Drop this when rustc writes the map in a fixed order.
+#
+# @suggest-upstream
+--- a/compiler/rustc_metadata/src/rmeta/encoder.rs
++++ b/compiler/rustc_metadata/src/rmeta/encoder.rs
+@@ -475,6 +475,28 @@ impl<'a, 'tcx> EncodeContext<'a, 'tcx> {
+         LazyValue::from_position(pos)
+     }
+ 
++    /// A map, in an order that doesn't depend on the compiler's pointer width,
++    /// as the order of a hash map does. Two compilers of one release then write
++    /// the same metadata.
++    fn lazy_sorted_def_id_map(
++        &mut self,
++        map: &DefIdMap<Vec<DefId>>,
++    ) -> LazyValue<DefIdMap<Vec<DefId>>> {
++        let sorted = self.tcx.with_stable_hashing_context(|mut hcx| map.to_sorted(&mut hcx, true));
++        let pos = NonZero::new(self.position()).unwrap();
++
++        assert_eq!(self.lazy_state, LazyState::NoNode);
++        self.lazy_state = LazyState::NodeStart(pos);
++        self.emit_usize(sorted.len());
++        for (key, value) in sorted {
++            key.encode(self);
++            value.encode(self);
++        }
++        self.lazy_state = LazyState::NoNode;
++
++        LazyValue::from_position(pos)
++    }
++
+     fn lazy_array<T: ParameterizedOverTcx, I: IntoIterator<Item = B>, B: Borrow<T::Value<'tcx>>>(
+         &mut self,
+         values: I,
+@@ -1681,7 +1703,10 @@ impl<'a, 'tcx> EncodeContext<'a, 'tcx> {
+             }
+             if let DefKind::Impl { .. } | DefKind::Trait = def_kind {
+                 let table = tcx.associated_types_for_impl_traits_in_trait_or_impl(def_id);
+-                record!(self.tables.associated_types_for_impl_traits_in_trait_or_impl[def_id] <- table);
++                let table = self.lazy_sorted_def_id_map(table);
++                self.tables
++                    .associated_types_for_impl_traits_in_trait_or_impl
++                    .set_some(def_id.index, table);
+             }
+         }
+ 
