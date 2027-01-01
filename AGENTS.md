@@ -199,6 +199,16 @@ patch commits, so `brew update` works as it does upstream.
   dependencies first in `PATH`, and its compiler wrapper runs the first
   clang there, but only Kandelo's clang links programs for Kandelo. macOS
   runs Apple's clang through `xcrun` in the same place.
+- Run Rust's and Go's compilers natively when the host offers them, as the
+  C and C++ compiler already does. Inside Kandelo they run as WebAssembly,
+  several times slower. Kandelo's SDK has a program for each that asks the
+  host to run its native build of the same compiler, and runs Kandelo's own
+  when the host has none or refuses; the output is the same. Homebrew's
+  `rustc` shim, which cargo already uses, starts
+  `/usr/bin/kandelo-rustc-wrapper`, and the build environment sets
+  `GOFLAGS` to `-toolexec=/usr/bin/kandelo-go-tool`, so formulae stay as
+  homebrew-core writes them. Where those programs don't exist, nothing
+  changes.
 - Let formulae find the libdrm and gbm that Kandelo's C library brings:
   superenv adds `/usr/lib/pkgconfig` to `PKG_CONFIG_LIBDIR`, and the
   compiler wrapper keeps directories below `/usr/include`. macOS's superenv
