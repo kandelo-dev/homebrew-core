@@ -8,8 +8,9 @@ class Libb2 < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "55ca75361221d5a2e0be08f11f5ce492a66132ce81116530ba37ea7d0c938642"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "9d85182d6dba58423713814a13ff813742d1dd52bfb4655c316eab84e5e329c5"
+    manifest_sha256 "571b5d7293517b95b9a612c527c6b247cf54b1b027dfb37777f5e1a20f656a85"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "b2eebe49961fae3ca9c3ded6b60531c75cce51868b550a3fa3c459d2004aebd1"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "9d85182d6dba58423713814a13ff813742d1dd52bfb4655c316eab84e5e329c5"
   end
 
   # Fix -flat_namespace being used on Big Sur and later.
