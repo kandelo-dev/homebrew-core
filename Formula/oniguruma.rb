@@ -13,8 +13,9 @@ class Oniguruma < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "ca7089c16ba399bec1927089f3cec60058d0220ad28041996fbe1352e4ab41e3"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "405b54252fc1306500d0c018faf895647f6e1290bb9ce753756165dd462acec0"
+    manifest_sha256 "b9b67a0844451482a1f0be2b50ab0cb7476b768de07dfec1229d534d436112a6"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "025b484844263bccd821d98b3159ea13bd9316f201412aafd46ec386f49dafb4"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "405b54252fc1306500d0c018faf895647f6e1290bb9ce753756165dd462acec0"
   end
 
   depends_on "autoconf" => :build
