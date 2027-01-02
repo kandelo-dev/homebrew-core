@@ -32,20 +32,20 @@ class Go < Formula
   resource "gobootstrap" do
     # Go has no compiler for Kandelo to download, so this one was built from the
     # same source on Linux, by the workflow on this repository's go-bootstrap branch.
-    url "https://github.com/kandelo-dev/homebrew-core/releases/download/go-1.28-devel-kandelo/go1.28-devel.kandelo-wasm32.tar.gz"
-    sha256 "fe92cfc957f793e069a4da23737d86c45f4f1be8576712856a63af508082028c"
+    url "https://github.com/kandelo-dev/homebrew-core/releases/download/go-1.28-devel-kandelo57/go1.28-devel.kandelo-wasm32.tar.gz"
+    sha256 "d2c54a6b9ce23e63f6156ec5209cb39dda7c269a0b4bd42c83605eb2153815e6"
   end
 
   resource "kandelo" do
-    url "https://github.com/Automattic/kandelo/archive/refs/tags/v0.1.0.tar.gz"
-    sha256 "a37dd0780a3f895aad6bdb1d1b94142d272b385507c757303616358f511ab354"
+    url "https://github.com/Automattic/kandelo/archive/baea608998f820db805603f879599699ca481e4b.tar.gz"
+    sha256 "c637a43d9c76baf8523516703382aaaf55399cd7a23f27fefbfcfd11bd6a3883"
   end
 
   # Go's port to Kandelo, which Kandelo maintains as these patches and the
   # generated files in the resource above.
   patch do
-    url "https://github.com/Automattic/kandelo/archive/refs/tags/v0.1.0.tar.gz"
-    sha256 "a37dd0780a3f895aad6bdb1d1b94142d272b385507c757303616358f511ab354"
+    url "https://github.com/Automattic/kandelo/archive/baea608998f820db805603f879599699ca481e4b.tar.gz"
+    sha256 "c637a43d9c76baf8523516703382aaaf55399cd7a23f27fefbfcfd11bd6a3883"
     type :unofficial
     apply "sdk/go/patches/0001-cmd-compile-cmd-link-runtime-distinguish-pointer-and.patch",
           "sdk/go/patches/0002-runtime-pprof-use-synthetic-mappings-for-WebAssembly.patch",
@@ -87,43 +87,17 @@ class Go < Formula
           "sdk/go/patches/0038-runtime-Use-generated-Kandelo-channel-constants.patch",
           "sdk/go/patches/0039-runtime-Let-the-Kandelo-kernel-restart-interrupted-.patch",
           "sdk/go/patches/0040-runtime-Send-Kandelo-clock_gettime-and-fstat-as-reco.patch",
-          "sdk/go/patches/0041-runtime-Sleep-in-the-Kandelo-kernel-in-usleep.patch"
-  end
-
-  # Let Go programs start on Kandelo 0.1.0; see the patch.
-  patch do
-    file "Patches/go/channel-base.patch"
-    type :unofficial
-  end
-
-  # Let Go's build tool recognise Kandelo's machine name; see the patch.
-  patch do
-    file "Patches/go/dist-wasm32.patch"
-    type :unofficial
-  end
-
-  # Keep the compiler's WebAssembly rules in the first compiler; see the patch.
-  patch do
-    file "Patches/go/dist-wasm32-rules.patch"
-    type :unofficial
-  end
-
-  # Read files instead of mapping them, which is slow on Kandelo; see the patch.
-  patch do
-    file "Patches/go/files-without-mmap.patch"
-    type :unofficial
-  end
-
-  # Turn telemetry off, which maps a file; see the patch.
-  patch do
-    file "Patches/go/telemetry-off.patch"
-    type :unofficial
-  end
-
-  # Keep compiles from overlapping, for their memory; see the patch.
-  patch do
-    file "Patches/go/early-export.patch"
-    type :unofficial
+          "sdk/go/patches/0041-runtime-Sleep-in-the-Kandelo-kernel-in-usleep.patch",
+          "sdk/go/patches/0042-runtime-Read-the-syscall-channel-address-from-env.__c.patch",
+          "sdk/go/patches/0043-cmd-dist-Recognize-wasm32-from-uname-m.patch",
+          "sdk/go/patches/0044-cmd-Read-files-instead-of-mapping-them-on-Kandelo.patch",
+          "sdk/go/patches/0045-cmd-Turn-telemetry-off-on-Kandelo.patch",
+          "sdk/go/patches/0046-cmd-dist-Keep-the-WebAssembly-rules-on-wasm32.patch",
+          "sdk/go/patches/0047-cmd-go-Finish-compiles-before-dependents-on-Kandelo.patch",
+          "sdk/go/patches/0048-cmd-link-Use-the-generated-Kandelo-program-ABI.patch",
+          "sdk/go/patches/0049-runtime-Do-not-call-Kandelo-s-removed-heap-safepoint.patch",
+          "sdk/go/patches/0050-cmd-link-Let-Kandelo-fill-the-memory-of-a-Go-program.patch",
+          "sdk/go/patches/0051-cmd-link-Export-one-function-that-starts-a-thread.patch"
   end
 
   deny_network_access!
