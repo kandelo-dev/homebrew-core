@@ -18,8 +18,9 @@ class Xz < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "b47c0b3be725886f43878d17084525e1528b731c7a979f7fe5d3d258b484b3eb"
-    sha256 wasm32_kandelo: "d96c82357fd712f63e9221368cd20fe3e1206203f32c4f01e625796cce9d4bbd"
+    manifest_sha256 "ebc0401edbbbfb41935afbb9b01173b6cfd012c5464fd8a8fbdcad0e825f5c30"
+    sha256 wasm32_kandelo57: "ad9979e7398fa6cefe978bbe6955e522d64373214bda895d4b0e2d909c3f06b9"
+    sha256 wasm32_kandelo:   "d96c82357fd712f63e9221368cd20fe3e1206203f32c4f01e625796cce9d4bbd"
   end
 
   # Give xz's configure Kandelo's shared library rules; see the patch.
