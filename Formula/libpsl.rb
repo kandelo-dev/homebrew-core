@@ -10,8 +10,9 @@ class Libpsl < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "3ced8c92aa616397e06d5ea75e7bb259987c22f238a32c684536c239b599379c"
-    sha256 wasm32_kandelo: "9d3b52d565b9201908ce45d29bba56d906020830a5cec661d258dd4bcf66156a"
+    manifest_sha256 "8e208c5074a2808240bcd5241439716bd089fb914293b739e22729c3ccea690c"
+    sha256 wasm32_kandelo57: "c3e34d4112bbe8009b80c308b06bca52a071f1f092d9d63719e20f28d46ffc68"
+    sha256 wasm32_kandelo:   "9d3b52d565b9201908ce45d29bba56d906020830a5cec661d258dd4bcf66156a"
   end
 
   depends_on "pkgconf" => :build
