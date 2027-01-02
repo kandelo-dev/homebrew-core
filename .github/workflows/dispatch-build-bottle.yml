@@ -1,0 +1,153 @@
+# homebrew-core's workflow of the same name, for Kandelo's runner. Builds the
+# bottle a formula lacks, such as one for a new program ABI, and adds it to
+# those the formula lists.
+name: Dispatch build bottle
+
+run-name: Build bottle of ${{ inputs.formula }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      formula:
+        description: Formula name
+        required: true
+      timeout:
+        description: "Build timeout (in minutes, default: 60 minutes)"
+        type: number
+        default: 60
+        required: false
+      upload:
+        description: "Upload built bottles? (default: false)"
+        type: boolean
+        default: false
+        required: false
+
+defaults:
+  run:
+    shell: bash -xeuo pipefail {0}
+
+concurrency: bottle-${{ github.event.inputs.formula }}
+
+permissions: {}
+
+jobs:
+  bottle:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/kandelo-dev/brew:main # zizmor: ignore[unpinned-images]
+      options: --privileged
+    timeout-minutes: ${{ fromJSON(github.event.inputs.timeout) }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cache Homebrew Bundler RubyGems
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.set-up-homebrew.outputs.gems-path }}
+          key: ubuntu-latest-rubygems-${{ steps.set-up-homebrew.outputs.gems-hash }}
+          restore-keys: ubuntu-latest-rubygems-
+
+      - run: brew test-bot --only-cleanup-before
+
+      - run: brew test-bot --only-setup
+
+      - name: Base64-encode GITHUB_TOKEN for HOMEBREW_DOCKER_REGISTRY_TOKEN
+        id: base64-encode
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          base64_token=$(echo -n "${TOKEN}" | base64 | tr -d "\n")
+          echo "::add-mask::${base64_token}"
+          echo "token=${base64_token}" >> "${GITHUB_OUTPUT}"
+
+      - run: |
+          brew test-bot \
+            --only-formulae \
+            --keep-old \
+            --only-json-tab \
+            --skip-online-checks \
+            --skip-dependents \
+            --root-url=https://ghcr.io/v2/kandelo-dev/homebrew-core \
+            "${DISPATCH_BUILD_BOTTLE_FORMULA}"
+        env:
+          DISPATCH_BUILD_BOTTLE_FORMULA: ${{ inputs.formula }}
+          HOMEBREW_DOCKER_REGISTRY_TOKEN: ${{ steps.base64-encode.outputs.token }}
+
+      - name: Upload bottles as artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bottles_ubuntu-latest
+          path: '*.bottle.*'
+
+  upload:
+    needs: bottle
+    if: inputs.upload
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/kandelo-dev/brew:main # zizmor: ignore[unpinned-images]
+      options: --privileged
+    permissions:
+      actions: read
+      attestations: write
+      contents: write
+      id-token: write
+      packages: write
+    env:
+      BOTTLES_DIR: ${{ github.workspace }}/bottles
+    steps:
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      # setup-homebrew checks this repository out as homebrew/core, but its
+      # repository-path output names kandelo-dev/homebrew-core.
+      - name: Find homebrew/core
+        id: core
+        run: echo "path=$(brew --repository homebrew/core)" >> "$GITHUB_OUTPUT"
+
+      - name: Download bottles from GitHub Actions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bottles_*
+          path: ${{ env.BOTTLES_DIR }}
+          merge-multiple: true
+
+      - name: Set up git
+        id: git_setup
+        uses: Homebrew/actions/git-user-config@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+
+      - name: Generate build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ env.BOTTLES_DIR }}/*.tar.gz
+
+      # Other runs add bottles at the same time.
+      - name: Check out the latest main
+        working-directory: ${{ steps.core.outputs.path }}
+        run: |
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          git checkout -B main origin/main
+
+      - name: Upload bottles to GitHub Packages
+        env:
+          HOMEBREW_GIT_COMMITTER_NAME: ${{ steps.git_setup.outputs.name }}
+          HOMEBREW_GIT_COMMITTER_EMAIL: ${{ steps.git_setup.outputs.email }}
+          HOMEBREW_GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_GITHUB_PACKAGES_USER: ${{ github.repository_owner }}
+        working-directory: ${{ env.BOTTLES_DIR }}
+        run: brew pr-upload --verbose --keep-old --root-url=https://ghcr.io/v2/kandelo-dev/homebrew-core
+
+      - name: Push commits
+        uses: Homebrew/actions/git-try-push@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+        with:
+          branch: main
+          directory: ${{ steps.core.outputs.path }}
