@@ -9,8 +9,9 @@ class Automake < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "f07dd2a14b2a3d15b20d2d213bea18ec19e4c1de9618efa41f7b578cce0dc9cb"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "cba04a760a90baac6168cd694b6f1516a2b671ad03bde57af192e9d9910f7a48"
+    manifest_sha256 "8aaeb6becb836e9e121dd83e695fb5dc2abcd3d33be9c8c790fa63ea4054a211"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "a3c3e637df13f481dcd74d850283c17e71a93bbe949cf649fbad269140ed3ca3"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "cba04a760a90baac6168cd694b6f1516a2b671ad03bde57af192e9d9910f7a48"
   end
 
   depends_on "autoconf"
