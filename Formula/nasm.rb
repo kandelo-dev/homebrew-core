@@ -13,8 +13,9 @@ class Nasm < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "e5aba302f0a9553895ebebee1568af54435f2ed1868b09defd5b287aebec05ae"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "9c0a690dca1f2f65d717a78b47fa6a384d531829fa9178042b23a2204134c34a"
+    manifest_sha256 "a3d240c7c3f2f7e33cedfbad97f9ee823133f8bdb99cea8f0a847b756a12c2c6"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "d464accd66465b8301c5afde17fd07c9bfdd10c8afae08bb092239be68ff13b7"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "9c0a690dca1f2f65d717a78b47fa6a384d531829fa9178042b23a2204134c34a"
   end
 
   head do
