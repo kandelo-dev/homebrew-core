@@ -8,8 +8,9 @@ class Pcaudiolib < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "bb8805ce77c5f1a1920982114b30f67d90d80b619a1379f1822ccf6eeb14bc7d"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "3740bf07978099f9be9267e0e729ce513cac10eba0c37273d495ae75e2e6863e"
+    manifest_sha256 "9636c2d891b3cd06d3141e161e88bfd5a93908e2d18f34126489e1e2020ecfd8"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "e219897fbc7a1ec3f9be3d66d421a8e897b055b2c960bb6a6945014386f8a6ec"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "3740bf07978099f9be9267e0e729ce513cac10eba0c37273d495ae75e2e6863e"
   end
 
   head do
