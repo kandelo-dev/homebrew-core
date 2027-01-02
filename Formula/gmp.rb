@@ -17,8 +17,9 @@ class Gmp < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "c0ef6743999e9d25caea293f3b69386f2c1a9da6e64470c32b80be754e56116f"
-    sha256 wasm32_kandelo: "9bda02e34fb22a35e95822a2cfb3d7cb5ecc5cec27f84d9222b1739af4dc3937"
+    manifest_sha256 "84622a08ef7191095dc8d1002b86c73ca65bf44259f347efe2148db606fc7fed"
+    sha256 wasm32_kandelo57: "1f312e03eff712c78c7089cbeadfea62cc2a078845a51001de3c3e7d60ecb56b"
+    sha256 wasm32_kandelo:   "9bda02e34fb22a35e95822a2cfb3d7cb5ecc5cec27f84d9222b1739af4dc3937"
   end
 
   depends_on "autoconf" => :build
