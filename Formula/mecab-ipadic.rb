@@ -18,8 +18,9 @@ class MecabIpadic < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "a2fe6630b042bea63f87213e2b74ba83be1a50f62850645efd15d703e4be742e"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "fb5fd9c0ba46fa3a32c535e219e8c694fc99995e766be9c881418e12e1954ad5"
+    manifest_sha256 "bf57443e6a8cdecc3fb4f38579f6c7a9f7a52a22913da93e7f136141fb1d09cd"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "c46b941237c155ecda3546efa00af2fb43250fec50cd7d786255eb9d3228e8f7"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "fb5fd9c0ba46fa3a32c535e219e8c694fc99995e766be9c881418e12e1954ad5"
   end
 
   depends_on "mecab"
