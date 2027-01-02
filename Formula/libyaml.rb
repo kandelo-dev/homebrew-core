@@ -13,8 +13,9 @@ class Libyaml < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "cdf129099979bbad05c7981f4dc94ec0c385b6d660e64364aca94127efa0165f"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "6ab5bf9d1bbbe307800dd9b68dd3370c68b744d71ecee64bc00fce9675403661"
+    manifest_sha256 "0c8965e708b6195e242e2db5d497dd285470bd4e5e18bcbbe870b9d75a718319"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "704518060ff6292743e3334277748ba7db931164fa3a1b948bbaa9d44d0ce732"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "6ab5bf9d1bbbe307800dd9b68dd3370c68b744d71ecee64bc00fce9675403661"
   end
 
   depends_on "autoconf" => :build
