@@ -24,8 +24,9 @@ class Go < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "2f387a635b37b695731874dc6af494906e697ed28ed4ae8e900c2dbc8dcdfdf8"
-    sha256 wasm32_kandelo: "09d165d66cdd51119207c65e760c75d8e747d089ab4174050f2ce24eb7b7e8c3"
+    manifest_sha256 "0b46715213c5dc7b8c12d8b7a0629efccda7b2c224575a1304d2762d44d3ca0d"
+    sha256 wasm32_kandelo57: "35fe325602079d3d233f4543f92a01972d3d5eb9c254533976cb298a9990ff20"
+    sha256 wasm32_kandelo:   "09d165d66cdd51119207c65e760c75d8e747d089ab4174050f2ce24eb7b7e8c3"
   end
 
   # Don't update this unless this version cannot bootstrap the new version.
