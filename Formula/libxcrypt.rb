@@ -14,8 +14,9 @@ class Libxcrypt < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "26bf4999c954341a80aa54f531bf03c94ea10d84d86f0ae8a685425015bc5b1c"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "0b746d6ce554984e6c2ccecd1c7317a24aaf8751cfdc3c3f861e0a5e8a24614f"
+    manifest_sha256 "57c7aebeb99be06aee432f5daa7ae4ce0e7d9c4e79c4c4dce2de5abd5d0e154c"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "0586f18b4786435429fd30161dbc9a53a88cb396d09c6daf7bcf6080a6630526"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "0b746d6ce554984e6c2ccecd1c7317a24aaf8751cfdc3c3f861e0a5e8a24614f"
   end
 
   keg_only :provided_by_macos
