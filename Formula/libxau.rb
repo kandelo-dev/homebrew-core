@@ -8,8 +8,9 @@ class Libxau < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "179e751962b6d04f3c3b5ca1ecfabe0af13601c63782709647cb55ef3ac4d960"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "5d1b531b8a05dce3723f25aa2a9ac4717bcf5d6e762309aeece13cea6183f963"
+    manifest_sha256 "bc1f53c1af1120338c2c26fb50a59cbbd76914d6850d4e143163a10399bae095"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "66faf7ccb98ef5e6c0bb37c3b67a3314f4033598e24c9a9506cc8ae4c6901ebc"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "5d1b531b8a05dce3723f25aa2a9ac4717bcf5d6e762309aeece13cea6183f963"
   end
 
   depends_on "pkgconf" => :build
