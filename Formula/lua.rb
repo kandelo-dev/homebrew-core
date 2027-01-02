@@ -13,8 +13,9 @@ class Lua < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "6363d2e32ba3a48cff1de0636198f25c1f4c88edbd533fa2275c18f6cd0ba6f1"
-    sha256 wasm32_kandelo: "06b560a93cb7889dc9302e71220863090c281c6f8ce8f1f6dd535ab827b3f7b1"
+    manifest_sha256 "5464830c4f8aaf70b603fbe78cf22565deb306f5c4afd48061b659060311afaf"
+    sha256 wasm32_kandelo57: "55ab2d9759826de4c0faedc43187b8cc80ac05f846cf6f8d9547bba1a28701fe"
+    sha256 wasm32_kandelo:   "06b560a93cb7889dc9302e71220863090c281c6f8ce8f1f6dd535ab827b3f7b1"
   end
 
   # Be sure to build a dylib, or else runtime modules will pull in another static copy of liblua = crashy
