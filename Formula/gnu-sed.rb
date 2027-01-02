@@ -9,8 +9,9 @@ class GnuSed < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "fb9ce62e8c2d38886864726a6db008f08771d8845727ed41c0d600cc08340718"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "6123f92f3846fc354f84685e7a09ccfaf24a417e49effecf796f965f215163d5"
+    manifest_sha256 "ae28357753981d8fbe811620841b8130db73e364abaafd2f81542d2d11765922"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "ab895daee636f1fbabd2dbbc4dff77c0cda5bd3614c4ffe665a62af824d8828b"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "6123f92f3846fc354f84685e7a09ccfaf24a417e49effecf796f965f215163d5"
   end
 
   # Let gnulib find musl's locale names on Kandelo; see the patch.
