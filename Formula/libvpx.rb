@@ -9,8 +9,9 @@ class Libvpx < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "8923d655fc4a55b5b369d6ee701aeb38b693dc84feb09cebb7fd1ff4dd2f1fce"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "2a29ed529ce231beed3016c9600fff381aeb3dd57e22c0c30131f5b9989e536d"
+    manifest_sha256 "5b33b49088756c7be3475232796846dbf4fc2458d74be35ab8c8800a09e089da"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "498aee5899136c92088fdc55ad7823439fbf7e426cd84aee43361d8a67c05423"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "2a29ed529ce231beed3016c9600fff381aeb3dd57e22c0c30131f5b9989e536d"
   end
 
   on_intel do
