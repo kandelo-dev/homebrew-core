@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Automattic/kandelo
-          ref: 83b6f7d78455fcc52b34f844e764df7592cce70e
+          ref: baea608998f820db805603f879599699ca481e4b
           path: kandelo
           persist-credentials: false
 
@@ -43,8 +43,8 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/swift
-          key: swift-host-${{ github.run_id }}
-          restore-keys: swift-host-
+          key: swift57-host-${{ github.run_id }}
+          restore-keys: swift57-host-
 
       - name: Build
         env:
@@ -58,7 +58,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/swift
-          key: swift-host-${{ github.run_id }}
+          key: swift57-host-${{ github.run_id }}
 
       # What the next job runs of it, at the same path.
       - run: tar -C "$RUNNER_TEMP/swift" --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles -cf - host | zstd -T0 > "$RUNNER_TEMP/host.tar.zst"
@@ -89,7 +89,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Automattic/kandelo
-          ref: 83b6f7d78455fcc52b34f844e764df7592cce70e
+          ref: baea608998f820db805603f879599699ca481e4b
           path: kandelo
           persist-credentials: false
 
@@ -106,8 +106,8 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/swift
-          key: swift-guest-${{ github.run_id }}
-          restore-keys: swift-guest-
+          key: swift57-guest-${{ github.run_id }}
+          restore-keys: swift57-guest-
 
       - run: mkdir -p "$RUNNER_TEMP/swift" && zstd -dc "$RUNNER_TEMP/host.tar.zst" | tar -C "$RUNNER_TEMP/swift" -xf -
 
@@ -123,13 +123,13 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/swift
-          key: swift-guest-${{ github.run_id }}
+          key: swift57-guest-${{ github.run_id }}
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create swift-6.4.4-kandelo --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Swift 6.4.4 for Kandelo" \
+          gh release create swift-6.4.4-kandelo57 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Swift 6.4.4 for Kandelo's ABI 57" \
             --notes "The compiler from which this repository's swift formula builds itself. Built by .github/workflows/swift-bootstrap.yml at $GITHUB_SHA." \
             "$RUNNER_TEMP"/swift/dist/*
