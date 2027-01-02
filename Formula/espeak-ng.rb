@@ -10,8 +10,9 @@ class EspeakNg < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "f1199de9aa5b864e3e7ee7983452350639191f301ba6a27dc6eabd8b4d6cec49"
-    sha256 wasm32_kandelo: "0a6af29e1d246c2da5b27dfef91bacc9272dfa043d5034553f2ef70d55bcdb4a"
+    manifest_sha256 "4b37915f0c88df0850bd74558489299580fefe5d4254123b8b7da46bef637bb7"
+    sha256 wasm32_kandelo57: "fb5438c7ec0c6c117f55420587896b939fd0f2ae5e8f9f42cd1e6542498a9b79"
+    sha256 wasm32_kandelo:   "0a6af29e1d246c2da5b27dfef91bacc9272dfa043d5034553f2ef70d55bcdb4a"
   end
 
   depends_on "autoconf" => :build
