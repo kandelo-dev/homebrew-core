@@ -13,8 +13,9 @@ class Lame < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "549a3bf7be8c03aefc039540ec11b62dae93361df540a4379f854b4b3ec40808"
-    sha256 wasm32_kandelo: "53c79c884bedeb00c9bcbdeb3760399a5694d9fab481255dbf3caeacc684336b"
+    manifest_sha256 "9ad79bcaed49d965649da8c3e4233e6bb7772ab5a2816f269de0dfa43cabb624"
+    sha256 wasm32_kandelo57: "974b818fadb1af2c2ef6e1c407443bc691339cce1fad894689daf9ea8b831943"
+    sha256 wasm32_kandelo:   "53c79c884bedeb00c9bcbdeb3760399a5694d9fab481255dbf3caeacc684336b"
   end
 
   depends_on "pkgconf" => :build
