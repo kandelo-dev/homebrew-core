@@ -19,8 +19,9 @@ class Icu4cAT79 < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "719aa2438d20414c5e0d95b60d1fc76159f400c2287eaba1079480d0e63a6ce9"
-    sha256 wasm32_kandelo: "d15d1e8e5a611ea97e465d8b2474dc3a2d4527f9d54dc71ca7ec535d31737df2"
+    manifest_sha256 "ea3b51202b0d4939afa44dd98cc81a80c55e0f2ea3cf5e1c07486283caaf7faa"
+    sha256 wasm32_kandelo57: "0e9fdc2ed16e1f307cdd137d6a71bea38047f5adee2c0bea1d126cd21fbab5d6"
+    sha256 wasm32_kandelo:   "d15d1e8e5a611ea97e465d8b2474dc3a2d4527f9d54dc71ca7ec535d31737df2"
   end
 
   keg_only :shadowed_by_macos, "macOS provides libicucore.dylib (but nothing else)"
