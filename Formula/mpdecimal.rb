@@ -13,8 +13,9 @@ class Mpdecimal < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "776c58547dd4921f7267c530a9f6d17dd3bc3501040244c5d0d4a6e8f00b6e15"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "21f463c15c159f5223eaf8cb843d8b1ef10c27dac837f879f7a67dea302ff542"
+    manifest_sha256 "2f03a4f75ad01ef9f10dfed51346baeaff38c673390e01c5e2af67ae7c991733"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "3134e9f822d278443de435ffa8e34150ee693e0ddc591bdf7d6158c6690df997"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "21f463c15c159f5223eaf8cb843d8b1ef10c27dac837f879f7a67dea302ff542"
   end
 
   deny_network_access!
