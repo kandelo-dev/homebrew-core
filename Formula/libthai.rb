@@ -13,8 +13,9 @@ class Libthai < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "3a63345862b0b7cc59f9d7932dc937b31279e539a21a2e153abb48c43cc0464c"
-    sha256 wasm32_kandelo: "7602710f03fd10a37009e58884103d79072ab46c8cd7917f5b4651874e5a15da"
+    manifest_sha256 "a47e0ba6d75d84ea9a1a1ca84b896b04f63ad7d726ba0806334aafb20d8f5170"
+    sha256 wasm32_kandelo57: "586e3940035e13b39795003d54085a901a700d9551fc5dd70388ba7607510797"
+    sha256 wasm32_kandelo:   "7602710f03fd10a37009e58884103d79072ab46c8cd7917f5b4651874e5a15da"
   end
 
   depends_on "pkgconf" => [:build, :test]
