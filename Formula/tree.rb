@@ -8,8 +8,9 @@ class Tree < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "b57136c2384e1fa3d6c53b6dc676ad86c66c3668f50f69c965bf282d4ccc495d"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "2ac30efacfb838b5acb7d35f54de0b7991d28d76407805f3b4530eeb79466445"
+    manifest_sha256 "adb16671149dd31ef6785e5e245408582ceb07a3c98e8506c0f93b23828f7fcf"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "99713afdf92f346755c907deec2e84b75e8ed697dbf86bdb57a4b4fabce3ee6d"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "2ac30efacfb838b5acb7d35f54de0b7991d28d76407805f3b4530eeb79466445"
   end
 
   deny_network_access!
