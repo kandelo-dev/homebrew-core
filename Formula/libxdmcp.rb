@@ -8,8 +8,9 @@ class Libxdmcp < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "f084c6c609573aea84e6f82b221f1468e2d627f9f6f50f70c9a6d8149207841c"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "c0c4146c893ae91d3b64de3aab7037374df204e5f04e7950fefd4560d9babbd8"
+    manifest_sha256 "4e2c23430e41c575f452efe401176596ed79efc2a67f3b752bb8c41288567e05"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "451eb1c3c33a72ebea66c0b5f8d0870156debdcc9d9d7bc813f3df498b1dfa12"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "c0c4146c893ae91d3b64de3aab7037374df204e5f04e7950fefd4560d9babbd8"
   end
 
   depends_on "pkgconf" => :build
