@@ -12,8 +12,9 @@ class Toybox < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "315e75f24788f85b48018dabf58060184c9622d2c040520bbcdbc43f4e8d8943"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "4dcee432aa7fc57c839754549a2875455b6022decefefb196966ea8bebebd38d"
+    manifest_sha256 "d3534f0cc3dcfd109e52e1bf06b3618f02f3d105b62518014f5bc9e41edd3ace"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "075d9fc4debea674ac99c714c08e5af7c5ae02dff76fd6b27a47146a9abbeb15"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "4dcee432aa7fc57c839754549a2875455b6022decefefb196966ea8bebebd38d"
   end
 
   deny_network_access!
