@@ -14,8 +14,9 @@ class Mecab < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "692edc45aa8aefcbf7598da7139e015da4f226ae486a4c9ead218de0aaa014c6"
-    sha256 wasm32_kandelo: "fbbf7252f039ecef0526a760ad9c39f7ca828c9c19ec0b598cf58538f06e5f9c"
+    manifest_sha256 "d9db4e11f63ac97dafc88b5a742daf84832f49465b4bfb1dede636b31073f6a4"
+    sha256 wasm32_kandelo57: "79dbd77224dba390a60490978aaf54d267f647667f9aadb00c617985b2cd693d"
+    sha256 wasm32_kandelo:   "fbbf7252f039ecef0526a760ad9c39f7ca828c9c19ec0b598cf58538f06e5f9c"
   end
 
   # Give MeCab's configure Kandelo's shared library rules. It checks the
