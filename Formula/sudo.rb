@@ -13,8 +13,9 @@ class Sudo < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "b5d4fc070d70b7bf77340ee1335a8312d61c12f79d30275d6bad2ae98cae5007"
-    sha256 wasm32_kandelo: "ac5c0cc20541162d41404f6776f7d51d3be645ca7899f82a369cd303514b4850"
+    manifest_sha256 "cd27b238b2fd925ff14443593d97becc1b61eafd9b09b0d4968bf2b65ea83a72"
+    sha256 wasm32_kandelo57: "41c16cdddec91d232fa214fa6803a29be06680b036d71e5517bab20913e4ef29"
+    sha256 wasm32_kandelo:   "ac5c0cc20541162d41404f6776f7d51d3be645ca7899f82a369cd303514b4850"
   end
 
   deny_network_access!
