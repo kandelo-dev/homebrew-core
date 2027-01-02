@@ -11,8 +11,9 @@ class Libnghttp2 < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "9b9896f1065979329cb5d3f6d9cf23b20428da11eeafa36e447ae8a70e3d5fa9"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "5ee6219e7b1eb4a36bfcaa31f52750cc77edf407d504082be1934f69b54c0e4d"
+    manifest_sha256 "db891f8cf5d70aca4f9b015e80ba182b576355eb6afeebdd61061def7fc77dc2"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "e29151c66e2669ce02ba1dd3c6c0bb1d3ea288485d943897c021f95818c9b473"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "5ee6219e7b1eb4a36bfcaa31f52750cc77edf407d504082be1934f69b54c0e4d"
   end
 
   head do
