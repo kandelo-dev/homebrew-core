@@ -13,8 +13,9 @@ class LibgpgError < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "36514742991032a3f6173ccf46407546619d912c13b92798b17942241e947674"
-    sha256 wasm32_kandelo: "2aa8844b15252850b1a6a4f04be31c4ee241cdc33488084e5ac5834334b1f8c9"
+    manifest_sha256 "6b0fa89ff655e4c535095b3639fd2d24de17a19b65a739acf464de31d04393ab"
+    sha256 wasm32_kandelo57: "c30a7f9cbaa7ef481b4aba4d6ac76ca52c137ba9099eb4cf624174c2ac7dd4b4"
+    sha256 wasm32_kandelo:   "2aa8844b15252850b1a6a4f04be31c4ee241cdc33488084e5ac5834334b1f8c9"
   end
 
   on_macos do
