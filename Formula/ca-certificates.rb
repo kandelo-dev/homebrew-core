@@ -13,8 +13,9 @@ class CaCertificates < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "e759ae54078c3850e775d9743c9cfe9d8eddef6487280c222cf91eb3498fdc8f"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "8ef193a77ed7d792494a2eb978c2bc85343e4f3d93229bb9187f589a904340b7"
+    manifest_sha256 "07de98d59f38ace0b6a12cdda94c9adc6903c27588b08bbac551c0b26455ae61"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "e1aab6afe1de59785c1f8ae904b26146abab439ff21954bc3bca35002c5b2eac"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "8ef193a77ed7d792494a2eb978c2bc85343e4f3d93229bb9187f589a904340b7"
   end
 
   deny_network_access!
