@@ -9,8 +9,9 @@ class GnuTar < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "9426e4165443aa281cb625ce1033bd4cb7bb2dc515feefb9731c786f6855ae52"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "5bf7cd09c5ef69e39e1f9584719725ac44b784d7be3e958e245caa96a8a27e14"
+    manifest_sha256 "2973ae2331573b270de9e69f7c733cd7dc363a057b9817007430c67d6f0d8b50"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "9a0ddc77c3b8e3719d2422dce9aeb16656ab853d518d8d7ed9770d8773ee5d11"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "5bf7cd09c5ef69e39e1f9584719725ac44b784d7be3e958e245caa96a8a27e14"
   end
 
   head do
