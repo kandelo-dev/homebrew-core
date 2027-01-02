@@ -14,8 +14,9 @@ class Libedit < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "81da32c19ccf6aa79937e9c145b5b6545e847ba27ca36290460dc878adf6264f"
-    sha256 wasm32_kandelo: "08503d1f3521416b4644d77d047bfdbd3f85fa78e8284ff0b75ce40803610129"
+    manifest_sha256 "d02664311f612f884b098a5df97e1fa25202103cf5dc7338fb5e32cd4d1f349e"
+    sha256 wasm32_kandelo57: "5ca2ea6dd738905b736ca70461012accf1aef02d627e28b45dbf5ca29f2d2861"
+    sha256 wasm32_kandelo:   "08503d1f3521416b4644d77d047bfdbd3f85fa78e8284ff0b75ce40803610129"
   end
 
   keg_only :provided_by_macos
