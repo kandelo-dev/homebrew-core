@@ -14,8 +14,9 @@ class Onigmo < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "768660b799932b2dcfe94119877cf571918c8b045061359b1f53183f6129ce64"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "a7cb72f32fc77b50b1381ad254173d9267460e4684f27359a76f52b91d1fbe76"
+    manifest_sha256 "1ad55e844d4c15e7ad40427680ea029c285c74e97964eda6583d017264996209"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "4c6b154dcfe28a609c0722b752469d865a26a0fc6e8ae8b8302b1c4343bfa4c8"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "a7cb72f32fc77b50b1381ad254173d9267460e4684f27359a76f52b91d1fbe76"
   end
 
   # Give Onigmo's configure Kandelo's shared library rules; see the patch.
