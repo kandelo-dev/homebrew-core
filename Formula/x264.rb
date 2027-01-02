@@ -43,8 +43,9 @@ class X264 < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "74e01ad6645552ec68f41030239bfa13c6f87b5c31ccf739d11667712387e9f0"
-    sha256 wasm32_kandelo: "0773c89ee383619e89b0f91e8dbecdefc6499088b9e732b9fa3ad8e32e863b1f"
+    manifest_sha256 "5605a40afb6d84183a9eb021900eeb14d1d5db6f4df0b2199897b4204d3517fd"
+    sha256 wasm32_kandelo57: "587bb017d89897052fc87938340c4408ce44967dd6f816d73fbfa100fe603b1f"
+    sha256 wasm32_kandelo:   "0773c89ee383619e89b0f91e8dbecdefc6499088b9e732b9fa3ad8e32e863b1f"
   end
 
   on_intel do
