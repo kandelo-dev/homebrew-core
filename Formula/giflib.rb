@@ -13,8 +13,9 @@ class Giflib < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "ee1851d4709b4c33317be54fbfa06bdbf107047dfcb7785fda7233c8b64ff095"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "3c0e8ca34836b595d54ea2768daddadabc6cd1cca714445098c51b0d2a03dc13"
+    manifest_sha256 "ebf84637ce9b4ea3ebae24c2d60cedd30a6073d73eb51cf70d6757d8099a5351"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "a97f091b2475b97966253fcebc907d2018b476e04776a3da3e72fd284719ea20"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "3c0e8ca34836b595d54ea2768daddadabc6cd1cca714445098c51b0d2a03dc13"
   end
 
   deny_network_access!
