@@ -166,7 +166,9 @@ patch commits, so `brew update` works as it does upstream.
   gives upstream's workflows a Kandelo machine. Kandelo builds every guest
   package from source, which takes longer than a GitHub runner allows, so
   the base image's guest half is built on a maintainer's machine and
-  uploaded as the fork's prerelease `kandelo-ci-guest-<revision>`.
+  uploaded as this repository's prerelease `kandelo-ci-guest-<revision>`.
+  It can't be the fork's: Homebrew takes its version from that
+  repository's tags.
 - **Temporary, to be revisited:** set `HOMEBREW_NO_VERIFY_ATTESTATIONS=1`
   in the CI image's `/etc/homebrew/brew.env`. `brew test-bot
   --only-formulae` turns on attestation checks for homebrew/core, which
