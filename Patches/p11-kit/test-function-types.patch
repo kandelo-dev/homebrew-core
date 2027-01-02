@@ -1,0 +1,62 @@
+# Purpose: common/test.c, the runner of p11-kit's own tests, calls each test
+# through a pointer of the test's own type. A test that takes no argument has
+# a field of its own, instead of being cast to a function that takes one.
+#
+# Reason: C leaves a call through a pointer of another function type
+# undefined. It works on macOS and Linux, but a WebAssembly call checks the
+# function's type, so nearly every test stopped with "null function or
+# function signature mismatch" (SIGILL) before it ran.
+#
+# Justification: the formula runs these tests because other cryptography
+# depends on p11-kit, and no build option or change to Kandelo avoids the
+# call. The library itself is unchanged. The fix belongs in p11-kit
+# (https://github.com/p11-glue/p11-kit): it makes the call valid C
+# everywhere. The tests that `meson test` runs cover it.
+#
+# @suggest-upstream
+#
+# Exit: drop it once a p11-kit release contains the fix.
+--- a/common/test.c
++++ b/common/test.c
+@@ -70,7 +70,8 @@
+ 	union {
+ 		struct {
+ 			char name[1024];
+-			func_with_arg func;
++			void (*func) (void);
++			func_with_arg func_with_arg;
+ 			void *argument;
+ 			bool failed;
+ 		} test;
+@@ -254,7 +255,7 @@
+ 	test_item item = { TEST, };
+ 	va_list va;
+ 
+-	item.x.test.func = (func_with_arg)function;
++	item.x.test.func = function;
+ 
+ 	va_start (va, name);
+ 	vsnprintf (item.x.test.name, sizeof (item.x.test.name), name, va);
+@@ -272,7 +273,7 @@
+ 	test_item item = { TEST, };
+ 	va_list va;
+ 
+-	item.x.test.func = function;
++	item.x.test.func_with_arg = function;
+ 	item.x.test.argument = argument;
+ 
+ 	va_start (va, name);
+@@ -373,8 +374,11 @@
+ 
+ 			setup = 1;
+ 
+-			assert (item->x.test.func);
+-			(item->x.test.func)(item->x.test.argument);
++			assert (item->x.test.func || item->x.test.func_with_arg);
++			if (item->x.test.func_with_arg)
++				(item->x.test.func_with_arg) (item->x.test.argument);
++			else
++				(item->x.test.func) ();
+ 
+ 			printf ("ok %d %s\n", gl.number, item->x.test.name);
+ 		}
