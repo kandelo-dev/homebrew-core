@@ -1,0 +1,81 @@
+# Purpose: treat Kandelo like Linux where mg chooses headers, and include
+# the header that declares login_tty():
+# - configure: the flags and the headers it uses on Linux.
+# - main.c: <pty.h> and <utmp.h>. tags.c, tic.c: the headers Linux has.
+#
+# Reason: mg lists the systems it knows, and takes BSD headers for any
+# other, so on Kandelo it stops with "'libutil.h' file not found" and
+# "unknown type name 'mode_t'". musl, on which Kandelo's C library is
+# based, declares login_tty() in <utmp.h>, not in <pty.h>.
+#
+# Justification: mg has no option for this, and Kandelo has the headers.
+# `brew test mg` edits and saves a file with the result. This belongs in mg,
+# where <utmp.h> also helps Linux systems with musl.
+#
+# @suggest-upstream
+#
+# Exit: drop it once a release of mg knows Kandelo.
+--- a/configure
++++ b/configure
+@@ -379,7 +379,7 @@
+ echo "$os"
+ 
+ case "x$os" in
+-  "xLinux"|"xCYGWIN"*)
++  "xLinux"|"xKandelo"|"xCYGWIN"*)
+     cflags="$cflags -D_GNU_SOURCE -D__dead=\"__attribute__((__noreturn__))\" -Dst_mtimespec=st_mtim"
+     libs="$libs -lutil"
+     ;;
+@@ -416,7 +416,7 @@
+ /* This file generated automatically by configure.  */
+ 
+ #include "common.h"
+-#if defined(__linux__) || defined(__CYGWIN__)
++#if defined(__linux__) || defined(__CYGWIN__) || (defined(__wasm__) && defined(__unix__))
+ #include "linux.h"
+ #elif defined(__APPLE__)
+ #include "apple.h"
+--- a/main.c
++++ b/main.c
+@@ -16,8 +16,9 @@
+ #include <string.h>
+ #include <termios.h>
+ #include <unistd.h>
+-#if defined(__linux__) || defined(__CYGWIN__)
++#if defined(__linux__) || defined(__CYGWIN__) || (defined(__wasm__) && defined(__unix__))
+ #include <pty.h>
++#include <utmp.h>
+ #elif defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__)
+ #include <util.h>
+ #else
+--- a/tags.c
++++ b/tags.c
+@@ -8,7 +8,7 @@
+ 
+ #include <sys/queue.h>
+ #include <sys/stat.h>
+-#if defined(__linux__) || defined(__DragonFly__) || defined(__APPLE__)
++#if defined(__linux__) || (defined(__wasm__) && defined(__unix__)) || defined(__DragonFly__) || defined(__APPLE__)
+ #include "tree.h"
+ #else
+ #include <sys/tree.h>
+@@ -22,7 +22,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <unistd.h>
+-#if defined(__linux__) || defined(__CYGWIN__)
++#if defined(__linux__) || defined(__CYGWIN__) || (defined(__wasm__) && defined(__unix__))
+ #include "util.h"
+ #elif defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__)
+ #include <util.h>
+--- a/tic.c
++++ b/tic.c
+@@ -44,7 +44,7 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include <unistd.h>
+-#if defined(__linux__) || defined(__CYGWIN__)
++#if defined(__linux__) || defined(__CYGWIN__) || (defined(__wasm__) && defined(__unix__))
+ #include "util.h"
+ #elif defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__)
+ #include <util.h>
