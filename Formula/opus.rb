@@ -14,8 +14,9 @@ class Opus < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "963f7918b70d07edf59859fff8ec0515a16797ea17bac54bfaeec94e4edb350f"
-    sha256 wasm32_kandelo: "5e8ef981ea84d2c3887f5f024186b5b1f11dfbe04c61ec6cefdf3008d85282a1"
+    manifest_sha256 "fae0bb8e2c3a63900f67d0bdba165e84e9655f260ee8db41c523d226c80ee1d3"
+    sha256 wasm32_kandelo57: "fdf7ac4efd8ae01e03925aff5124ddaa503977a323f87bcfcb3e38859579e8af"
+    sha256 wasm32_kandelo:   "5e8ef981ea84d2c3887f5f024186b5b1f11dfbe04c61ec6cefdf3008d85282a1"
   end
 
   head do
