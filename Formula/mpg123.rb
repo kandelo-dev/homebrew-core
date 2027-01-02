@@ -14,8 +14,9 @@ class Mpg123 < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "079b38ed9bfe24a708c9ba4f720d1f0f4bcc6d7328bd087c02183e8aacf2a204"
-    sha256 wasm32_kandelo: "cab40537ec3b0cb3892de770721ef16286bffa9659fa55948f6de22dd71c3a14"
+    manifest_sha256 "46db49ab67417e8c2b197b63477bf8a160bb17e327a50de384f9db02bb97b4ec"
+    sha256 wasm32_kandelo57: "07e6b558d3772bf26c0ffd586758f16ab80db6a16f004aba65b6f80e9eb728fc"
+    sha256 wasm32_kandelo:   "cab40537ec3b0cb3892de770721ef16286bffa9659fa55948f6de22dd71c3a14"
   end
 
   # Give mpg123's configure Kandelo's shared library rules; see the patch.
