@@ -9,8 +9,9 @@ class Libidn < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "6f6f1f32f5ea2f2b1d8c9c87d50d2c67b0d4609b26080489f9d0ba0e4d477fd0"
-    sha256 wasm32_kandelo: "7d1697e4ab865a55ef59cdce4d9bd6ee1a43b3a5d647051618090ccf38d5ff43"
+    manifest_sha256 "10b7d6e8ba75170e2290cf232a19a2d1bd93fe36bb8901e77839a160b55d21fe"
+    sha256 wasm32_kandelo57: "da52985e9ee3b929b59c383660efc6dba9c93dea72323d8d94a8b5588dc03bc8"
+    sha256 wasm32_kandelo:   "7d1697e4ab865a55ef59cdce4d9bd6ee1a43b3a5d647051618090ccf38d5ff43"
   end
 
   depends_on "pkgconf" => :build
