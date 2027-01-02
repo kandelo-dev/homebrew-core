@@ -10,8 +10,9 @@ class Libtool < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "d3739867d178b8bd5ce5aefc573b95ea647aebaced74fc5310ec355a4fc8587e"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "71fe959c7597ea0fed6fcc29b9608c929351170298656b1e0e741730cd0e0f56"
+    manifest_sha256 "b654f5eab3b8380f8d38c65861593213508737acb32578af3e094ae62fa164f4"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "2340e0073c453d6d857a8c8e9ab4426edc263357388e82e6346dc588cba81b97"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "71fe959c7597ea0fed6fcc29b9608c929351170298656b1e0e741730cd0e0f56"
   end
 
   depends_on "autoconf" => :build
