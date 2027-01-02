@@ -96,8 +96,9 @@ class Bash < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "07d554a70eca41bb961f224b25b1c36571e0a338a317da19b801b01b7402e7e4"
-    sha256 wasm32_kandelo: "bc4d147dc876fa8dad6373bdcfbe90467adfcf1e514738b3128f94a7deccdaca"
+    manifest_sha256 "a396a4c5dc80fa90d4469ad8985a54ba5223dcd71b63cc0196e493d0aee9ca31"
+    sha256 wasm32_kandelo57: "a2004f487566fb89dab257164bf8a3864d34ebc2c96e6ead592d95d0fe3925e2"
+    sha256 wasm32_kandelo:   "bc4d147dc876fa8dad6373bdcfbe90467adfcf1e514738b3128f94a7deccdaca"
   end
 
   # System ncurses lacks functionality
