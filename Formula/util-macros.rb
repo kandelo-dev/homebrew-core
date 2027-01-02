@@ -8,8 +8,9 @@ class UtilMacros < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "419c4a18b1f8c9276891f4686e8a10cda0926a97f65c01c8e42ee389af6355db"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "f021bb18889fd6c7808c45a93a9a3419bc3c74ee89d042376efc1d7c333be9f8"
+    manifest_sha256 "748624919048cc32b0a015a837b560bec77f7e23e18cd7a910c7c74573020e86"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "12cc9bfe2a4a69eaa32009a5873c88e911577dfd47cf465368f25766b1ad3293"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "f021bb18889fd6c7808c45a93a9a3419bc3c74ee89d042376efc1d7c333be9f8"
   end
 
   depends_on "pkgconf" => :test
