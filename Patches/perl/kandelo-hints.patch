@@ -1,6 +1,6 @@
 # Purpose: teach perl's Configure about Kandelo:
-# - hints/kandelo.sh: the flags that build and use loadable modules, and
-#   the C library's GNU declarations.
+# - hints/kandelo.sh: the flags that build and use loadable modules, the C
+#   library's GNU declarations, and to look functions up by linking.
 # - Configure: store the directory of the shared libperl in the perl
 #   program as a run path, as on Linux and the Hurd.
 #
@@ -11,7 +11,10 @@
 # LD_RUN_PATH, which Kandelo's linker doesn't read, so the installed perl
 # would not find libperl.so. Without _GNU_SOURCE, functions it finds in the
 # C library, such as eaccess(), are used without a declaration, which is an
-# error.
+# error. By default Configure looks functions up in the symbol list of
+# libc.a. fork() isn't in it, because Kandelo's compiler adds it to each
+# program, so perl took Kandelo for a system without fork() and didn't
+# build: "call to undeclared function 'do_aspawn'".
 #
 # Justification: a hints file is how perl learns about each system it
 # supports. -D options could set the flags, but not the run path without
@@ -35,16 +38,19 @@
  	hpux*)
 --- /dev/null
 +++ b/hints/kandelo.sh
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,21 @@
 +# hints/kandelo.sh
 +#
 +# Kandelo (https://github.com/Automattic/kandelo) is a POSIX system whose
 +# programs are WebAssembly modules. Its C library is based on musl.
 +
 +# The C library declares its GNU extensions, such as eaccess(), only for
-+# programs that ask for them. Configure looks functions up by linking, so it
-+# finds them either way.
++# programs that ask for them. Configure finds them either way.
 +ccflags="$ccflags -D_GNU_SOURCE"
++
++# Look functions up by linking. The compiler adds some, such as fork(), to
++# each program, so libc.a's list of symbols lacks them.
++usenm='false'
 +
 +# The compiler driver builds shared libraries. They aren't ELF files, so
 +# Configure would choose ld.
