@@ -13,8 +13,9 @@ class Libgcrypt < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "77a970ad18dcfa1be7ce84247f8e67c940df29d513aa8904ac2ded399fde96a5"
-    sha256 wasm32_kandelo: "004540b3fa23c66ba0a10046e612ddf67fa8790fa40a8ddc5c0a36e800b3b3e0"
+    manifest_sha256 "52ed74ffe22060b284bb1f7d28dfdf3642ab0dd126e199c4a74e0686dbf2f9e9"
+    sha256 wasm32_kandelo57: "3d1abbef2abbcf47faa777f52d85841a632f0831764be74d11a1c9fd8781c826"
+    sha256 wasm32_kandelo:   "004540b3fa23c66ba0a10046e612ddf67fa8790fa40a8ddc5c0a36e800b3b3e0"
   end
 
   depends_on "libgpg-error"
