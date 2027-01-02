@@ -1,0 +1,26 @@
+# Purpose: stop reading events as soon as one of them ends a dialog.
+#
+# Reason: a click that closes a menu is often followed by its button release in
+# the same batch. The release overwrote the result, and the client went on
+# without its menu.
+#
+# Justification: The SDL2 client is Freeciv's only one that needs neither GTK
+# nor Qt, so it is the one Kandelo's desktop offers. The bug isn't Kandelo's;
+# Freeciv could take the fix.
+#
+# Exit: drop once a Freeciv release has this fix.
+#
+# @suggest-upstream
+--- a/client/gui-sdl2/gui_main.c
++++ b/client/gui-sdl2/gui_main.c
+@@ -699,7 +699,9 @@ widget_id gui_event_loop(void *data,
+ 
+     /* ========================================= */
+ 
+-    while (SDL_PollEvent(&main_data.event) == 1) {
++    /* A callback may finish this loop (including a nested widget loop).
++     * Preserve its result: a queued key/button release must not reset ID. */
++    while (ID == ID_ERROR && SDL_PollEvent(&main_data.event) == 1) {
+ 
+       if (main_data.event.type == user_event_type) {
+         switch (main_data.event.user.code) {

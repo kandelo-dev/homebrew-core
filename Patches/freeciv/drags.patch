@@ -1,0 +1,183 @@
+# Purpose: follow a drag from the event that started it, and keep the events
+# that are waiting.
+#
+# Reason: SDL_SetEventFilter empties the event queue, so a drag lost a button
+# release that had already arrived and never ended. It also began at the
+# pointer's present place, not where the button was pressed.
+#
+# Justification: The SDL2 client is Freeciv's only one that needs neither GTK
+# nor Qt, so it is the one Kandelo's desktop offers. The bug isn't Kandelo's;
+# Freeciv could take the fix.
+#
+# Exit: drop once a Freeciv release has this fix.
+#
+# @suggest-upstream
+--- a/client/gui-sdl2/cma_fe.c
++++ b/client/gui-sdl2/cma_fe.c
+@@ -162,17 +162,9 @@ static int min_horiz_cma_callback(struct widget *pwidget)
+     motion.max = motion.min + 70;
+     motion.base = -20;
+ 
+-    MOVE_STEP_X = 2;
+-    MOVE_STEP_Y = 0;
+-    /* Filter mouse motion events */
+-    SDL_SetEventFilter(FilterMouseMotionEvents, NULL);
+     gui_event_loop((void *)(&motion), NULL, NULL, NULL, NULL, NULL, NULL,
+                    NULL, NULL,
+                    scroll_mouse_button_up, scroll_mouse_motion_handler);
+-    /* Turn off Filter mouse motion events */
+-    SDL_SetEventFilter(NULL, NULL);
+-    MOVE_STEP_X = DEFAULT_MOVE_STEP;
+-    MOVE_STEP_Y = DEFAULT_MOVE_STEP;
+ 
+     selected_widget = pwidget;
+     set_wstate(pwidget, FC_WS_SELECTED);
+@@ -202,17 +194,9 @@ static int factor_horiz_cma_callback(struct widget *pwidget)
+     motion.max = motion.min + 54;
+     motion.base = 1;
+ 
+-    MOVE_STEP_X = 2;
+-    MOVE_STEP_Y = 0;
+-    /* Filter mouse motion events */
+-    SDL_SetEventFilter(FilterMouseMotionEvents, NULL);
+     gui_event_loop((void *)(&motion), NULL, NULL, NULL, NULL, NULL, NULL,
+                    NULL, NULL,
+                    scroll_mouse_button_up, scroll_mouse_motion_handler);
+-    /* Turn off Filter mouse motion events */
+-    SDL_SetEventFilter(NULL, NULL);
+-    MOVE_STEP_X = DEFAULT_MOVE_STEP;
+-    MOVE_STEP_Y = DEFAULT_MOVE_STEP;
+ 
+     selected_widget = pwidget;
+     set_wstate(pwidget, FC_WS_SELECTED);
+--- a/client/gui-sdl2/gui_main.c
++++ b/client/gui-sdl2/gui_main.c
+@@ -101,8 +101,6 @@ const bool gui_use_transliteration = FALSE;
+ Uint32 sdl2_client_flags = 0;
+ 
+ Uint32 widget_info_counter = 0;
+-int MOVE_STEP_X = DEFAULT_MOVE_STEP;
+-int MOVE_STEP_Y = DEFAULT_MOVE_STEP;
+ extern bool draw_goto_patrol_lines;
+ bool is_unit_move_blocked;
+ bool LSHIFT;
+@@ -577,25 +575,30 @@ void force_exit_from_event_loop(void)
+ }
+ 
+ /**********************************************************************//**
+-  Filter out mouse motion events for too small movement to react to.
+-  This function may run in a separate event thread.
++  Position belonging to the input event that began a widget interaction.
++  SDL can pump a whole queue before dispatching the first press. Its current
++  mouse state may already be at the drag's end; it is not the press origin.
+ **************************************************************************/
+-int FilterMouseMotionEvents(void *data, SDL_Event *event)
++void get_pointer_event_position(int *x, int *y)
+ {
+-  if (event->type == SDL_MOUSEMOTION) {
+-    static int x = 0, y = 0;
+-
+-    if (((MOVE_STEP_X > 0) && (abs(event->motion.x - x) >= MOVE_STEP_X))
+-        || ((MOVE_STEP_Y > 0) && (abs(event->motion.y - y) >= MOVE_STEP_Y)) ) {
+-      x = event->motion.x;
+-      y = event->motion.y;
+-      return 1;    /* Catch it */
+-    } else {
+-      return 0;    /* Drop it, we've handled it */
+-    }
++  switch (main_data.event.type) {
++  case SDL_MOUSEBUTTONDOWN:
++  case SDL_MOUSEBUTTONUP:
++    *x = main_data.event.button.x;
++    *y = main_data.event.button.y;
++    break;
++  case SDL_MOUSEMOTION:
++    *x = main_data.event.motion.x;
++    *y = main_data.event.motion.y;
++    break;
++  case SDL_FINGERDOWN:
++    *x = main_data.event.tfinger.x * main_window_width();
++    *y = main_data.event.tfinger.y * main_window_height();
++    break;
++  default:
++    SDL_GetMouseState(x, y);
++    break;
+   }
+-
+-  return 1;
+ }
+ 
+ /**********************************************************************//**
+--- a/client/gui-sdl2/gui_main.h
++++ b/client/gui-sdl2/gui_main.h
+@@ -112,9 +112,8 @@ void enable_focus_animation(void);
+ void disable_focus_animation(void);
+ 
+ 
+-#define DEFAULT_MOVE_STEP 5
+-extern int MOVE_STEP_X, MOVE_STEP_Y;
+-int FilterMouseMotionEvents(void *data, SDL_Event *event);
++
++void get_pointer_event_position(int *x, int *y);
+ 
+ widget_id gui_event_loop(void *data, void (*loop_action)(void *data),
+                          widget_id (*key_down_handler)(SDL_Keysym key, void *data),
+--- a/client/gui-sdl2/repodlgs.c
++++ b/client/gui-sdl2/repodlgs.c
+@@ -1380,16 +1380,10 @@ static int horiz_taxrate_callback(struct widget *horiz_src)
+     motion.max = motion.min + motion.gov_max * 1.5;
+     motion.x = horiz_src->size.x;
+ 
+-    MOVE_STEP_Y = 0;
+-    /* Filter mouse motion events */
+-    SDL_SetEventFilter(FilterMouseMotionEvents, NULL);
+     gui_event_loop((void *)(&motion), NULL, NULL, NULL, NULL, NULL, NULL,
+                    NULL, NULL,
+                    report_scroll_mouse_button_up,
+                    report_scroll_mouse_motion_handler);
+-    /* Turn off Filter mouse motion events */
+-    SDL_SetEventFilter(NULL, NULL);
+-    MOVE_STEP_Y = DEFAULT_MOVE_STEP;
+ 
+ END:
+     unselect_widget_action();
+--- a/client/gui-sdl2/widget_scrollbar.c
++++ b/client/gui-sdl2/widget_scrollbar.c
+@@ -1115,19 +1115,11 @@ static struct widget *vertic_scroll_widget_list(struct scroll_bar *vscroll,
+   motion.end_widget_list = end_widget_list;
+   motion.vscroll = vscroll;
+   motion.old_y = vscroll->pscroll_bar->size.y;
+-  SDL_GetMouseState(&motion.prev_x, &motion.prev_y);
++  get_pointer_event_position(&motion.prev_x, &motion.prev_y);
+   motion.offset = motion.prev_y - vscroll->pscroll_bar->dst->dest_rect.y - vscroll->pscroll_bar->size.y;
+ 
+-  MOVE_STEP_X = 0;
+-  MOVE_STEP_Y = 3;
+-  /* Filter mouse motion events */
+-  SDL_SetEventFilter(FilterMouseMotionEvents, NULL);
+   gui_event_loop((void *)&motion, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+                  scroll_mouse_button_up, scroll_mouse_motion_handler);
+-  /* Turn off Filter mouse motion events */
+-  SDL_SetEventFilter(NULL, NULL);
+-  MOVE_STEP_X = DEFAULT_MOVE_STEP;
+-  MOVE_STEP_Y = DEFAULT_MOVE_STEP;
+ 
+   return motion.begin;
+ }
+--- a/client/gui-sdl2/widget_window.c
++++ b/client/gui-sdl2/widget_window.c
+@@ -356,13 +356,9 @@ bool move_window(struct widget *pwindow)
+ 
+   pmove.pwindow = pwindow;
+   pmove.moved = FALSE;
+-  SDL_GetMouseState(&pmove.prev_x, &pmove.prev_y);
+-  /* Filter mouse motion events */
+-  SDL_SetEventFilter(FilterMouseMotionEvents, NULL);
++  get_pointer_event_position(&pmove.prev_x, &pmove.prev_y);
+   ret = (gui_event_loop((void *)&pmove, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+                         move_window_button_up, move_window_motion) == ID_MOVED_WINDOW);
+-  /* Turn off Filter mouse motion events */
+-  SDL_SetEventFilter(NULL, NULL);
+ 
+   return ret;
+ }

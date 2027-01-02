@@ -1,0 +1,143 @@
+# Purpose: use the window size that SDL reports, and make the Screen resolution
+# option change it.
+#
+# Reason: the client draws at the size it asked for. A compositor or a full
+# screen display gives it another size, and the pointer and the buttons then
+# disagree. The option only moved widgets.
+#
+# Justification: The SDL2 client is Freeciv's only one that needs neither GTK
+# nor Qt, so it is the one Kandelo's desktop offers. SDL's documented window
+# calls are all that the fix needs, on any system. Freeciv could take it.
+#
+# Exit: drop once a Freeciv release has this fix.
+#
+# @suggest-upstream
+--- a/client/gui-sdl2/graphics.c
++++ b/client/gui-sdl2/graphics.c
+@@ -556,6 +556,7 @@ bool create_surfaces(int width, int height)
+   unsigned flags;
+ 
+   free_surfaces();
++  FREESURFACE(main_data.map);
+ 
+   if (is_bigendian()) {
+     main_surface = SDL_CreateRGBSurface(0, width, height, 32,
+@@ -633,6 +634,8 @@ void quit_sdl(void)
+ **************************************************************************/
+ bool set_video_mode(unsigned width, unsigned height, unsigned flags_in)
+ {
++  int window_width, window_height;
++
+   main_data.screen = SDL_CreateWindow(_("SDL2 Client for Freeciv"),
+                                       SDL_WINDOWPOS_UNDEFINED,
+                                       SDL_WINDOWPOS_UNDEFINED,
+@@ -645,16 +648,28 @@ bool set_video_mode(unsigned width, unsigned height, unsigned flags_in)
+   }
+ 
+   if (flags_in & SDL_WINDOW_FULLSCREEN) {
+-    SDL_DisplayMode mode;
++    SDL_DisplayMode mode = { .w = width, .h = height };
+ 
+-    /* Use SDL_WINDOW_FULLSCREEN_DESKTOP instead of real SDL_WINDOW_FULLSCREEN */
+-    SDL_SetWindowFullscreen(main_data.screen, SDL_WINDOW_FULLSCREEN_DESKTOP);
++    if (SDL_SetWindowDisplayMode(main_data.screen, &mode) < 0
++        || SDL_SetWindowFullscreen(main_data.screen, SDL_WINDOW_FULLSCREEN) < 0) {
++      log_error("Cannot enter fullscreen: %s", SDL_GetError());
++      return FALSE;
++    }
+     SDL_GetWindowDisplayMode(main_data.screen, &mode);
+     width = mode.w;
+     height = mode.h;
+   }
+ 
+-  if (!create_surfaces(width, height)) {
++  /* The window manager may have configured a different size. Use window
++   * coordinates, like SDL mouse events, rather than drawable pixels. */
++  SDL_GetWindowSize(main_data.screen, &window_width, &window_height);
++  if (window_width <= 0 || window_height <= 0) {
++    log_fatal(_("Invalid main window size: %d x %d"),
++              window_width, window_height);
++    return FALSE;
++  }
++
++  if (!create_surfaces(window_width, window_height)) {
+     return FALSE;
+   }
+ 
+--- a/client/gui-sdl2/gui_main.c
++++ b/client/gui-sdl2/gui_main.c
+@@ -934,9 +934,37 @@ static void real_resize_window_callback(void *data)
+ /**********************************************************************//**
+   Resize the main window after option changed.
+ **************************************************************************/
++static void real_change_resolution(void *unused)
++{
++  int width = GUI_SDL_OPTION(screen.width);
++  int height = GUI_SDL_OPTION(screen.height);
++
++  if (GUI_SDL_OPTION(fullscreen)) {
++    SDL_DisplayMode mode = { .w = width, .h = height };
++
++    /* Desktop fullscreen deliberately ignores resolution requests. */
++    if (SDL_SetWindowDisplayMode(main_data.screen, &mode) < 0
++        || SDL_SetWindowFullscreen(main_data.screen, SDL_WINDOW_FULLSCREEN) < 0) {
++      log_error("Cannot change screen resolution: %s", SDL_GetError());
++      return;
++    }
++  } else {
++    SDL_SetWindowSize(main_data.screen, width, height);
++  }
++  SDL_GetWindowSize(main_data.screen, &width, &height);
++  if (!create_surfaces(width, height)) {
++    force_exit_from_event_loop();
++    return;
++  }
++  real_resize_window_callback(NULL);
++}
++
++/**********************************************************************//**
++  Apply after the option dialog has finished using the old surfaces.
++**************************************************************************/
+ static void resize_window_callback(struct option *poption)
+ {
+-  update_queue_add(real_resize_window_callback, NULL);
++  update_queue_add(real_change_resolution, NULL);
+ }
+ 
+ /**********************************************************************//**
+@@ -947,12 +975,20 @@ static void fullscreen_callback(struct option *poption)
+   SDL_DisplayMode mode;
+ 
+   if (GUI_SDL_OPTION(fullscreen)) {
+-    SDL_SetWindowFullscreen(main_data.screen, SDL_WINDOW_FULLSCREEN_DESKTOP);
++    SDL_DisplayMode requested = {
++      .w = GUI_SDL_OPTION(screen.width), .h = GUI_SDL_OPTION(screen.height)
++    };
++
++    if (SDL_SetWindowDisplayMode(main_data.screen, &requested) < 0
++        || SDL_SetWindowFullscreen(main_data.screen, SDL_WINDOW_FULLSCREEN) < 0) {
++      log_error("Cannot enter fullscreen: %s", SDL_GetError());
++      return;
++    }
+   } else {
+     SDL_SetWindowFullscreen(main_data.screen, 0);
+   }
+ 
+-  SDL_GetWindowDisplayMode(main_data.screen, &mode);
++  SDL_GetWindowSize(main_data.screen, &mode.w, &mode.h);
+ 
+   if (!create_surfaces(mode.w, mode.h)) {
+     /* Try to revert */
+@@ -1047,6 +1083,12 @@ int ui_main(int argc, char *argv[])
+ 
+   if (parse_options(argc, argv)) {
+     if (!GUI_SDL_OPTION(default_screen_size_set)) {
++      SDL_DisplayMode desktop;
++
++      if (GUI_SDL_OPTION(fullscreen)
++          && SDL_GetDesktopDisplayMode(0, &desktop) == 0) {
++        GUI_SDL_OPTION(screen) = VIDEO_MODE(desktop.w, desktop.h);
++      }
+       if (font_size_parameter > 10) {
+         GUI_SDL_OPTION(screen) = VIDEO_MODE(640 * font_size_parameter / 10,
+                                             480 * font_size_parameter / 10);

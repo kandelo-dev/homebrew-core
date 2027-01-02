@@ -1,0 +1,196 @@
+# Purpose: draw a scrollbar's thumb where the client looks for it, and drag it
+# to both ends of its track.
+#
+# Reason: in a long list the thumb was drawn larger than the area that accepts
+# clicks, so clicks on it went to the window behind. A tall thumb stopped short
+# of the end.
+#
+# Justification: The SDL2 client is Freeciv's only one that needs neither GTK
+# nor Qt, so it is the one Kandelo's desktop offers. The bug isn't Kandelo's;
+# Freeciv could take the fix.
+#
+# Exit: drop once a Freeciv release has this fix.
+#
+# @suggest-upstream
+--- a/client/gui-sdl2/widget_scrollbar.c
++++ b/client/gui-sdl2/widget_scrollbar.c
+@@ -44,8 +44,6 @@ struct UP_DOWN {
+   struct scroll_bar *vscroll;
+   float old_y;
+   int step;
+-  int prev_x;
+-  int prev_y;
+   int offset; /* number of pixels the mouse is away from the slider origin */
+ };
+ 
+@@ -89,18 +87,16 @@ static SDL_Surface *create_vertical_surface(SDL_Surface *vert_theme,
+ 
+   tile_len_midd = vert_theme->h / 4 - tile_len_end * 2;
+ 
+-  tile_count_midd = (height - tile_len_end * 2) / tile_len_midd;
++  tile_count_midd = MAX(0, (int)height - tile_len_end * 2) / tile_len_midd;
+ 
+   /* Correction */
+   if (tile_len_midd * tile_count_midd + tile_len_end * 2 < height) {
+     tile_count_midd++;
+   }
+ 
+-  if (!tile_count_midd) {
+-    versurf = create_surf(vert_theme->w, tile_len_end * 2, SDL_SWSURFACE);
+-  } else {
+-    versurf = create_surf(vert_theme->w, height, SDL_SWSURFACE);
+-  }
++  /* Rendering must not silently enlarge a thumb beyond its hit rectangle.
++   * Layout owns the minimum extent in scrollbar_size(). */
++  versurf = create_surf(vert_theme->w, height, SDL_SWSURFACE);
+ 
+   src.x = 0;
+   src.y = start_y;
+@@ -221,18 +217,16 @@ static SDL_Surface *create_horizontal_surface(SDL_Surface *horiz_theme,
+ 
+   tile_len_midd = horiz_theme->w / 4 - tile_len_end * 2;
+ 
+-  tile_count_midd = (width - tile_len_end * 2) / tile_len_midd;
++  tile_count_midd = MAX(0, (int)width - tile_len_end * 2) / tile_len_midd;
+ 
+   /* Correction */
+   if (tile_len_midd * tile_count_midd + tile_len_end * 2 < width) {
+     tile_count_midd++;
+   }
+ 
+-  if (!tile_count_midd) {
+-    horsurf = create_surf(tile_len_end * 2, horiz_theme->h, SDL_SWSURFACE);
+-  } else {
+-    horsurf = create_surf(width, horiz_theme->h, SDL_SWSURFACE);
+-  }
++  /* Rendering must not silently enlarge a thumb beyond its hit rectangle.
++   * Layout owns the minimum extent in scrollbar_size(). */
++  horsurf = create_surf(width, horiz_theme->h, SDL_SWSURFACE);
+ 
+   src.y = 0;
+   src.x = start_x;
+@@ -330,6 +324,30 @@ int draw_horiz(struct widget *horiz, Sint16 x, Sint16 y)
+ /* =====================            ================== */
+ /* =================================================== */
+ 
++/**********************************************************************//**
++  One thumb extent for drawing, hit testing, and drag limits. Long lists can
++  have a proportional size smaller than the theme's end caps; applying the
++  minimum only while drawing makes most of the visible thumb unclickable.
++**************************************************************************/
++int scrollbar_size(const struct scroll_bar *scroll)
++{
++  int track = MAX(0, scroll->max - scroll->min);
++  int minimum = adj_size(16);
++  int visible = scroll->active * scroll->step;
++
++  if (scroll->pscroll_bar && scroll->pscroll_bar->theme) {
++    const struct widget *thumb = scroll->pscroll_bar;
++    int theme_extent = get_wtype(thumb) == WT_VSCROLLBAR
++      ? thumb->theme->h : thumb->theme->w;
++
++    minimum = MAX(minimum, 2 * (theme_extent / 16));
++  }
++  if (scroll->count <= visible || scroll->count == 0) {
++    return track;
++  }
++  return MIN(track, MAX(minimum, (int)((float)visible * track / scroll->count)));
++}
++
+ /**********************************************************************//**
+   Get step of the scrollbar.
+ **************************************************************************/
+@@ -958,49 +976,20 @@ static widget_id scroll_mouse_motion_handler(SDL_MouseMotionEvent *motion_event,
+                                              void *data)
+ {
+   struct UP_DOWN *motion = (struct UP_DOWN *)data;
+-  int yrel;
+-  int y;
+-  int normalized_y;
+-  int net_slider_area;
+-  int net_count;
+-  float scroll_step;
+-
+-  yrel = motion_event->y - motion->prev_y;
+-  motion->prev_x = motion_event->x;
+-  motion->prev_y = motion_event->y;
+-
+-  y = motion_event->y - motion->vscroll->pscroll_bar->dst->dest_rect.y;
+-
+-  normalized_y = (y - motion->offset);
+-
+-  net_slider_area = (motion->vscroll->max - motion->vscroll->min - motion->vscroll->pscroll_bar->size.h);
+-  net_count = round((float)motion->vscroll->count / motion->vscroll->step) - motion->vscroll->active + 1;
+-  scroll_step = (float)net_slider_area / net_count;
+-
+-  if ((yrel != 0)
+-      && ((normalized_y >= motion->vscroll->min)
+-          || ((normalized_y < motion->vscroll->min)
+-              && (motion->vscroll->pscroll_bar->size.y > motion->vscroll->min)))
+-      && ((normalized_y <= motion->vscroll->max - motion->vscroll->pscroll_bar->size.h)
+-          || ((normalized_y > motion->vscroll->max)
+-              && (motion->vscroll->pscroll_bar->size.y < (motion->vscroll->max - motion->vscroll->pscroll_bar->size.h)))) ) {
++  struct scroll_bar *scroll = motion->vscroll;
++  struct widget *thumb = scroll->pscroll_bar;
++  const int max_y = SDL_max(scroll->min, scroll->max - thumb->size.h);
++  const int pointer_y = motion_event->y - thumb->dst->dest_rect.y;
++  const int target_y = SDL_clamp(pointer_y - motion->offset, scroll->min, max_y);
++  const int net_count = round((float)scroll->count / scroll->step) - scroll->active + 1;
++  const float scroll_step = (float)(max_y - scroll->min) / net_count;
++
++  if (target_y != thumb->size.y && max_y > scroll->min && net_count > 0) {
+     int count;
+ 
+-    /* Draw bcgd */
+-    widget_undraw(motion->vscroll->pscroll_bar);
+-    widget_mark_dirty(motion->vscroll->pscroll_bar);
+-
+-    if ((motion->vscroll->pscroll_bar->size.y + yrel) >
+-        (motion->vscroll->max - motion->vscroll->pscroll_bar->size.h)) {
+-
+-      motion->vscroll->pscroll_bar->size.y =
+-        (motion->vscroll->max - motion->vscroll->pscroll_bar->size.h);
+-
+-    } else if ((motion->vscroll->pscroll_bar->size.y + yrel) < motion->vscroll->min) {
+-      motion->vscroll->pscroll_bar->size.y = motion->vscroll->min;
+-    } else {
+-      motion->vscroll->pscroll_bar->size.y += yrel;
+-    }
++    widget_undraw(thumb);
++    widget_mark_dirty(thumb);
++    thumb->size.y = target_y;
+ 
+     count = round((motion->vscroll->pscroll_bar->size.y - motion->old_y) / scroll_step);
+ 
+@@ -1108,6 +1097,7 @@ static struct widget *vertic_scroll_widget_list(struct scroll_bar *vscroll,
+                                                 struct widget *end_widget_list)
+ {
+   struct UP_DOWN motion;
++  int press_x, press_y;
+ 
+   motion.step = get_step(vscroll);
+   motion.begin = begin_active_widget_list;
+@@ -1115,8 +1105,8 @@ static struct widget *vertic_scroll_widget_list(struct scroll_bar *vscroll,
+   motion.end_widget_list = end_widget_list;
+   motion.vscroll = vscroll;
+   motion.old_y = vscroll->pscroll_bar->size.y;
+-  get_pointer_event_position(&motion.prev_x, &motion.prev_y);
+-  motion.offset = motion.prev_y - vscroll->pscroll_bar->dst->dest_rect.y - vscroll->pscroll_bar->size.y;
++  get_pointer_event_position(&press_x, &press_y);
++  motion.offset = press_y - vscroll->pscroll_bar->dst->dest_rect.y - vscroll->pscroll_bar->size.y;
+ 
+   gui_event_loop((void *)&motion, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+                  scroll_mouse_button_up, scroll_mouse_motion_handler);
+--- a/client/gui-sdl2/widget_scrollbar.h
++++ b/client/gui-sdl2/widget_scrollbar.h
+@@ -29,9 +29,7 @@ struct scroll_bar {
+   Sint16 max;		/* used by scroll: max pixel position */
+ };
+ 
+-#define scrollbar_size(scroll)				\
+-        ((float)((float)(scroll->active * scroll->step) /	\
+-        (float)scroll->count) * (scroll->max - scroll->min))
++int scrollbar_size(const struct scroll_bar *scroll);
+ 
+ #define hide_scrollbar(scrollbar)				\
+ do {								\

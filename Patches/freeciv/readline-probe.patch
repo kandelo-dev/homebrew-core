@@ -1,0 +1,28 @@
+# Purpose: look for the readline variable rl_completion_suppress_append with its
+# own declaration.
+#
+# Reason: Meson's probe declares it as a function. Wasm gives functions and data
+# different kinds of symbols, so the link fails and configuration stops with
+# "Readline support requested but not found".
+#
+# Justification: Freeciv has no option that skips the probe and keeps readline.
+# The new probe asks the same question of every system. Freeciv could take it.
+#
+# Exit: drop once a Freeciv release has this fix.
+#
+# @suggest-upstream
+--- a/meson.build
++++ b/meson.build
+@@ -558,7 +558,11 @@ if rl_req != 'false'
+   readline_dep = c_compiler.find_library('readline', dirs: cross_lib_path,
+                                          required:false)
+ 
+-  if readline_dep.found() and c_compiler.has_function('rl_completion_suppress_append',
++  if readline_dep.found() and c_compiler.links('''
++#include <stdio.h>
++#include <readline/readline.h>
++int main(void) { return rl_completion_suppress_append; }
++''', name: 'readline completion variable',
+                                                       dependencies: readline_dep,
+                                                       args: ['-O'])
+     pub_conf_data.set('FREECIV_HAVE_LIBREADLINE', 1)
