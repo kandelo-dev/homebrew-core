@@ -12,8 +12,9 @@ class Bison < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "7e58598b63d4d15a99ed39b748bc5b70dc6044672c002f4bf4fbe68abe09fe5c"
-    sha256 wasm32_kandelo: "4bb7406cdf0b3bd150150b9822b01dbf9dba9e16bae602728dd11a26cf68dc22"
+    manifest_sha256 "80240e1a6b8aa368b99ddbc072a16eacfa74a752431935731cba6ed5d6f941a3"
+    sha256 wasm32_kandelo57: "05291eae1bdbe698eeeb33339f732d3e60d153e295bc12ed23889fe8576a73c9"
+    sha256 wasm32_kandelo:   "4bb7406cdf0b3bd150150b9822b01dbf9dba9e16bae602728dd11a26cf68dc22"
   end
 
   keg_only :provided_by_macos
