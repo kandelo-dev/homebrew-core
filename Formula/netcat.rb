@@ -8,8 +8,9 @@ class Netcat < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "a675768fa0d862b275d713e4688771c34f0eb56ec3829b1a6a27f21b0b91d779"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "0d79ae39d584f4ddacd7a7a571cfb6b102e41a7c0ab1b6dd97b4888c3a7ac614"
+    manifest_sha256 "2eee09eba62e9e975fa5f7918094ac73f3d029fd1d7e2a4909fb2e7516bce281"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "3bbacfd7c49a68d087b4baa93eef95ebdd12785cd110bbfa4c54c43ebc0952b1"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "0d79ae39d584f4ddacd7a7a571cfb6b102e41a7c0ab1b6dd97b4888c3a7ac614"
   end
 
   depends_on "autoconf" => :build
