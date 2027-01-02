@@ -10,8 +10,9 @@ class M4 < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "4e4b497f025c2f6cfe3dc552e82fd59d51eb4c84cc8a90feb1eda7f0d49d808c"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "555003becdc61b604f107cd7265ebc865fc79fcf448020c3439259df15230ec6"
+    manifest_sha256 "b8b30dda6464428373634c3241d04a78e68904ddb9e56d73ac4be3638d92da77"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "ba41d30405aac606ac41158e52ef25c91f8f09c4e8cbc9dc954fc108128c704d"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "555003becdc61b604f107cd7265ebc865fc79fcf448020c3439259df15230ec6"
   end
 
   keg_only :provided_by_macos
