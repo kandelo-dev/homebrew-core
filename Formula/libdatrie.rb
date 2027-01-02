@@ -8,8 +8,9 @@ class Libdatrie < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "c53b7b4395eae7ccd731841603f9353bebc6aeffb83290f09c84d404359f0628"
-    sha256 wasm32_kandelo: "02a3f6a852652ac4dd0329f62eb5b8047703c95dfa1c9230680e900eda598b28"
+    manifest_sha256 "64d64dc95a8c3eae33f178e26d2f5e9857ac9037a431d5bea4b63dea4475426f"
+    sha256 wasm32_kandelo57: "6d1f11314628ecea06c81b8b9474f7daae2e7a4bf0db5c1dc6940f409e1b007e"
+    sha256 wasm32_kandelo:   "02a3f6a852652ac4dd0329f62eb5b8047703c95dfa1c9230680e900eda598b28"
   end
 
   depends_on "pkgconf" => :build
