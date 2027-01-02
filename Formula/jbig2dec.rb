@@ -8,8 +8,9 @@ class Jbig2dec < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "0847ebe6fc5080e497c9f3bb832416328bfe5694f3cb351cf06bdeb2b81dbf31"
-    sha256 wasm32_kandelo: "3d36a3e3a12cf57aebe44a80c5374799082648998ede552fe06ba35fdb228fc6"
+    manifest_sha256 "6d55959f7dcc78fa1a6a9bbaf5aa1fd955621ee8b63206c64228e22bb78ab156"
+    sha256 wasm32_kandelo57: "36592d9b1e9762a90d9f650ed183db270cbee9a325bce9f5357088c3ba4256d7"
+    sha256 wasm32_kandelo:   "3d36a3e3a12cf57aebe44a80c5374799082648998ede552fe06ba35fdb228fc6"
   end
 
   resource "homebrew-test", :test do
