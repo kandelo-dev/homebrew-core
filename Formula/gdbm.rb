@@ -11,8 +11,9 @@ class Gdbm < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "1dc3ab91e4fce03fcbb7371ed27857e974c7b946ebe3334b5db4baee481a8b51"
-    sha256 wasm32_kandelo: "7ff4fdedaadf658222cdee398874855cd6902e53b4d73e35449541dd8b0282af"
+    manifest_sha256 "88e5ddd7e22d73b28b1d90aaf80db71ecaae8829cb76c853c3706a94c04b9ab4"
+    sha256 wasm32_kandelo57: "cd89bcfbc37652ce8e1a44f1a6c32e7b8e4b64fead2c4b94231ba857672dbdfc"
+    sha256 wasm32_kandelo:   "7ff4fdedaadf658222cdee398874855cd6902e53b4d73e35449541dd8b0282af"
   end
 
   # Give gdbm's configure Kandelo's shared library rules; see the patch.
