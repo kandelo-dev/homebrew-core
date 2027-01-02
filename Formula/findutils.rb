@@ -8,8 +8,9 @@ class Findutils < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "ed1f22db629039b80319cf9307a5b6260fd4af6c69e978ea6b2ead6a4315cc03"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "927023c3f228ad21eb38257ac5c71f07c45c632940be0e663f1185b65ca73634"
+    manifest_sha256 "46e839429ac2e47e2700118ac4d446719c5f8f22cbaafb41f72f38a6da57657a"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "441c50a75c7625d73c7bc42bbc81163336202f3fba4f0d77f99c5634d084ebc3"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "927023c3f228ad21eb38257ac5c71f07c45c632940be0e663f1185b65ca73634"
   end
 
   # Let gnulib find musl's locale names on Kandelo; see the patch.
