@@ -1,0 +1,49 @@
+# Purpose: use the Linux copy of input.h, which libinput bundles, on every
+# system but the BSDs, and define its integer types where the system has no
+# <linux/types.h>.
+#
+# Reason: include/linux/input.h chooses a bundled copy only for Linux and the
+# BSDs and is empty anywhere else, so the build stops at the first use of
+# struct input_event. Kandelo's kernel has Linux's evdev interface, but
+# Kandelo isn't Linux and doesn't define __linux__. Once the Linux copy is
+# used, it needs <linux/types.h>, which Kandelo's C library doesn't have.
+#
+# Justification: no build option chooses the header, and defining __linux__
+# would be untrue. Kandelo's own libinput package carries the same change. It
+# belongs in libinput. The types are defined only where <linux/types.h> is
+# missing, so nothing changes on Linux.
+#
+# Exit: drop the change to include/linux/input.h once a libinput release makes
+# the Linux copy the default. Drop the one under include/linux/linux once
+# Kandelo's C library has <linux/types.h>.
+#
+# @suggest-upstream
+--- a/include/linux/input.h
++++ b/include/linux/input.h
+@@ -2,4 +2,6 @@
+ #include "linux/input.h"
+ #elif defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
+ #include "freebsd/input.h"
++#else
++#include "linux/input.h"
+ #endif
+--- a/include/linux/linux/input.h
++++ b/include/linux/linux/input.h
+@@ -13,7 +13,17 @@
+ #include <sys/time.h>
+ #include <sys/ioctl.h>
+ #include <sys/types.h>
++#if defined(__has_include) && !__has_include(<linux/types.h>)
++#include <stdint.h>
++typedef uint8_t __u8;
++typedef uint16_t __u16;
++typedef int16_t __s16;
++typedef uint32_t __u32;
++typedef int32_t __s32;
++typedef uint64_t __u64;
++#else
+ #include <linux/types.h>
++#endif
+ 
+ #include "input-event-codes.h"
+ 

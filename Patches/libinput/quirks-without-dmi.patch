@@ -1,0 +1,30 @@
+# Purpose: load the device quirks on systems that have no DMI, the interface
+# that names a PC's maker and model.
+#
+# Reason: init_dmi() returns NULL on every system but Linux and FreeBSD. When
+# there is no devicetree either, quirks_init_subsystem() then fails, so
+# libinput loads no quirks at all, not even those for every machine. Kandelo
+# has neither DMI nor a devicetree.
+#
+# Justification: no build option covers it, and Kandelo has no machine
+# identity it could report. "dmi:" is the empty identity libinput uses for its
+# own tests. Sections for particular machines never match it. The formula's
+# test runs `libinput quirks validate`, which fails without this. It belongs
+# in libinput, and names no system.
+#
+# Exit: drop once a libinput release loads its quirks without DMI.
+#
+# @suggest-upstream
+--- a/src/quirks.c
++++ b/src/quirks.c
+@@ -527,7 +527,9 @@
+ #elif defined(__FreeBSD__)
+ 	return init_dmi_freebsd();
+ #else
+-	return NULL;
++	/* Without DMI, report an empty identity: sections for particular
++	 * machines never match, and the rest still loads. */
++	return safe_strdup("dmi:");
+ #endif
+ }
+ 
