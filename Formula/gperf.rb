@@ -9,8 +9,9 @@ class Gperf < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "fdae3b302fc5b884639ed5421a4c63ade99be97df580442e57711c5d7be2ad30"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "34c0b7dcbe1cc5db6ba90a2c2946db9f1fc657f9eb86f41cfc2477cf4c3d680d"
+    manifest_sha256 "5460a6e209c71c9ca42bc96040f9aecb4e38e02003c9ab6fa6f5b5e90d05a8c2"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "625ae8e362b328dd75ea2027328383001302adcd34b9b5af79c7a95831a299d7"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "34c0b7dcbe1cc5db6ba90a2c2946db9f1fc657f9eb86f41cfc2477cf4c3d680d"
   end
 
   deny_network_access!
