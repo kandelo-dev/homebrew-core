@@ -223,6 +223,13 @@ patch commits, so `brew update` works as it does upstream.
   Its label `CI-skip-online-checks` is there too, for one that fails only
   the audits that look online, such as a formula homebrew-core keeps
   although its project is archived (oniguruma).
+- Have the daily `autobump.yml` check homebrew/core in
+  `ghcr.io/kandelo-dev/brew`, as homebrew-core's own workflow does in
+  Homebrew's image. `brew tap-new`'s workflow checks the tap
+  `kandelo-dev/core`, but setup-homebrew puts this repository in
+  homebrew/core, so it found no formulae. It also opened its pull requests
+  with the workflow's own token, for which GitHub runs no tests; like
+  homebrew-core, ours uses the secret `HOMEBREW_CORE_REPO_WORKFLOW_TOKEN`.
 - Accept versioned shared library names (`libz.so.1`) in a keg's `lib` on
   Kandelo. `brew audit --new` rejects files there that aren't libraries,
   and Homebrew knows `.so.1` as a library name only in its Linux
