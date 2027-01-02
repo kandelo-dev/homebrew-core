@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Automattic/kandelo
-          ref: 83b6f7d78455fcc52b34f844e764df7592cce70e
+          ref: baea608998f820db805603f879599699ca481e4b
           path: kandelo
           persist-credentials: false
 
@@ -49,7 +49,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create ldc-1.43.0-kandelo --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "LDC 1.43.0 for Kandelo" \
+          gh release create ldc-1.43.0-kandelo57 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "LDC 1.43.0 for Kandelo's ABI 57" \
             --notes "The compiler from which this repository's ldc formula builds itself. Built by .github/workflows/ldc-bootstrap.yml at $GITHUB_SHA." \
             "$RUNNER_TEMP"/ldc/dist/*

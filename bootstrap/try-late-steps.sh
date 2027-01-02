@@ -3,11 +3,11 @@
 # from its checkout, with W the work directory and IMAGE the guest image's.
 set -euo pipefail
 npm ci --no-audit --no-fund
-export WASM_POSIX_DEP_WORK_DIR=$W/try WASM_POSIX_DEP_KANDELO_BUILD_IMAGE_DIR=$IMAGE WASM_POSIX_DEP_KERNEL_DIR
+export KANDELO_DEP_WORK_DIR=$W/try KANDELO_DEP_KANDELO_BUILD_IMAGE_DIR=$IMAGE KANDELO_DEP_KERNEL_DIR
 mkdir -p "$W/try/ws"
 resolve() { "$W/xtask" build-deps resolve "$1" | tail -1; }
-WASM_POSIX_DEP_KERNEL_DIR=$(resolve kernel)
-export WASM_POSIX_XTASK_BIN=$W/xtask
+KANDELO_DEP_KERNEL_DIR=$(resolve kernel)
+export KANDELO_XTASK_BIN=$W/xtask
 source scripts/guest-build.sh
 kandelo_guest_build --workspace "$W/try/ws" -- /bin/sh -c 'uname -a; make --version; echo ran > /build/ran'
 [ "$(cat "$W/try/ws/ran")" = ran ]

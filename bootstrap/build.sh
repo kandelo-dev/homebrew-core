@@ -23,11 +23,11 @@ bash "$HERE/dev-shell-flags.sh"
 image=$W/image; mkdir -p "$image"
 revision=$(git rev-parse HEAD)
 curl -fsSL --retry 5 -o "$image/kandelo-build-image.kandelo-disk" \
-  "https://github.com/kandelo-dev/brew/releases/download/kandelo-ci-guest-$revision/rootfs.kandelo-disk"
-echo "a6a380bb9c357fe0fef0dd79552c26e0eba2a845aa839f7246417d69bf618dd2  $image/kandelo-build-image.kandelo-disk" | sha256sum -c -
+  "https://github.com/kandelo-dev/homebrew-core/releases/download/kandelo-ci-guest-$revision/rootfs.kandelo-disk"
+echo "1a93addf665cd2056867b95fe1a0e9cc0f8e51c4bd199680ed2e28852a6d470d  $image/kandelo-build-image.kandelo-disk" | sha256sum -c -
 sed -i '/^  "kandelo-build-image@/d' packages/registry/ldc/package.toml
-sed -i "s|^set -euo pipefail\$|&\nexport WASM_POSIX_DEP_KANDELO_BUILD_IMAGE_DIR=$image|" packages/registry/ldc/build-ldc.sh
-grep -q "^export WASM_POSIX_DEP_KANDELO_BUILD_IMAGE_DIR=/" packages/registry/ldc/build-ldc.sh
+sed -i "s|^set -euo pipefail\$|&\nexport KANDELO_DEP_KANDELO_BUILD_IMAGE_DIR=$image|" packages/registry/ldc/build-ldc.sh
+grep -q "^export KANDELO_DEP_KANDELO_BUILD_IMAGE_DIR=/" packages/registry/ldc/build-ldc.sh
 # A build script calls the xtask that runs it by its path. Cargo replaces the
 # one `cargo xtask` runs when a script builds with other flags, and Linux then
 # calls the running one's path "(deleted)". Run a copy.
