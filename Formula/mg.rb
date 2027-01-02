@@ -5,6 +5,13 @@ class Mg < Formula
   sha256 "1fd52feed9a96b93ef16c28ec4ff6cb25af85542ec949867bffaddee203d1e95"
   license all_of: [:public_domain, "ISC", "BSD-2-Clause", "BSD-3-Clause", "BSD-4-Clause"]
 
+  bottle do
+    root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
+    rebuild 1
+    manifest_sha256 "7665d1404fa0a306ec115c1e17a1e0b922c483ed2d7c26ed39e23694d3649c91"
+    sha256 wasm32_kandelo57: "342748a61c50a5cfaada7e93b38ac0b077f4d34a3052c6af9e3b2664f080d1b4"
+  end
+
   uses_from_macos "ncurses"
 
   # Choose Kandelo's headers; see the patch.
