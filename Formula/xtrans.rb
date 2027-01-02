@@ -8,8 +8,9 @@ class Xtrans < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "18ba5443f0783c1d76217390655500737e8a260b765b813a9aecd19918adb5e0"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "f042268f459c5fb32f443bbaf5ee656c862ff8c3f335e95069c33612023672d0"
+    manifest_sha256 "d62d63c37235d6345bfbab4d3085feffa96e90254471ec82f5d8a000b2e3961f"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "5dd21e4e2f9c6175d925062af2b24a7044ef8a52cca825c77722890fcf5c8fb0"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "f042268f459c5fb32f443bbaf5ee656c862ff8c3f335e95069c33612023672d0"
   end
 
   depends_on "pkgconf" => :build
