@@ -8,8 +8,9 @@ class Libxshmfence < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "5cf9a022ad11eecd3d00d4088a65023307305e50fac3c93b7d93382823fcc818"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "8a302025887bd51a95e0baaa91ef4d54d7ad3620030851a048f4da1a10324d9e"
+    manifest_sha256 "a74cf2b445b833735fb8323bbed0295e456dae10cd6326ee1e81783c926fd753"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "6aa6a7e5fcbcf6dd537730208d919469e12ac393b0ddeafd84ac9873cbe7f42f"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "8a302025887bd51a95e0baaa91ef4d54d7ad3620030851a048f4da1a10324d9e"
   end
 
   depends_on "pkgconf" => :build
