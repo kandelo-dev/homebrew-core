@@ -17,8 +17,9 @@ class Unixodbc < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "53be2f2dc8367a5f8a1f1de77f1c217e033e8749ee5a501803b751490c173032"
-    sha256 wasm32_kandelo: "9ba599224c5678c20f545b03ebb6623067b66cad56816a3d02eea92f5e1d8bec"
+    manifest_sha256 "54dd139cc637b896f841a72b28a4f7d927f75c5fffeb801ce45d635787323fcf"
+    sha256 wasm32_kandelo57: "3ee431841d9015b4466ef0b24bfc84de6ecd1395247b5e2a19b4fb340503d5ca"
+    sha256 wasm32_kandelo:   "9ba599224c5678c20f545b03ebb6623067b66cad56816a3d02eea92f5e1d8bec"
   end
 
   head do
