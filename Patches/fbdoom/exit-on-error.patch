@@ -1,0 +1,26 @@
+# Purpose: end the program after a fatal error, with the status that the SDL
+# build has.
+#
+# Reason: I_Error printed its message and then looped for ever, using a whole
+# processor and keeping the display. A missing game file was enough to cause it.
+#
+# Justification: the loop suits a machine that has nothing to return to. On a
+# system with a shell, the message can't be acted on until the program ends, and
+# nothing outside I_Error can end it. This belongs in maximevince/fbDOOM.
+#
+# Exit: drop once fbDOOM ends after a fatal error.
+#
+# @suggest-upstream
+--- a/fbdoom/i_system.c
++++ b/fbdoom/i_system.c
+@@ -460,9 +460,7 @@ void I_Error (char *error, ...)
+ 
+     exit(-1);
+ #else
+-    while (true)
+-    {
+-    }
++    exit(-1);
+ #endif
+ }
+ 

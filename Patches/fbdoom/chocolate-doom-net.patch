@@ -1,0 +1,120 @@
+# Purpose: make Chocolate Doom's network game sources build inside fbDOOM, with
+# net_posix.c (which multiplayer.patch adds to fbDOOM) as their transport.
+#
+# Reason: fbDOOM removed these sources together with SDL_net. Chocolate Doom's
+# present copies name net_sdl_module, SDL_SwapLE32, M_fopen and
+# M_BindStringVariable, none of which fbDOOM has.
+#
+# Justification: neither project has an option for this: the change joins two
+# source trees that parted years ago. Chocolate Doom has no use for it, and
+# fbDOOM would need its own copy of these files first.
+#
+# Exit: drop once fbDOOM ships network sources that build without SDL_net.
+--- a/src/aes_prng.c
++++ b/src/aes_prng.c
+@@ -642,8 +642,10 @@ static uint32_t aes_ror32(uint32_t word, unsigned int shift)
+     return (word >> shift) | (word << (32 - shift));
+ }
+ 
+-#define cpu_to_le32(x) SDL_SwapLE32(x)
+-#define le32_to_cpu(x) SDL_SwapLE32(x)
++// fbDOOM doesn't link SDL, so SDL's byte-swap macros are unavailable here.
++// Identity is correct on little-endian machines.
++#define cpu_to_le32(x) (x)
++#define le32_to_cpu(x) (x)
+ 
+ #define star_x(x) (((x) & 0x7f7f7f7f) << 1) ^ ((((x) & 0x80808080) >> 7) * 0x1b)
+ 
+--- a/src/net_client.c
++++ b/src/net_client.c
+@@ -1225,5 +1225,11 @@ void NET_Init(void)
+ 
+ void NET_BindVariables(void)
+ {
+-    M_BindStringVariable("player_name", &net_player_name);
++    // fbDOOM's older m_config.c only exposes the type-erased
++    // M_BindVariable; the per-type variants (M_BindStringVariable,
++    // M_BindIntVariable, …) chocolate-doom 3.1.0 added are not
++    // present. The storage shape is the same — a void* into the
++    // caller's variable — so M_BindVariable is a 1:1 substitute for
++    // M_BindStringVariable here.
++    M_BindVariable("player_name", &net_player_name);
+ }
+--- a/src/net_common.c
++++ b/src/net_common.c
+@@ -470,7 +470,11 @@ void NET_OpenLog(void)
+     p = M_CheckParmWithArgs("-netlog", 1);
+     if (p > 0)
+     {
+-        net_debug = M_fopen(myargv[p + 1], "w");
++        // fbDOOM's older m_misc.c doesn't ship the M_fopen portability
++        // wrapper chocolate-doom 3.1.0 added (Windows-UTF8 path support
++        // we don't need). Direct fopen has the same
++        // semantics here.
++        net_debug = fopen(myargv[p + 1], "w");
+         if (net_debug == NULL)
+         {
+             I_Error("Failed to open %s to write debug log.", myargv[p + 1]);
+--- a/src/net_dedicated.c
++++ b/src/net_dedicated.c
+@@ -29,6 +29,10 @@
+ #include "net_sdl.h"
+ #include "net_server.h"
+ 
++// A dedicated server (-dedicated) listens through the POSIX-sockets
++// transport in net_posix.c; fbDOOM ships no SDL_net module.
++extern net_module_t net_posix_module;
++
+ // 
+ // People can become confused about how dedicated servers work.  Game
+ // options are specified to the controlling player who is the first to
+@@ -67,7 +71,7 @@ void NET_DedicatedServer(void)
+ 
+     NET_OpenLog();
+     NET_SV_Init();
+-    NET_SV_AddModule(&net_sdl_module);
++    NET_SV_AddModule(&net_posix_module);
+     NET_SV_RegisterWithMaster();
+ 
+     while (true)
+--- a/src/net_query.c
++++ b/src/net_query.c
+@@ -24,6 +24,16 @@
+ #include "i_timer.h"
+ #include "m_misc.h"
+ 
++// Restore the allocation helper omitted by the older fbDOOM frontend.
++#include "i_system.h"
++static void *I_ReallocCompat(void *pointer, size_t size)
++{
++    void *result = realloc(pointer, size);
++    if (result == NULL) I_Error("Failed to allocate network query storage");
++    return result;
++}
++#define I_Realloc I_ReallocCompat
++
+ #include "net_common.h"
+ #include "net_defs.h"
+ #include "net_io.h"
+@@ -32,6 +42,10 @@
+ #include "net_structrw.h"
+ #include "net_sdl.h"
+ 
++// The server browser and master-server queries use the same POSIX-sockets
++// transport as the game (net_posix.c); fbDOOM ships no SDL_net module.
++extern net_module_t net_posix_module;
++
+ // DNS address of the Internet master server.
+ 
+ #define MASTER_SERVER_ADDRESS "master.chocolate-doom.org:2342"
+@@ -585,8 +599,8 @@ void NET_Query_Init(void)
+     if (query_context == NULL)
+     {
+         query_context = NET_NewContext();
+-        NET_AddModule(query_context, &net_sdl_module);
+-        net_sdl_module.InitClient();
++        NET_AddModule(query_context, &net_posix_module);
++        net_posix_module.InitClient();
+     }
+ 
+     free(targets);
