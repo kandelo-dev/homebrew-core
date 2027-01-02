@@ -13,8 +13,9 @@ class Libffi < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "7f38ee8dbaf5ccd8d4c683c9086add0fdc8494071c75df1d2ca24a06ff798826"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "cc6c52757f31d154e2f1f411d5732893a4b4c3f79f040a52dcecc47f3bfe1afb"
+    manifest_sha256 "f01a0da3457319b479bb1dbbe04d80b5f2811b76763d9c39c9218b9a79aa1822"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "018fc62902afe0876d305ddeb853eabb9e2c12ce0e5a5359d79e478ebae61f4d"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "cc6c52757f31d154e2f1f411d5732893a4b4c3f79f040a52dcecc47f3bfe1afb"
   end
 
   head do
