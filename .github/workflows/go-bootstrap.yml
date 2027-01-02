@@ -30,7 +30,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create go-1.28-devel-kandelo --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Go 1.28-devel for Kandelo" \
+          gh release create go-1.28-devel-kandelo57 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Go 1.28-devel for Kandelo (program ABI 57)" \
             --notes "The compiler from which this repository's go formula builds itself. Built by .github/workflows/go-bootstrap.yml at $GITHUB_SHA." \
             "$RUNNER_TEMP"/go/dist/*

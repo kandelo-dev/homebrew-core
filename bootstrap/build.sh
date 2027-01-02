@@ -10,10 +10,9 @@
 # Leaves go1.28-devel.kandelo-wasm32.tar.gz and its sha256 in
 # <work directory>/dist, laid out like the archives from go.dev.
 set -euo pipefail
-HERE=$(cd "$(dirname "$0")" && pwd)
 W=$1
 COMMIT=6c49ac311e5642fa5399b46c736295a9dc4eeec9
-KANDELO=0.1.0 HOSTGO=1.27.5
+KANDELO=baea608998f820db805603f879599699ca481e4b HOSTGO=1.27.5
 step() { printf '== %s %s\n' "$(date +%T)" "$*"; }
 fetch() { # url sha256 directory
   curl -fsSL --retry 5 -o archive.tar.gz "$1"
@@ -30,11 +29,11 @@ case $(uname -sm) in
 esac
 fetch "https://go.dev/dl/go$HOSTGO.$host.tar.gz" $sha hostgo
 fetch "https://github.com/golang/go/archive/$COMMIT.tar.gz" d8cf6e974c19525714231130345acaf2085b2b840360dd68f72f2c439f2c5429 go
-fetch "https://github.com/Automattic/kandelo/archive/refs/tags/v$KANDELO.tar.gz" a37dd0780a3f895aad6bdb1d1b94142d272b385507c757303616358f511ab354 kandelo
+fetch "https://github.com/Automattic/kandelo/archive/$KANDELO.tar.gz" c637a43d9c76baf8523516703382aaaf55399cd7a23f27fefbfcfd11bd6a3883 kandelo
 
 # As the go formula prepares its source.
 export GIT_CEILING_DIRECTORIES=$W   # apply to plain files, not to a repository
-for p in "$W"/kandelo/sdk/go/patches/*.patch "$HERE"/patches/*.patch; do (cd go && git apply --whitespace=nowarn "$p"); done
+for p in "$W"/kandelo/sdk/go/patches/*.patch; do (cd go && git apply --whitespace=nowarn "$p"); done
 cp -R kandelo/sdk/go/generated/. go/
 echo "go1.28-devel_${COMMIT:0:10}" > go/VERSION
 
