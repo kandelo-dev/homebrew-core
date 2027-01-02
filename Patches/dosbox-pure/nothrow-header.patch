@@ -1,0 +1,21 @@
+# Purpose: include <new>, which declares std::nothrow, in memory.cpp.
+#
+# Reason: libc++ 23's other headers no longer include it, so the build stops
+# with "no member named 'nothrow' in namespace 'std'".
+#
+# Justification: no build option adds a header to one file. The code uses what
+# <new> declares, on every system; DOSBox Pure could take this.
+#
+# Exit: drop once a DOSBox Pure release includes <new>.
+#
+# @suggest-upstream
+--- a/src/hardware/memory.cpp
++++ b/src/hardware/memory.cpp
+@@ -25,6 +25,7 @@
+ #include "regs.h"
+ 
+ #include <string.h>
++#include <new>
+ 
+ #define PAGES_IN_BLOCK	((1024*1024)/MEM_PAGE_SIZE)
+ #ifndef C_DBP_LIBRETRO
