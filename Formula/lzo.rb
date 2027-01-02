@@ -13,8 +13,9 @@ class Lzo < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "b1aea4df47bcb0a3bed1861942787bd86f9c2b44e5a277d4bcecde888f16e6b9"
-    sha256 wasm32_kandelo: "ddc75407b6ff9735ccd0658407c6da2c57011781769bbb8ae261383a8404d8ed"
+    manifest_sha256 "b514e7c35e81a03f68bb891c97ad12320c16990442d77b54c0f9e4d3b2a908e8"
+    sha256 wasm32_kandelo57: "cef9ec3b0fce6b5ea5a38740fe1ca15ebd37a278103825838e02e9d8ae18b2a8"
+    sha256 wasm32_kandelo:   "ddc75407b6ff9735ccd0658407c6da2c57011781769bbb8ae261383a8404d8ed"
   end
 
   # Give lzo's configure Kandelo's shared library rules; see the patch.
