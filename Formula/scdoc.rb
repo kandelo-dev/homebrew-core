@@ -8,8 +8,9 @@ class Scdoc < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "ac1170d9d5496f2629e89b70f89de4a6344bc880c4827f9de3e84949db3eb083"
-    sha256 cellar: :any_skip_relocation, wasm32_kandelo: "9a116b0c7a39bc207c37483674e6551473c9139d2d7fbeb0081546fd22f4ae48"
+    manifest_sha256 "5fd0b3ffaa7d4b416452f853fd4529e305953dd286855849ba57c0d7e20fcaf3"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo57: "8fb51c973a2c17f337916d1ec0a50349b725db91bd1ae985a2357b89e341b756"
+    sha256 cellar: :any_skip_relocation, wasm32_kandelo:   "9a116b0c7a39bc207c37483674e6551473c9139d2d7fbeb0081546fd22f4ae48"
   end
 
   deny_network_access!
