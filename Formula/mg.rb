@@ -7,6 +7,12 @@ class Mg < Formula
 
   uses_from_macos "ncurses"
 
+  # Choose Kandelo's headers; see the patch.
+  patch do
+    file "Patches/mg/kandelo.patch"
+    type :unofficial
+  end
+
   deny_network_access!
 
   def install
