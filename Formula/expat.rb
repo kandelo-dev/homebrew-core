@@ -16,8 +16,9 @@ class Expat < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/kandelo-dev/homebrew-core"
-    manifest_sha256 "275f9f8f1e7d59e1d06c275f20d0caba3bf41b481c2e0cdb35ab60624f04c1f5"
-    sha256 wasm32_kandelo: "6d315e9c105cc0581a8023d336a3c51a430192884989f3d3950b039e77ff03c9"
+    manifest_sha256 "96ddb6140a8e31267098a033b3a820cebeda6ce9ea84f801377536a023b0b23d"
+    sha256 wasm32_kandelo57: "fcceac66ab5402a82d7aee75d7b62a317eb44260d7b0275a217887a8507046ab"
+    sha256 wasm32_kandelo:   "6d315e9c105cc0581a8023d336a3c51a430192884989f3d3950b039e77ff03c9"
   end
 
   head do
